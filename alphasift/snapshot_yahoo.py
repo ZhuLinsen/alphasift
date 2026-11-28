@@ -38,6 +38,7 @@ import pandas as pd
 
 from alphasift.jsonutil import finite_float, safe_int
 from alphasift.markets import MarketSpec, get_market
+from alphasift.normalize import safe_text
 from alphasift.source_guard import parse_source_timeout_seconds
 from alphasift.valuation_kr import enrich_kr_valuation, kr_valuation_enabled
 
@@ -223,10 +224,15 @@ def sanitize_yahoo_pb(
     return value
 
 
+def _clean_text(value: object) -> str:
+    text = safe_text(value)
+    return "" if text.lower() in {"n/a", "-"} else text
+
+
 def _quote_to_row(quote: dict, sector: str) -> dict[str, object] | None:
-    if str(quote.get("quoteType") or "EQUITY").upper() != "EQUITY":
+    if (_clean_text(quote.get("quoteType")) or "EQUITY").upper() != "EQUITY":
         return None
-    symbol = str(quote.get("symbol") or "").strip()
+    symbol = _clean_text(quote.get("symbol"))
     price = _num(quote.get("regularMarketPrice"))
     if not symbol or price is None or price <= 0:
         return None
@@ -239,8 +245,8 @@ def _quote_to_row(quote: dict, sector: str) -> dict[str, object] | None:
     avg_volume = _num(quote.get("averageDailyVolume10Day")) or _num(quote.get("averageDailyVolume3Month"))
     shares = _num(quote.get("sharesOutstanding"))
     market_cap = _num(quote.get("marketCap"))
-    trading_currency = str(quote.get("currency") or "")
-    financial_currency = str(quote.get("financialCurrency") or trading_currency)
+    trading_currency = _clean_text(quote.get("currency"))
+    financial_currency = _clean_text(quote.get("financialCurrency")) or trading_currency
     # EPS and book value are in the reporting currency. Dividing a USD price
     # by JPY EPS gives a meaningless (tiny) ratio that would rank first in a
     # low-PE screen, so only derive ratios when the currencies match.
@@ -261,7 +267,7 @@ def _quote_to_row(quote: dict, sector: str) -> dict[str, object] | None:
     dividend_yield = _num(quote.get("dividendYield"))
     return {
         "code": symbol,
-        "name": str(quote.get("longName") or quote.get("shortName") or symbol).strip(),
+        "name": _clean_text(quote.get("longName")) or _clean_text(quote.get("shortName")) or symbol,
         "price": price,
         "change_pct": _num(quote.get("regularMarketChangePercent")),
         "amount": _finite_product(price, volume),
@@ -274,8 +280,8 @@ def _quote_to_row(quote: dict, sector: str) -> dict[str, object] | None:
         "turnover_rate": _finite_ratio(volume, shares, scale=100.0) if volume is not None and shares else None,
         "industry": sector,
         "dividend_yield": dividend_yield,
-        "currency": str(quote.get("currency") or ""),
-        "exchange": str(quote.get("fullExchangeName") or quote.get("exchange") or ""),
+        "currency": trading_currency,
+        "exchange": _clean_text(quote.get("fullExchangeName")) or _clean_text(quote.get("exchange")),
     }
 
 
@@ -348,39 +354,63 @@ def _int_env(name: str, default: int) -> int:
         return default
 
 
-def fetch_yahoo_quotes(symbols: list[str], *, download=None) -> pd.DataFrame:
+def _normalize_quote_symbols(symbols: object) -> list[str]:
+    if isinstance(symbols, str):
+        raw = symbols.split(",")
+    elif isinstance(symbols, (list, tuple, set)):
+        raw = list(symbols)
+    else:
+        return []
+    cleaned = [_clean_text(item).upper() for item in raw]
+    return list(dict.fromkeys(sym for sym in cleaned if sym))
+
+
+def _extract_quote_frame(data: pd.DataFrame, symbol: str) -> pd.DataFrame | None:
+    if not isinstance(data.columns, pd.MultiIndex):
+        return data
+    if symbol in data.columns.get_level_values(0):
+        return data[symbol]
+    if data.columns.nlevels > 1 and symbol in data.columns.get_level_values(1):
+        return data.xs(symbol, level=1, axis=1)
+    return None
+
+
+def fetch_yahoo_quotes(symbols: list[str] | str, *, download=None) -> pd.DataFrame:
     """Latest close for specific Yahoo symbols, outside the screener universe.
 
     Evaluation needs current prices for saved picks even after they drop
     below the market's universe floor; the screener would no longer return
     them and they would be counted as missing instead of as losses.
     """
-    symbols = [str(item).strip().upper() for item in symbols if str(item).strip()]
-    if not symbols:
+    normalized = _normalize_quote_symbols(symbols)
+    if not normalized:
         return pd.DataFrame(columns=["code", "price"])
     if download is None:
         import yfinance as yf
 
         download = yf.download
     data = download(
-        symbols,
+        normalized,
         period="5d",
         auto_adjust=False,
         group_by="ticker",
         progress=False,
         threads=True,
     )
-    if data is None or data.empty:
+    if data is None or getattr(data, "empty", True):
         return pd.DataFrame(columns=["code", "price"])
     rows = []
-    for symbol in symbols:
+    for symbol in normalized:
         try:
-            frame = data[symbol] if isinstance(data.columns, pd.MultiIndex) else data
+            frame = _extract_quote_frame(data, symbol)
+            if frame is None or "Close" not in frame.columns:
+                continue
             close = (
                 pd.to_numeric(frame["Close"], errors="coerce")
                 .replace([float("inf"), float("-inf")], pd.NA)
                 .dropna()
             )
+            close = close[close > 0]
         except (KeyError, TypeError):
             continue
         if close.empty:

@@ -500,3 +500,31 @@ def test_snapshot_yahoo_and_quotes_scrub_nonfinite_bool_and_empty():
     good_df = pd.DataFrame({"Close": [float("inf"), 320.5]})
     good_quotes = fetch_yahoo_quotes(["0700.HK"], download=lambda *a, **k: good_df)
     assert good_quotes.to_dict("records") == [{"code": "0700.HK", "price": 320.5}]
+
+    # float("nan") longName/currency/exchange must not shadow shortName or produce "nan"
+    nan_text_quote = _quote(
+        "9988.HK",
+        2e12,
+        longName=float("nan"),
+        shortName="Alibaba",
+        currency=float("nan"),
+        financialCurrency=float("nan"),
+        fullExchangeName="N/A",
+        exchange="HKG",
+    )
+    nan_row = _quote_to_row(nan_text_quote, "Technology")
+    assert nan_row is not None
+    assert nan_row["name"] == "Alibaba"
+    assert nan_row["currency"] == ""
+    assert nan_row["exchange"] == "HKG"
+
+    # fetch_yahoo_quotes accepts bare string symbols, handles (Price, Ticker) MultiIndex & None download
+    price_ticker_df = pd.DataFrame(
+        {("Close", "0700.HK"): [310.0, -1.0], ("Volume", "0700.HK"): [100, 200]},
+        index=pd.date_range("2026-05-01", periods=2),
+    )
+    price_ticker_df.columns = pd.MultiIndex.from_tuples(price_ticker_df.columns, names=["Price", "Ticker"])
+    pt_quotes = fetch_yahoo_quotes("0700.hk, N/A, 0700.HK", download=lambda *a, **k: price_ticker_df)
+    assert pt_quotes.to_dict("records") == [{"code": "0700.HK", "price": 310.0}]
+    assert fetch_yahoo_quotes(["0700.HK"], download=lambda *a, **k: None).empty
+    assert fetch_yahoo_quotes(None).empty  # type: ignore[arg-type]
