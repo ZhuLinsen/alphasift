@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
 import yaml
 
 from alphasift.jsonutil import finite_float, safe_int
@@ -24,7 +23,7 @@ from alphasift.market_regime import (
     compute_limit_masks,
     compute_market_regime,
 )
-from alphasift.normalize import normalize_code
+from alphasift.normalize import normalize_code, safe_text
 from alphasift.pack import DailyPack, forward_adjust
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -307,6 +306,57 @@ def _require_strict_int(raw: object, *, field_name: str, filepath: Path) -> int:
     return raw
 
 
+def _clean_text(value: Any, *, treat_dash: bool = False) -> str:
+    """Scrub ``None``, NaN, and NA string sentinels into ``""``."""
+    text = safe_text(value)
+    if not text:
+        return ""
+    if text.lower() == "n/a" or (treat_dash and text == "-"):
+        return ""
+    return text
+
+
+def _clean_tags(raw: Any, *, filepath: Path) -> tuple[str, ...]:
+    """Normalize YAML ``tags`` from a sequence or comma-separated string."""
+    if raw is None:
+        return ()
+    if isinstance(raw, str):
+        items = raw.split(",")
+    elif isinstance(raw, (list, tuple, set)):
+        items = list(raw)
+    else:
+        raise ValueError(
+            f"Invalid 'tags' in {filepath.name}: expected a list or comma-separated string"
+        )
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        tag = _clean_text(item)
+        if tag and tag not in seen:
+            seen.add(tag)
+            cleaned.append(tag)
+    return tuple(cleaned)
+
+
+def _resolve_as_of_index(
+    dates: list[str],
+    *,
+    as_of_index: int = -1,
+    trade_date: str | None = None,
+) -> int:
+    """Resolve an explicit ``trade_date`` or signed ``as_of_index`` within ``dates``."""
+    if trade_date is not None:
+        if trade_date not in dates:
+            raise ValueError(f"trade_date {trade_date!r} not found in DailyPack ({dates[0]}..{dates[-1]})")
+        return dates.index(trade_date)
+    if isinstance(as_of_index, bool):
+        raise TypeError("as_of_index must be an integer, not bool")
+    idx = as_of_index if as_of_index >= 0 else len(dates) + as_of_index
+    if idx < 0 or idx >= len(dates):
+        raise IndexError(f"as_of_index {as_of_index} out of range for {len(dates)} sessions")
+    return idx
+
+
 def load_pattern(name_or_path: str | Path, *, patterns_dir: Path | None = None) -> PatternSpec:
     """Load and strictly validate a pattern YAML file."""
     candidate = Path(name_or_path)
@@ -327,19 +377,19 @@ def load_pattern(name_or_path: str | Path, *, patterns_dir: Path | None = None) 
     if unknown:
         raise ValueError(f"Unknown top-level keys in {filepath.name}: {', '.join(unknown)}")
 
-    name = str(data.get("name") or filepath.stem).strip()
-    display_name = str(data.get("display_name") or name).strip()
-    family = str(data.get("family") or "").strip()
+    name = _clean_text(data.get("name")) or filepath.stem
+    display_name = _clean_text(data.get("display_name")) or name
+    family = _clean_text(data.get("family"))
     if family not in VALID_FAMILIES:
         raise ValueError(
             f"Invalid family {family!r} in {filepath.name}; expected one of {sorted(VALID_FAMILIES)}"
         )
-    status = str(data.get("status") or "experimental").strip()
+    status = _clean_text(data.get("status")) or "experimental"
     if status not in VALID_STATUSES:
         raise ValueError(
             f"Invalid status {status!r} in {filepath.name}; expected one of {sorted(VALID_STATUSES)}"
         )
-    mode = str(data.get("mode") or "direct").strip()
+    mode = _clean_text(data.get("mode")) or "direct"
     if mode not in VALID_MODES:
         raise ValueError(
             f"Invalid mode {mode!r} in {filepath.name}; expected one of {sorted(VALID_MODES)}"
@@ -403,18 +453,19 @@ def load_pattern(name_or_path: str | Path, *, patterns_dir: Path | None = None) 
                 f"Invalid wait window ({min_wait_days}..{lookback_days}) in {filepath.name}"
             )
 
-    aligned = data.get("aligned_strategy")
+    aligned_strategy = _clean_text(data.get("aligned_strategy")) or None
+    tags = _clean_tags(data.get("tags"), filepath=filepath)
     return PatternSpec(
         name=name,
         display_name=display_name,
         family=family,
         status=status,
-        version=str(data.get("version", "1.0")),
-        description=str(data.get("description", "")).strip(),
+        version=_clean_text(data.get("version")) or "1.0",
+        description=_clean_text(data.get("description")),
         mode=mode,
         market_scope=("cn",),
-        aligned_strategy=str(aligned).strip() if aligned else None,
-        tags=tuple(str(t).strip() for t in (data.get("tags") or [])),
+        aligned_strategy=aligned_strategy,
+        tags=tags,
         min_history_days=min_hist,
         universe=dict(universe),
         conditions=conditions,
@@ -516,6 +567,8 @@ def build_pattern_context(
     """Build point-in-time vectorized feature matrices from ``daily_pack``."""
     total_dates = len(daily_pack.dates)
     if end_index is not None:
+        if isinstance(end_index, bool):
+            raise TypeError("end_index must be an integer, not bool")
         end_idx = end_index + 1 if end_index >= 0 else total_dates + end_index + 1
         if end_idx <= 0 or end_idx > total_dates:
             raise IndexError(f"end_index {end_index} out of range for {total_dates} sessions")
@@ -547,8 +600,8 @@ def build_pattern_context(
                 continue
             nm = getattr(row, "name", "")
             ind = getattr(row, "industry", "")
-            name_map[c] = "" if nm is None or pd.isna(nm) else str(nm)
-            ind_map[c] = "" if ind is None or pd.isna(ind) else str(ind)
+            name_map[c] = _clean_text(nm, treat_dash=True)
+            ind_map[c] = _clean_text(ind, treat_dash=True)
     names = np.asarray([name_map.get(normalize_code(c, allow_ticker=False) or c, "") for c in codes], dtype=object)
     industries = np.asarray([ind_map.get(normalize_code(c, allow_ticker=False) or c, "") for c in codes], dtype=object)
 
@@ -1107,17 +1160,22 @@ def scan_patterns(
     dates = [str(d) for d in daily_pack.dates]
     if not dates:
         raise ValueError("DailyPack contains no sessions")
-    if trade_date is not None:
-        if trade_date not in dates:
-            raise ValueError(f"trade_date {trade_date!r} not found in DailyPack ({dates[0]}..{dates[-1]})")
-        idx = dates.index(trade_date)
-    else:
-        idx = as_of_index if as_of_index >= 0 else len(dates) + as_of_index
-        if idx < 0 or idx >= len(dates):
-            raise IndexError(f"as_of_index {as_of_index} out of range for {len(dates)} sessions")
+    idx = _resolve_as_of_index(dates, as_of_index=as_of_index, trade_date=trade_date)
 
-    if patterns:
-        specs = [load_pattern(name, patterns_dir=patterns_dir) for name in patterns]
+    if patterns is not None:
+        raw_patterns = patterns.split(",") if isinstance(patterns, str) else list(patterns)
+        selected_patterns = list(
+            dict.fromkeys(
+                cleaned
+                for raw_name in raw_patterns
+                if (cleaned := _clean_text(raw_name))
+            )
+        )
+    else:
+        selected_patterns = []
+
+    if selected_patterns:
+        specs = [load_pattern(name, patterns_dir=patterns_dir) for name in selected_patterns]
     else:
         specs = list_patterns(include_experimental=include_experimental, patterns_dir=patterns_dir)
 
@@ -1187,17 +1245,10 @@ def extract_mini_kline_bars(
 ) -> dict[str, list[list[float]]]:
     """Extract up to ``bars`` forward-adjusted [o, h, l, c] bars per code without look-ahead."""
     dates = [str(d) for d in daily_pack.dates]
-    n_bars = safe_int(bars, default=0)
+    n_bars = 0 if isinstance(bars, bool) else safe_int(bars, default=0)
     if not dates or len(daily_pack.codes) == 0 or n_bars <= 0:
         return {}
-    if trade_date is not None:
-        if trade_date not in dates:
-            raise ValueError(f"trade_date {trade_date!r} not found in DailyPack")
-        idx = dates.index(trade_date)
-    else:
-        idx = as_of_index if as_of_index >= 0 else len(dates) + as_of_index
-        if idx < 0 or idx >= len(dates):
-            raise IndexError(f"as_of_index {as_of_index} out of range for {len(dates)} sessions")
+    idx = _resolve_as_of_index(dates, as_of_index=as_of_index, trade_date=trade_date)
 
     sub_pack = DailyPack(
         dates=daily_pack.dates[: idx + 1],
@@ -1216,7 +1267,8 @@ def extract_mini_kline_bars(
     v_mat = np.asarray(sub_pack.matrices["volume"], dtype=np.float64)
 
     out: dict[str, list[list[float]]] = {}
-    for raw_code in codes:
+    raw_codes = codes.split(",") if isinstance(codes, str) else codes
+    for raw_code in raw_codes:
         code = normalize_code(raw_code, allow_ticker=False) or str(raw_code).strip()
         if not code or code in out:
             continue
