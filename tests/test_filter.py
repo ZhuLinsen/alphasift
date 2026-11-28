@@ -424,3 +424,45 @@ def test_apply_hard_filters_and_waterfall_reject_inf_and_bool_values():
         bool_col_df,
         HardFilterConfig(amount_min=0.5, pe_ttm_max=5.0),
     ).empty
+
+
+def test_filter_guards_nullable_bool_bare_string_whitelist_limits_and_samples():
+    # 1) Nullable pandas "boolean" dtype with pd.NA + numeric 1/1.0 in ma_bullish
+    nullable_df = pd.DataFrame({
+        "code": ["000001", "000002", "000003", "000004"],
+        "name": ["TrueRow", "NARow", "IntOneRow", float("nan")],
+        "ma_bullish": pd.Series([True, pd.NA, False, pd.NA], dtype="boolean"),
+    })
+    kept = apply_hard_filters(nullable_df, HardFilterConfig(require_ma_bullish=True))
+    assert kept["code"].tolist() == ["000001"]
+
+    mixed_obj_df = pd.DataFrame([
+        {"code": "000001", "name": "TrueObj", "ma_bullish": True},
+        {"code": "000002", "name": "NumOne", "ma_bullish": 1},
+        {"code": "000003", "name": "FloatOne", "ma_bullish": 1.0},
+    ])
+    assert apply_hard_filters(mixed_obj_df, HardFilterConfig(require_ma_bullish=True))["code"].tolist() == ["000001"]
+
+    # 2) Bare string macd_status_whitelist does not iterate chars & ignores NaN/pd.NA
+    wl_df = pd.DataFrame([
+        {"code": "000001", "name": "A", "macd_status": " bullish "},
+        {"code": "000002", "name": "B", "macd_status": "b"},
+        {"code": "000003", "name": "C", "macd_status": pd.NA},
+        {"code": "000004", "name": "D", "macd_status": "nan"},
+    ])
+    wl_kept = apply_hard_filters(wl_df, HardFilterConfig(macd_status_whitelist="bullish"))  # type: ignore[arg-type]
+    assert wl_kept["code"].tolist() == ["000001"]
+    assert apply_hard_filters(wl_df, HardFilterConfig(macd_status_whitelist=["", "nan"])).empty
+
+    # 3) limit=True / sample_limit="bad" / NaN code/name / list object cell in samples
+    summary = hard_filter_rejection_summary(wl_df, HardFilterConfig(macd_status_whitelist="bullish"), limit=True)  # type: ignore[arg-type]
+    assert len(summary) == 1 and "macd_status_whitelist removed 3" in summary[0]
+
+    sample_df = pd.DataFrame([
+        {"code": pd.NA, "name": float("nan"), "amount": [1, 2]},
+    ])
+    wf = hard_filter_waterfall(sample_df, HardFilterConfig(exclude_st=False, amount_min=10.0), sample_limit="bad")  # type: ignore[arg-type]
+    assert len(wf) == 1
+    assert wf[0]["samples"][0]["code"] == ""
+    assert wf[0]["samples"][0]["name"] == ""
+    assert wf[0]["samples"][0]["value"] == "[1, 2]"

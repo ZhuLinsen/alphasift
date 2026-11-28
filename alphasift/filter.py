@@ -5,10 +5,12 @@ import logging
 import math
 from dataclasses import replace
 
+import numpy as np
 import pandas as pd
 
-from alphasift.jsonutil import finite_float
+from alphasift.jsonutil import finite_float, safe_int
 from alphasift.models import HardFilterConfig
+from alphasift.normalize import safe_text
 
 logger = logging.getLogger(__name__)
 _DAILY_FILTER_DEFAULTS = {
@@ -129,7 +131,8 @@ def hard_filter_rejection_summary(
     limit: int = 8,
 ) -> list[str]:
     """Return compact sequential hard-filter rejection counts."""
-    if df.empty or limit <= 0:
+    effective_limit = safe_int(limit, default=8)
+    if df.empty or effective_limit <= 0:
         return []
 
     mask = pd.Series(True, index=df.index)
@@ -140,7 +143,7 @@ def hard_filter_rejection_summary(
         before = int(mask.sum())
         after = int(next_mask.sum())
         removed = before - after
-        if removed > 0 and len(diagnostics) < limit:
+        if removed > 0 and len(diagnostics) < effective_limit:
             diagnostics.append(f"{label} removed {removed} ({before}->{after})")
         mask = next_mask
 
@@ -252,6 +255,7 @@ def hard_filter_waterfall(
     include_quantiles: bool = False,
 ) -> list[dict[str, object]]:
     """Return sequential hard-filter counts plus optional quantile diagnostics and rejected row samples."""
+    effective_sample_limit = max(0, safe_int(sample_limit, default=3))
     if df.empty:
         return []
 
@@ -287,11 +291,11 @@ def hard_filter_waterfall(
             step["threshold"] = safe_thresh
         if quantiles is not None:
             step["quantiles"] = quantiles
-        if removed > 0 and sample_limit > 0:
+        if removed > 0 and effective_sample_limit > 0:
             step["samples"] = _rejection_samples(
                 df.loc[mask & ~next_mask],
                 value_columns=value_columns or [],
-                limit=sample_limit,
+                limit=effective_sample_limit,
             )
         suggestion = _waterfall_suggestion(label, before, after, removed)
         if include_quantiles and before > 0 and (removed / before >= 0.90 or after == 0) and quantiles is not None and safe_thresh is not None:
@@ -468,14 +472,19 @@ def _filter_bool_true(
         raise SnapshotFieldMissingError(
             f"Missing required daily feature column for bool filter: {col_name}"
         )
-    return mask & (df[col_name] == True)  # noqa: E712
+    raw = df[col_name]
+    if pd.api.types.is_bool_dtype(raw):
+        truth = raw.fillna(False).astype(bool)
+    else:
+        truth = raw.map(lambda v: isinstance(v, (bool, np.bool_)) and bool(v)).astype(bool)
+    return mask & truth
 
 
 def _filter_in(
     df: pd.DataFrame,
     mask: pd.Series,
     col_name: str,
-    allowed: list[str] | None,
+    allowed: list[str] | str | None,
 ) -> pd.Series:
     if not allowed:
         return mask
@@ -485,9 +494,17 @@ def _filter_in(
         raise SnapshotFieldMissingError(
             f"Missing required daily feature column for whitelist filter: {col_name}"
         )
-    allowed_set = {str(item) for item in allowed}
-    return mask & df[col_name].astype(str).isin(allowed_set)
-
+    if isinstance(allowed, str):
+        raw_items: list[object] = [allowed]
+    elif isinstance(allowed, (list, tuple, set)):
+        raw_items = list(allowed)
+    else:
+        raw_items = []
+    allowed_set = {cleaned for item in raw_items if (cleaned := safe_text(item))}
+    if not allowed_set:
+        return mask & False
+    values = df[col_name].astype("string").fillna("").str.strip()
+    return mask & values.isin(allowed_set).fillna(False).astype(bool)
 
 
 def _rejection_samples(
@@ -503,14 +520,19 @@ def _rejection_samples(
     for _, row in df.head(limit).iterrows():
         item: dict[str, object] = {}
         if code_col:
-            item["code"] = str(row.get(code_col, ""))
+            item["code"] = safe_text(row.get(code_col, ""))
         if name_col:
-            item["name"] = str(row.get(name_col, ""))
+            item["name"] = safe_text(row.get(name_col, ""))
         if value_col:
             value = row.get(value_col)
             if hasattr(value, "item") and callable(getattr(value, "item")):
-                value = value.item()
-            if pd.isna(value):
+                try:
+                    value = value.item()
+                except ValueError:
+                    pass
+            if isinstance(value, (list, tuple, dict, set, np.ndarray)):
+                item["value"] = str(value)
+            elif pd.isna(value):
                 item["value"] = None
             elif isinstance(value, (int, float)) and not isinstance(value, bool):
                 item["value"] = value if math.isfinite(float(value)) else None
