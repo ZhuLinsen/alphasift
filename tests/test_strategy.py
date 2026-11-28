@@ -537,3 +537,50 @@ def test_load_strategy_and_numeric_diff_reject_or_scrub_nonfinite_and_bool(tmp_p
     assert diff["changed"]["value"]["delta"] == pytest.approx(0.25)
     assert diff["removed"] == {}
     assert diff["added"] == {}
+
+
+def test_load_strategy_normalizes_scalar_tags_scope_nan_style_and_validates_max_output(tmp_path):
+    good = tmp_path / "scalar_fields.yaml"
+    good.write_text(
+        "\n".join([
+            "name: scalar_fields",
+            "display_name: .nan",
+            "category: .nan",
+            "tags: value, quality, nan",
+            "style:",
+            "  risk_profile: .nan",
+            "  ui_badge: .nan",
+            "screening:",
+            "  enabled: true",
+            "  market_scope: us",
+            "  hard_filters: null",
+            "  ranking_hints: .nan",
+        ]),
+        encoding="utf-8",
+    )
+    loaded = load_strategy(good)
+    assert loaded.display_name == "scalar_fields"
+    assert loaded.category == "trend"
+    assert loaded.tags == ["value", "quality"]
+    assert loaded.screening.market_scope == ["us"]
+    assert loaded.screening.ranking_hints == ""
+    assert loaded.screening.max_output == 5
+    assert loaded.style.ui_badge == "trend"
+    assert loaded.style.risk_profile == "aggressive"
+
+    for bad_max in ("true", "0", "-3", '"abc"'):
+        bad = tmp_path / "bad_max.yaml"
+        bad.write_text(
+            "\n".join([
+                "name: bad_max",
+                "screening:",
+                "  enabled: true",
+                f"  max_output: {bad_max}",
+            ]),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="max_output"):
+            load_strategy(bad)
+
+    matched = strategy_module.match_strategies(tmp_path, tags=["value"], limit=True)  # type: ignore[arg-type]
+    assert len(matched) == 1 and matched[0]["name"] == "scalar_fields"

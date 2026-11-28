@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from alphasift.jsonutil import finite_float
+from alphasift.jsonutil import finite_float, safe_int
 from alphasift.models import (
     HardFilterConfig,
     ScreeningConfig,
@@ -17,6 +17,7 @@ from alphasift.models import (
     StrategyInfo,
     StrategyStyle,
 )
+from alphasift.normalize import safe_text
 
 logger = logging.getLogger(__name__)
 
@@ -216,15 +217,18 @@ def load_strategy(filepath: Path) -> Strategy:
     _raise_unknown_keys(screening_data, _SCREENING_KEYS, f"screening section of {filepath.name}")
 
     hf_data = screening_data.get("hard_filters", {})
+    if hf_data is None:
+        hf_data = {}
     if not isinstance(hf_data, dict):
         raise ValueError(f"Invalid hard_filters section in strategy file: {filepath}")
     _raise_unknown_keys(hf_data, _HARD_FILTER_KEYS, f"hard_filters section of {filepath.name}")
 
     hard_filters = HardFilterConfig(**hf_data)
+    market_scope = [m.lower() for m in _string_list(screening_data.get("market_scope"))] or ["cn"]
 
     screening = ScreeningConfig(
         enabled=screening_data.get("enabled", False),
-        market_scope=screening_data.get("market_scope", ["cn"]),
+        market_scope=market_scope,
         hard_filters=hard_filters,
         tech_weight=_validate_tech_weight(screening_data, filepath),
         factor_weights=_validate_factor_weights(screening_data, filepath),
@@ -239,17 +243,18 @@ def load_strategy(filepath: Path) -> Strategy:
         event_profile=_optional_mapping(
             screening_data, "event_profile", filepath, allowed_keys=_EVENT_PROFILE_KEYS
         ),
-        ranking_hints=screening_data.get("ranking_hints", ""),
-        max_output=screening_data.get("max_output", 5),
+        ranking_hints=safe_text(screening_data.get("ranking_hints")),
+        max_output=_validate_max_output(screening_data, filepath),
     )
 
+    name = safe_text(data.get("name")) or filepath.stem
     return Strategy(
-        name=data.get("name", filepath.stem),
-        display_name=data.get("display_name", data.get("name", filepath.stem)),
-        description=data.get("description", ""),
-        version=str(data.get("version", "1")),
-        category=data.get("category", "trend"),
-        tags=list(data.get("tags", []) or []),
+        name=name,
+        display_name=safe_text(data.get("display_name")) or name,
+        description=safe_text(data.get("description")),
+        version=safe_text(data.get("version")) or "1",
+        category=safe_text(data.get("category")) or "trend",
+        tags=_string_list(data.get("tags")),
         style=_strategy_style(data, filepath),
         screening=screening,
     )
@@ -436,7 +441,7 @@ def _strategy_facet(
         if isinstance(raw_values, str):
             raw_values = [raw_values]
         for raw_value in raw_values:
-            value = str(raw_value).strip()
+            value = safe_text(raw_value)
             if value:
                 groups.setdefault(value, []).append(item.name)
     values = [
@@ -575,7 +580,8 @@ def match_strategies(
 
     results.sort(key=lambda item: (-float(item["score"]), str(item["name"])))
     if limit is not None:
-        results = results[:max(limit, 0)]
+        eff_limit = safe_int(limit, default=len(results))
+        results = results[:max(eff_limit, 0)]
     return results
 
 
@@ -893,16 +899,16 @@ def _strategy_style(data: dict, filepath: Path) -> StrategyStyle:
         raise ValueError(f"Invalid style section in strategy file: {filepath}")
     _raise_unknown_keys(raw, _STYLE_KEYS, f"style section of {filepath.name}")
     inferred = _infer_strategy_style(
-        category=str(data.get("category", "trend")),
-        tags=[str(item) for item in data.get("tags", []) or []],
+        category=safe_text(data.get("category")) or "trend",
+        tags=_string_list(data.get("tags")),
     )
     return StrategyStyle(
-        risk_profile=str(raw.get("risk_profile") or inferred.risk_profile),
-        holding_period=str(raw.get("holding_period") or inferred.holding_period),
-        execution_style=str(raw.get("execution_style") or inferred.execution_style),
+        risk_profile=safe_text(raw.get("risk_profile")) or inferred.risk_profile,
+        holding_period=safe_text(raw.get("holding_period")) or inferred.holding_period,
+        execution_style=safe_text(raw.get("execution_style")) or inferred.execution_style,
         market_regime=_string_list(raw.get("market_regime") or inferred.market_regime),
-        capital_profile=str(raw.get("capital_profile") or inferred.capital_profile),
-        ui_badge=str(raw.get("ui_badge") or inferred.ui_badge),
+        capital_profile=safe_text(raw.get("capital_profile")) or inferred.capital_profile,
+        ui_badge=safe_text(raw.get("ui_badge")) or inferred.ui_badge,
     )
 
 
@@ -962,10 +968,10 @@ def _style_to_dict(style: StrategyStyle) -> dict[str, object]:
 
 
 def _string_list(value: object) -> list[str]:
-    if isinstance(value, list):
-        return [str(item) for item in value if str(item).strip()]
+    if isinstance(value, (list, tuple, set)):
+        return [cleaned for item in value if (cleaned := safe_text(item))]
     if isinstance(value, str):
-        return [item.strip() for item in value.split(",") if item.strip()]
+        return [cleaned for item in value.split(",") if (cleaned := safe_text(item))]
     return []
 
 
@@ -1053,6 +1059,17 @@ def _raise_unknown_keys(data: dict, allowed_keys: set[str], context: str) -> Non
         raise ValueError(
             f"Unknown keys in {context}: {', '.join(unknown_keys)}"
         )
+
+
+def _validate_max_output(screening_data: dict, filepath: Path) -> int:
+    if "max_output" not in screening_data or screening_data["max_output"] is None:
+        return 5
+    raw = screening_data["max_output"]
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        raise ValueError(
+            f"Invalid screening.max_output in {filepath.name}: {raw!r} (expected integer >= 1)"
+        )
+    return raw
 
 
 def _validate_tech_weight(screening_data: dict, filepath: Path) -> float:
