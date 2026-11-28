@@ -453,3 +453,42 @@ def test_pack_features_slice_before_forward_adjust_prevents_future_split_leakage
     assert as_of_feats.loc[0, "ma60"] == trunc_feats.loc[0, "ma60"]
     assert as_of_feats.loc[0, "prev_high_20d"] == trunc_feats.loc[0, "prev_high_20d"]
     assert float(as_of_feats.loc[0, "ma20"]) > 20.0  # unscaled by day-65 future split
+
+
+def test_pack_features_guards_unsorted_codes_bool_index_and_padding_corruption():
+    # Unsorted codes: 600000 appears BEFORE 000001
+    codes = np.array(["600000", "000001"], dtype="U6")
+    mats = {
+        "open": np.full((6, 2), np.nan, dtype=np.float64),
+        "high": np.full((6, 2), np.nan, dtype=np.float64),
+        "low": np.full((6, 2), np.nan, dtype=np.float64),
+        "close": np.full((6, 2), np.nan, dtype=np.float64),
+        "volume": np.full((6, 2), np.nan, dtype=np.float64),
+    }
+    # Row 0 has suspended close=NaN yet polluted high=inf on col 1 ("000001")
+    mats["high"][0, 1] = float("inf")
+    mats["low"][0, 1] = 0.01
+    mats["volume"][0, 1] = float("inf")
+    for t in range(1, 6):
+        mats["open"][t, :] = 10.0
+        mats["high"][t, :] = 10.2
+        mats["low"][t, :] = 9.8
+        mats["close"][t, :] = 10.0 + 0.05 * t
+        mats["volume"][t, :] = 1000.0
+    # Extreme breakout/ratio overflow case on col 0 ("600000"): very small prev high vs huge last close
+    mats["high"][1:5, 0] = 1e-10
+    mats["close"][5, 0] = 1e308
+
+    with pytest.raises(TypeError):
+        compute_matrix_daily_features(codes, mats, as_of_index=True)  # type: ignore[arg-type]
+
+    feats = compute_matrix_daily_features(codes, mats, selected_codes="000001").set_index("code")  # type: ignore[arg-type]
+    assert list(feats.index) == ["000001"]
+    # Polluted high=inf on suspended leading bar 0 must NOT leak into range_20d_pct
+    assert np.isfinite(float(feats.loc["000001", "range_20d_pct"]))
+    assert float(feats.loc["000001", "range_20d_pct"]) < 10.0
+
+    # Overflowing breakout_20d_pct on col 0 ("600000") must scrub inf to None/NaN rather than emitting Inf
+    all_feats = compute_matrix_daily_features(codes, mats).set_index("code")
+    b_val = all_feats.loc["600000", "breakout_20d_pct"]
+    assert pd.isna(b_val) or np.isfinite(float(b_val))

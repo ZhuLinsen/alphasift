@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+import math
 
 import numpy as np
 import pandas as pd
@@ -25,8 +26,21 @@ def _normalize_pack_code(value: object) -> str:
 def _round_array(values: np.ndarray, valid: np.ndarray) -> list[float | None]:
     out: list[float | None] = [None] * len(values)
     for idx in np.flatnonzero(valid):
-        out[int(idx)] = round(float(values[idx]), 4)
+        num = float(values[idx])
+        if math.isfinite(num):
+            out[int(idx)] = round(num, 4)
     return out
+
+
+def _resolve_end_index(as_of_index: int | None, total_dates: int) -> int:
+    if as_of_index is None:
+        return total_dates
+    if isinstance(as_of_index, bool):
+        raise TypeError("as_of_index must be an integer, not bool")
+    end_idx = as_of_index + 1 if as_of_index >= 0 else total_dates + as_of_index + 1
+    if end_idx <= 0 or end_idx > total_dates:
+        raise IndexError(f"as_of_index {as_of_index} out of range for {total_dates} sessions")
+    return end_idx
 
 
 def compute_pack_daily_features(
@@ -46,12 +60,8 @@ def compute_pack_daily_features(
         if trade_date not in dates:
             raise ValueError(f"trade_date {trade_date!r} not found in DailyPack ({dates[0]}..{dates[-1]})")
         end_idx = dates.index(trade_date) + 1
-    elif as_of_index is not None:
-        end_idx = as_of_index + 1 if as_of_index >= 0 else total_dates + as_of_index + 1
-        if end_idx <= 0 or end_idx > total_dates:
-            raise IndexError(f"as_of_index {as_of_index} out of range for {total_dates} sessions")
     else:
-        end_idx = total_dates
+        end_idx = _resolve_end_index(as_of_index, total_dates)
 
     if end_idx < total_dates:
         # Slice strictly BEFORE forward_adjust so future splits never rescale past MAs.
@@ -94,22 +104,23 @@ def compute_matrix_daily_features(
     if total_dates == 0 or len(code_arr) == 0:
         return pd.DataFrame(columns=_FEATURE_COLUMNS)
 
-    if as_of_index is not None:
-        end_idx = as_of_index + 1 if as_of_index >= 0 else total_dates + as_of_index + 1
-        if end_idx <= 0 or end_idx > total_dates:
-            raise IndexError(f"as_of_index {as_of_index} out of range for {total_dates} sessions")
-    else:
-        end_idx = total_dates
+    end_idx = _resolve_end_index(as_of_index, total_dates)
 
     if selected_codes is not None:
-        norm_selected = list(dict.fromkeys(_normalize_pack_code(item) for item in selected_codes if item is not None))
+        raw_selected = [selected_codes] if isinstance(selected_codes, str) else list(selected_codes)
+        norm_selected = list(dict.fromkeys(_normalize_pack_code(item) for item in raw_selected if item is not None))
+        code_to_pos: dict[str, int] = {}
+        for pos, raw_code in enumerate(code_arr):
+            key = _normalize_pack_code(raw_code) or str(raw_code).strip()
+            if key:
+                code_to_pos.setdefault(key, pos)
         col_indices: list[int] = []
         matched_codes: list[str] = []
         for item in norm_selected:
             if not item:
                 continue
-            pos = int(np.searchsorted(code_arr, item))
-            if pos < len(code_arr) and code_arr[pos] == item:
+            pos = code_to_pos.get(item)
+            if pos is not None:
                 col_indices.append(pos)
                 matched_codes.append(item)
         if not col_indices:
@@ -135,18 +146,21 @@ def compute_matrix_daily_features(
 
     valid_active = valid[:, active_mask]
     order = np.argsort(valid_active, axis=0, kind="stable")[-t_max:, :]
-    close = np.take_along_axis(close_raw[:, active_mask], order, axis=0)
-
     row_pos = np.arange(t_max, dtype=np.int64)[:, None]
     start_row = t_max - k
     is_valid_row = row_pos >= start_row[None, :]
+    close = np.where(
+        is_valid_row,
+        np.take_along_axis(close_raw[:, active_mask], order, axis=0),
+        np.nan,
+    )
 
     def _compact_price(field: str) -> np.ndarray:
         if field not in matrices:
             return close.copy()
         arr = np.asarray(matrices[field][:end_idx, active_cols], dtype=np.float64)
         compacted = np.take_along_axis(arr, order, axis=0)
-        return np.where(is_valid_row & ~np.isfinite(compacted), close, compacted)
+        return np.where(is_valid_row, np.where(np.isfinite(compacted), compacted, close), np.nan)
 
     open_ = _compact_price("open")
     high = _compact_price("high")
@@ -155,7 +169,8 @@ def compute_matrix_daily_features(
     has_volume = "volume" in matrices
     if has_volume:
         vol_raw = np.asarray(matrices["volume"][:end_idx, active_cols], dtype=np.float64)
-        volume = np.take_along_axis(vol_raw, order, axis=0)
+        compacted_vol = np.take_along_axis(vol_raw, order, axis=0)
+        volume = np.where(is_valid_row & np.isfinite(compacted_vol), compacted_vol, np.nan)
     else:
         volume = np.full((t_max, m), np.nan, dtype=np.float64)
 
@@ -168,7 +183,7 @@ def compute_matrix_daily_features(
         vals = np.full(m, np.nan, dtype=np.float64)
         if t_max >= window and ok.any():
             vals[ok] = np.round(close[-window:, ok].mean(axis=0), 4)
-        return vals, ok
+        return vals, ok & np.isfinite(vals)
 
     ma5_vals, ma5_ok = _trailing_mean(5)
     ma20_vals, ma20_ok = _trailing_mean(20)
