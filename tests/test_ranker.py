@@ -779,3 +779,56 @@ def test_ranker_scrubs_nan_inf_bool_and_none_in_prompts_and_scoring(monkeypatch)
         max_retries=0,
     )
     assert low_cov.ranked is False
+
+
+def test_ranker_enforces_red_flag_cap_with_string_or_none_flag_fields(monkeypatch):
+    from alphasift.ranker import rank_candidates_with_metadata
+
+    # Bare string in deep_analysis_risk_flags + None in risk_flags/llm_risks must NOT crash
+    # or bypass _ADVERSE_FILING_MARKERS via single-char unpacking
+    p_string_flag = Pick(
+        rank=1,
+        code="600101",
+        name="红旗测试A",
+        final_score=85.0,
+        screen_score=85.0,
+        deep_analysis_risk_flags="立案调查",  # type: ignore[arg-type]
+        risk_flags=None,  # type: ignore[arg-type]
+        llm_risks=None,  # type: ignore[arg-type]
+        dsa_news="not-a-list",  # type: ignore[arg-type]
+    )
+    p_clean = Pick(
+        rank=2,
+        code="600102",
+        name="干净标的B",
+        final_score=80.0,
+        screen_score=80.0,
+    )
+
+    monkeypatch.setattr(
+        "alphasift.ranker._call_llm",
+        lambda *_a, **_kw: json.dumps(
+            {
+                "ranked": [
+                    {"code": "600101", "llm_score": 95, "reason": "high"},
+                    {"code": "600102", "llm_score": 88, "reason": "solid"},
+                ]
+            }
+        ),
+    )
+
+    res = rank_candidates_with_metadata(
+        [p_string_flag, p_clean],
+        None,  # type: ignore[arg-type]
+        "k",
+        "fake/model",
+        context=float("nan"),  # type: ignore[arg-type]
+        candidate_context_rows=[None, "bad", {"code": "600102", "negative_event_flags": [float("nan")]}],  # type: ignore[list-item]
+        max_retries=0,
+    )
+    assert res.ranked is True
+    by_code = {p.code: p for p in res.picks}
+    assert by_code["600101"].llm_score == 35.0
+    assert "red_flag_capped" in by_code["600101"].risk_flags
+    assert "red_flag_capped" in by_code["600101"].llm_risks
+    assert by_code["600102"].llm_score == 88.0
