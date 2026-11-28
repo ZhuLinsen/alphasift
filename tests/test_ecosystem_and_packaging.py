@@ -154,6 +154,7 @@ def test_server_json_and_readme_zh_cn_quickstart_contract():
     server_path = root / "server.json"
     data = json.loads(server_path.read_text(encoding="utf-8"))
     assert data["name"] == "io.github.ZhuLinsen/alphasift"
+    assert 1 <= len(data["description"]) <= 100
     assert data["version"] == alphasift.__version__
     assert data["packages"][0]["registryType"] == "pypi"
     assert data["packages"][0]["identifier"] == "alphasift"
