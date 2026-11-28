@@ -100,12 +100,16 @@ def build_api_response(
                 "strategies": match_strategies(
                     config.strategies_dir,
                     **criteria,
-                    limit=_int_param(params, "limit", 20),
+                    limit=_int_param(params, "limit", 20, min_val=1, max_val=200),
                 ),
             }
+        all_strategies = [asdict(item) for item in list_strategies(config.strategies_dir)]
+        if "limit" in params:
+            limit = _int_param(params, "limit", 200, min_val=1, max_val=200)
+            all_strategies = all_strategies[:limit]
         return 200, {
             "schema_version": 1,
-            "strategies": [asdict(item) for item in list_strategies(config.strategies_dir)],
+            "strategies": all_strategies,
         }
     if path == "/strategy":
         strategy_name = _single(params, "name")
@@ -147,7 +151,7 @@ def build_api_response(
             return 200, build_strategy_cards(
                 config,
                 strategy_name=_single(params, "strategy") or None,
-                runs_limit=_int_param(params, "limit", 100),
+                runs_limit=_int_param(params, "limit", 100, min_val=1, max_val=200),
                 live_data_check=_bool_param(params, "live", False),
             )
         except ValueError as exc:
@@ -339,7 +343,7 @@ def build_api_response(
         trade_date = _single(params, "trade_date") or None
         try:
             if path == "/market-stats":
-                days = max(1, min(250, _int_param(params, "days", 1)))
+                days = _int_param(params, "days", 1, min_val=1, max_val=250)
                 if days <= 1:
                     return 200, compute_market_regime(daily_pack, trade_date=trade_date).to_dict()
                 if trade_date is not None:
@@ -449,7 +453,7 @@ def build_api_response(
             detail_url = _safe_detail_url(_single(params, "detail_url") or default_detail, fallback=default_detail)
             # Read-only HTTP GET never spends paid LLM credits by default.
             ai_brief = "off"
-            ann_max = max(0, min(30, _int_param(params, "announcement_max_codes", 8)))
+            ann_max = _int_param(params, "announcement_max_codes", 8, min_val=0, max_val=30)
             strategy_runs = (
                 load_daily_report_runs(
                     config,
@@ -781,7 +785,8 @@ def _int_param(
     max_val: int | None = None,
 ) -> int:
     try:
-        val = int(_single(params, key) or default)
+        raw = _single(params, key)
+        val = int(raw) if raw else default
     except ValueError:
         val = default
     if min_val is not None:

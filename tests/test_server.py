@@ -1085,3 +1085,42 @@ console.log(JSON.stringify({ ok: true, children: mixedKline.children.length }));
     assert data["children"] == 4
 
 
+def test_api_limits_clamp_bounds_and_apply_to_unfiltered_strategies(tmp_path):
+    cfg = _config(tmp_path)
+    save_screen_result(
+        ScreenResult(
+            strategy="dual_low",
+            market="cn",
+            run_id="run_limit_clamp",
+            snapshot_source="sina",
+            picks=[Pick(rank=1, code="000001", name="平安银行", final_score=80, screen_score=80)],
+        ),
+        data_dir=tmp_path,
+    )
+
+    st_zero, p_zero = build_api_response(cfg, "/strategies", query="limit=0")
+    assert st_zero == 200
+    assert len(p_zero["strategies"]) == 1
+
+    st_two, p_two = build_api_response(cfg, "/strategies", query="limit=2")
+    assert st_two == 200
+    assert len(p_two["strategies"]) == 2
+
+    st_match_zero, p_match_zero = build_api_response(
+        cfg,
+        "/strategies",
+        query="risk_profile=aggressive&data_requirement=daily_k&limit=-5",
+    )
+    assert st_match_zero == 200
+    assert len(p_match_zero["strategies"]) == 1
+
+    st_cards, p_cards = build_api_response(
+        cfg,
+        "/strategy-cards",
+        query="strategy=dual_low&limit=0",
+    )
+    assert st_cards == 200
+    assert p_cards["cards"][0]["history"]["latest_run_id"] == "run_limit_clamp"
+
+
+
