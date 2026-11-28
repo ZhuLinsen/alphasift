@@ -23,6 +23,7 @@ import pandas as pd
 import requests
 
 from alphasift.jsonutil import finite_float, safe_int
+from alphasift.normalize import safe_text
 
 logger = logging.getLogger(__name__)
 
@@ -66,18 +67,32 @@ def enrich_kr_valuation(
     result = df.copy()
     for column in ("pe_ratio", "pb_ratio"):
         if column not in result.columns:
-            result[column] = None
+            result[column] = float("nan")
+        else:
+            raw_col = result[column]
+            if pd.api.types.is_bool_dtype(raw_col):
+                result[column] = float("nan")
+            else:
+                non_bool = ~raw_col.map(lambda v: isinstance(v, bool))
+                nums = pd.to_numeric(raw_col.where(non_bool), errors="coerce").astype("float64")
+                result[column] = nums.replace([float("inf"), float("-inf")], float("nan"))
     missing = result["pe_ratio"].isna() | result["pb_ratio"].isna()
-    codes = [str(code) for code in result.loc[missing, "code"]]
+    code_targets: dict[str, str] = {}
+    for raw_code in result.loc[missing, "code"]:
+        code_key = safe_text(raw_code)
+        naver_code = _naver_code(raw_code)
+        if code_key and naver_code:
+            code_targets.setdefault(code_key, naver_code)
+    codes = list(code_targets)
     if not codes:
-        result.attrs["valuation_coverage"] = 1.0
+        result.attrs["valuation_coverage"] = 1.0 if not missing.any() else 0.0
         return result, []
 
     values: dict[str, dict[str, float | None]] = {}
     failures: list[str] = []
     timed_out = 0
     pool = ThreadPoolExecutor(max_workers=workers)
-    futures = {pool.submit(fetch, _naver_code(code)): code for code in codes}
+    futures = {pool.submit(fetch, code_targets[code]): code for code in codes}
     try:
         for future in as_completed(futures, timeout=budget):
             code = futures[future]
@@ -103,7 +118,7 @@ def enrich_kr_valuation(
 
     filled = 0
     for idx in result.index[missing]:
-        item = values.get(str(result.at[idx, "code"]))
+        item = values.get(safe_text(result.at[idx, "code"]))
         if not item:
             continue
         for column, key in (("pe_ratio", "per"), ("pb_ratio", "pbr")):
@@ -137,9 +152,12 @@ def enrich_kr_valuation(
 
 def fetch_naver_valuation(code: str, *, session: requests.Session | None = None) -> dict[str, float | None]:
     """Trailing PER / PBR for one KRX code (``005930``)."""
+    naver_code = _naver_code(code)
+    if not naver_code:
+        raise ValueError(f"invalid Naver stock code: {code!r}")
     client = session or requests
     response = client.get(
-        _NAVER_INTEGRATION_URL.format(code=code), headers=_HEADERS, timeout=_REQUEST_TIMEOUT
+        _NAVER_INTEGRATION_URL.format(code=naver_code), headers=_HEADERS, timeout=_REQUEST_TIMEOUT
     )
     response.raise_for_status()
     payload = response.json()
@@ -164,5 +182,6 @@ def parse_naver_number(value: object) -> float | None:
     return number
 
 
-def _naver_code(symbol: str) -> str:
-    return str(symbol).split(".", 1)[0].strip().upper()
+def _naver_code(symbol: object) -> str:
+    head = safe_text(symbol).split(".", 1)[0].strip().upper()
+    return "" if head.lower() in {"n/a", "-"} else head

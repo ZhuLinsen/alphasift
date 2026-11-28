@@ -315,3 +315,36 @@ def test_kr_valuation_scrubs_nonfinite_bool_overflow_and_bad_fetch_payloads():
     assert result["pb_ratio"].isna().all()
     assert result.attrs["valuation_coverage"] == 0.0
     assert any("no PER/PBR" in item for item in errors)
+
+
+def test_kr_valuation_dedupes_codes_skips_na_and_refetches_inf():
+    from alphasift.valuation_kr import fetch_naver_valuation
+
+    df = pd.DataFrame(
+        {
+            "code": ["005930.KS", "005930.KS", float("nan"), ".KS"],
+            "pe_ratio": [float("inf"), None, None, None],
+            "pb_ratio": [True, None, None, None],
+        }
+    )
+    called: list[str] = []
+
+    def fake_fetch(code: str) -> dict[str, float | None]:
+        called.append(code)
+        return {"per": 11.5, "pbr": 1.3}
+
+    result, errors = enrich_kr_valuation(df, fetch=fake_fetch)
+    assert called == ["005930"]
+    assert errors == []
+    assert result.attrs["valuation_coverage"] == 1.0
+    assert result.loc[0, "pe_ratio"] == 11.5
+    assert result.loc[0, "pb_ratio"] == 1.3
+    assert result.loc[1, "pe_ratio"] == 11.5
+    assert result.loc[1, "pb_ratio"] == 1.3
+
+    import pytest
+
+    with pytest.raises(ValueError):
+        fetch_naver_valuation("")
+    with pytest.raises(ValueError):
+        fetch_naver_valuation(".KS")
