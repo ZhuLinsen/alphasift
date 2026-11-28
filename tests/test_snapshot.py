@@ -596,6 +596,69 @@ def test_fetch_us_snapshot_scrubs_nan_inf_volumes_and_failing_fast_info(monkeypa
     assert row["name"] == "AAPL"
 
 
+def test_fetch_us_snapshot_and_daily_history_guard_malformed_inputs(monkeypatch):
+    import sys
+    import types
+
+    closes = [100.0, 101.0, 102.0]
+    multi_cols = pd.MultiIndex.from_tuples(
+        [("Close", "AAPL"), ("Volume", "AAPL")],
+    )  # unnamed MultiIndex levels
+    hist_df = pd.DataFrame(
+        {
+            ("Close", "AAPL"): closes,
+            ("Volume", "AAPL"): [500_000, 600_000, 700_000],
+        },
+        index=pd.date_range("2026-05-18", periods=3),
+    )
+    hist_df.columns = multi_cols
+
+    class FakeTicker:
+        def __init__(self, ticker):
+            self.fast_info = types.SimpleNamespace(market_cap=1e11, shares=1e9)
+            self.info = {
+                "trailingPE": 25.0,
+                "priceToBook": 5.0,
+                "industry": float("nan"),
+                "shortName": "N/A",
+            }
+
+    fake_yf = types.ModuleType("yfinance")
+    fake_yf.download = lambda *args, **kwargs: hist_df
+    fake_yf.Ticker = FakeTicker
+    monkeypatch.setitem(sys.modules, "yfinance", fake_yf)
+
+    from alphasift.snapshot_us import fetch_daily_history_yfinance, fetch_us_snapshot
+
+    # Bare string tickers + zero/bool max_workers + unnamed MultiIndex + NaN/N/A info fields
+    df = fetch_us_snapshot("aapl, ", max_workers=0)
+    assert list(df["code"]) == ["AAPL"]
+    assert df.iloc[0]["industry"] == ""
+    assert df.iloc[0]["name"] == "AAPL"
+
+    # Empty ticker list or None download raises clean RuntimeError rather than AttributeError
+    with pytest.raises(RuntimeError):
+        fetch_us_snapshot(["", "nan"])
+    fake_yf.download = lambda *args, **kwargs: None
+    with pytest.raises(RuntimeError):
+        fetch_us_snapshot(["AAPL"])
+
+    # Daily history scrubs +/-Inf & non-positive closes and guards bool lookback_days
+    raw_daily = pd.DataFrame(
+        {
+            "Open": [10.0, 11.0, 12.0],
+            "High": [10.5, 11.5, float("inf")],
+            "Low": [9.5, 10.5, 11.5],
+            "Close": [10.0, -5.0, float("inf")],
+            "Volume": [100, 200, 300],
+        },
+        index=pd.date_range("2026-05-18", periods=3),
+    )
+    fake_yf.download = lambda *args, **kwargs: raw_daily
+    cleaned = fetch_daily_history_yfinance("AAPL", lookback_days=True)  # type: ignore[arg-type]
+    assert list(cleaned["收盘"]) == [10.0]
+
+
 def test_fetch_sina_stops_when_snapshot_budget_is_spent(monkeypatch):
     import alphasift.snapshot as snapshot_module
 

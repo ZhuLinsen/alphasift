@@ -15,7 +15,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime
 import pandas as pd
 
-from alphasift.jsonutil import finite_float
+from alphasift.jsonutil import finite_float, safe_int
+from alphasift.normalize import safe_text
 
 logger = logging.getLogger(__name__)
 
@@ -73,8 +74,34 @@ def _fetch_sp500_tickers() -> list[str]:
     raise RuntimeError("Could not find Symbol column in S&P 500 Wikipedia table")
 
 
+def _clean_label(value: object) -> str:
+    text = safe_text(value)
+    return "" if text.lower() in {"n/a", "-"} else text
+
+
+def _normalize_tickers(tickers: object) -> list[str]:
+    if isinstance(tickers, str):
+        raw_items = [part for part in tickers.split(",")]
+    elif isinstance(tickers, (list, tuple, set)):
+        raw_items = list(tickers)
+    else:
+        return []
+    cleaned = [safe_text(item).upper() for item in raw_items]
+    return list(dict.fromkeys(item for item in cleaned if item))
+
+
+def _flatten_single_ticker_columns(frame: pd.DataFrame) -> pd.DataFrame:
+    out = frame.copy()
+    if isinstance(out.columns, pd.MultiIndex):
+        if "Ticker" in out.columns.names:
+            out.columns = out.columns.droplevel("Ticker")
+        elif out.columns.nlevels > 1:
+            out.columns = out.columns.droplevel(1)
+    return out
+
+
 def fetch_us_snapshot(
-    tickers: list[str] | None = None,
+    tickers: list[str] | str | None = None,
     *,
     universe_source: str = "auto",
     max_workers: int = 8,
@@ -90,6 +117,10 @@ def fetch_us_snapshot(
 
     if tickers is None:
         tickers = fetch_us_universe(universe_source)
+    tickers = _normalize_tickers(tickers)
+    if not tickers:
+        raise RuntimeError("No valid US tickers provided")
+    workers = max(1, safe_int(max_workers, default=8))
 
     logger.info("Fetching US snapshot for %d tickers", len(tickers))
 
@@ -104,6 +135,8 @@ def fetch_us_snapshot(
         progress=False,
         threads=True,
     )
+    if data is None or getattr(data, "empty", True):
+        raise RuntimeError("yfinance returned no valid data for any ticker")
 
     rows = []
     quote_dates: list[str] = []
@@ -111,11 +144,9 @@ def fetch_us_snapshot(
     def _process_ticker(ticker: str) -> tuple[dict, str] | None:
         try:
             if len(tickers) == 1:
-                hist = data.copy()
-                if isinstance(hist.columns, pd.MultiIndex):
-                    hist.columns = hist.columns.droplevel("Ticker")
+                hist = _flatten_single_ticker_columns(data)
             else:
-                if ticker not in data.columns.get_level_values(0):
+                if not isinstance(data.columns, pd.MultiIndex) or ticker not in data.columns.get_level_values(0):
                     return None
                 hist = data[ticker].copy()
             if hist.empty or "Close" not in hist.columns:
@@ -206,7 +237,7 @@ def fetch_us_snapshot(
             logger.debug("Failed to process %s: %s", ticker, e)
             return None
 
-    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(_process_ticker, t): t for t in tickers}
         for future in as_completed(futures):
             result = future.result()
@@ -262,24 +293,27 @@ def _enrich_info_fields(df: pd.DataFrame) -> None:
         ticker = df.at[idx, "code"]
         try:
             info = yf.Ticker(ticker).info or {}
+            if not isinstance(info, dict):
+                continue
             if pd.isna(df.at[idx, "pe_ratio"]) or df.at[idx, "pe_ratio"] == 0:
                 pe_val = finite_float(info.get("trailingPE"))
                 if pe_val is not None:
                     df.at[idx, "pe_ratio"] = pe_val
             if pd.isna(df.at[idx, "pb_ratio"]) or df.at[idx, "pb_ratio"] == 0:
-                trading_currency = str(info.get("currency") or "")
-                financial_currency = str(info.get("financialCurrency") or trading_currency)
+                trading_currency = _clean_label(info.get("currency"))
+                financial_currency = _clean_label(info.get("financialCurrency")) or trading_currency
                 df.at[idx, "pb_ratio"] = sanitize_yahoo_pb(
                     info.get("priceToBook"),
                     trading_currency=trading_currency,
                     financial_currency=financial_currency,
                 )
-            if not df.at[idx, "industry"]:
-                industry = str(info.get("industry") or "").strip()
+            if not _clean_label(df.at[idx, "industry"]):
+                industry = _clean_label(info.get("industry"))
                 if industry:
                     df.at[idx, "industry"] = industry
-            if not df.at[idx, "name"] or df.at[idx, "name"] == ticker:
-                short_name = str(info.get("shortName") or "").strip()
+            cur_name = _clean_label(df.at[idx, "name"])
+            if not cur_name or cur_name == ticker:
+                short_name = _clean_label(info.get("shortName"))
                 if short_name:
                     df.at[idx, "name"] = short_name
         except Exception:
@@ -298,10 +332,11 @@ def fetch_daily_history_yfinance(
     """
     import yfinance as yf
 
+    days = max(1, safe_int(lookback_days, default=120))
     # yfinance's end is exclusive: ask through tomorrow (UTC) so a session
     # that has already closed is included. Callers drop in-progress bars.
     end = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None) + pd.Timedelta(days=2)
-    start = end - pd.Timedelta(days=max(lookback_days * 2, 180))
+    start = end - pd.Timedelta(days=max(days * 2, 180))
     hist = yf.download(
         ticker,
         start=start.strftime("%Y-%m-%d"),
@@ -312,14 +347,23 @@ def fetch_daily_history_yfinance(
     if hist is None or hist.empty:
         raise RuntimeError(f"yfinance daily history empty for {ticker}")
 
-    if isinstance(hist.columns, pd.MultiIndex):
-        hist.columns = hist.columns.droplevel("Ticker")
+    hist = _flatten_single_ticker_columns(hist)
 
-    hist = hist.tail(max(lookback_days, 30)).copy()
+    hist = hist.tail(max(days, 30)).copy()
     hist = hist.rename(columns={
         "Open": "开盘", "High": "最高", "Low": "最低",
         "Close": "收盘", "Volume": "成交量",
     })
+    for col in ("开盘", "最高", "最低", "收盘", "成交量"):
+        if col in hist.columns:
+            hist[col] = pd.to_numeric(hist[col], errors="coerce").replace(
+                [float("inf"), float("-inf")],
+                pd.NA,
+            )
+    if "收盘" in hist.columns:
+        hist = hist[hist["收盘"].notna() & (hist["收盘"] > 0)].copy()
+        if hist.empty:
+            raise RuntimeError(f"yfinance daily history has no positive finite closes for {ticker}")
     hist.index.name = "日期"
     hist = hist.reset_index()
     return hist
