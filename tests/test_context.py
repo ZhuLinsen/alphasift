@@ -316,3 +316,42 @@ def test_context_handles_duplicate_index_null_names_and_bad_max_chars():
     assert build_llm_context(base_context="市场平稳" * 20, max_chars=0) == ""
     assert "市场平稳" in build_llm_context(base_context="市场平稳" * 20, max_chars=True)  # type: ignore[arg-type]
     assert "市场平稳" in build_llm_context(base_context="市场平稳" * 20, max_chars=float("nan"))  # type: ignore[arg-type]
+
+
+def test_context_handles_none_base_cn_columns_scalar_files_and_na_list_items(tmp_path):
+    from alphasift.context import build_llm_context, summarize_candidate_identity, summarize_candidate_profile
+
+    ctx_file = tmp_path / "note.txt"
+    ctx_file.write_text("主线聚焦高股息", encoding="utf-8")
+
+    cn_df = pd.DataFrame([
+        {
+            "代码": "600519",
+            "name": float("nan"),
+            "名称": "贵州茅台",
+            "industry": "N/A",
+            "行业": "白酒",
+            "concepts": float("nan"),
+            "概念": "消费龙头",
+        }
+    ])
+    ctx = build_llm_context(
+        base_context=None,  # type: ignore[arg-type]
+        context_files=ctx_file,  # type: ignore[arg-type]
+        candidate_df=cn_df,
+        event_profile={"preferred_event_tags": [float("nan"), "N/A", "增持"]},  # type: ignore[dict-item]
+    )
+    assert "主线聚焦高股息" in ctx
+    assert "600519 贵州茅台" in ctx
+    assert "industry=白酒" in ctx
+    assert "concepts=消费龙头" in ctx
+    assert "偏好事件标签: 增持" in ctx
+    assert "nan" not in ctx.lower() and "n/a" not in ctx.lower()
+
+    identity = summarize_candidate_identity(cn_df)
+    assert "600519 贵州茅台" in identity and "industry=白酒" in identity
+
+    label_df = pd.DataFrame([{"code": "600519", "concepts": "N/A, -, 消费龙头"}])
+    prof = summarize_candidate_profile(label_df)
+    assert "概念线索: 消费龙头1" in prof
+

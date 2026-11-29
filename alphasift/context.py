@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from alphasift.jsonutil import finite_float, safe_int
-from alphasift.normalize import normalize_code
+from alphasift.normalize import normalize_code, safe_text
 
 
 def _finite_series(series: pd.Series) -> pd.Series:
@@ -75,9 +75,10 @@ def build_llm_context(
 ) -> str:
     """Build bounded context text for the LLM soft ranker."""
     sections: list[_ContextSection] = []
-    if base_context.strip():
+    cleaned_base = safe_text(base_context)
+    if cleaned_base:
         sections.append(_section(
-            "【人工上下文】\n" + base_context.strip(),
+            "【人工上下文】\n" + cleaned_base,
             kind="market_context",
             priority=5,
             min_chars=80,
@@ -85,7 +86,7 @@ def build_llm_context(
             line_aware=True,
         ))
 
-    file_context = _read_context_files(context_files or [])
+    file_context = _read_context_files(_normalize_paths(context_files))
     if file_context:
         sections.append(_section(
             "【上下文文件】\n" + file_context,
@@ -119,7 +120,7 @@ def build_llm_context(
         ))
 
     candidate_external_context = _read_candidate_context_files(
-        candidate_context_files or [],
+        _normalize_paths(candidate_context_files),
         candidate_df,
     )
     if candidate_external_context:
@@ -282,7 +283,7 @@ def summarize_candidate_profile(df: pd.DataFrame | None) -> str:
 
 def summarize_candidate_identity(df: pd.DataFrame | None, *, limit: int = 30) -> str:
     """Summarize top candidate identities and key ranking fields."""
-    if df is None or df.empty or "code" not in df.columns:
+    if df is None or df.empty or not ({"code", "代码"} & set(df.columns)):
         return ""
 
     limit_n = max(safe_int(limit, default=30), 1)
@@ -291,18 +292,15 @@ def summarize_candidate_identity(df: pd.DataFrame | None, *, limit: int = 30) ->
         code = _normalize_code(row.get("code", row.get("代码", "")))
         if not code:
             continue
-        name = _safe_context_value(
-            row.get("name") or row.get("名称") or row.get("股票名称"),
-            max_len=40,
-        )
+        name = _first_clean_value(row, "name", "名称", "股票名称", max_len=40)
         fields = []
         score = _safe_context_value(row.get("screen_score"), max_len=24)
         if score:
             fields.append(f"screen_score={score}")
-        industry = _safe_context_value(row.get("industry") or row.get("行业"), max_len=40)
+        industry = _first_clean_value(row, "industry", "行业", max_len=40)
         if industry:
             fields.append(f"industry={industry}")
-        concepts = _safe_context_value(row.get("concepts") or row.get("概念"), max_len=80)
+        concepts = _first_clean_value(row, "concepts", "概念", max_len=80)
         if concepts:
             fields.append(f"concepts={concepts}")
         heat = _safe_context_value(row.get("board_heat_score"), max_len=24)
@@ -317,7 +315,7 @@ def summarize_candidate_identity(df: pd.DataFrame | None, *, limit: int = 30) ->
 
 def summarize_event_profile(event_profile: dict[str, object] | None) -> str:
     """Summarize strategy-level event preferences for the LLM."""
-    if not event_profile:
+    if not isinstance(event_profile, dict) or not event_profile:
         return ""
     lines = ["【策略事件偏好】"]
     field_labels = {
@@ -362,7 +360,12 @@ def _read_candidate_context_files(
     paths: list[str | Path],
     candidate_df: pd.DataFrame | None,
 ) -> str:
-    if not paths or candidate_df is None or candidate_df.empty or "code" not in candidate_df.columns:
+    if (
+        not paths
+        or candidate_df is None
+        or candidate_df.empty
+        or not ({"code", "代码"} & set(candidate_df.columns))
+    ):
         return ""
 
     candidate_names, candidate_order = _candidate_maps(candidate_df)
@@ -387,7 +390,12 @@ def _format_candidate_context_rows(
     rows: list[dict[str, object]],
     candidate_df: pd.DataFrame | None,
 ) -> str:
-    if not rows or candidate_df is None or candidate_df.empty or "code" not in candidate_df.columns:
+    if (
+        not rows
+        or candidate_df is None
+        or candidate_df.empty
+        or not ({"code", "代码"} & set(candidate_df.columns))
+    ):
         return ""
     candidate_names, candidate_order = _candidate_maps(candidate_df)
     candidate_codes = set(candidate_names)
@@ -430,7 +438,7 @@ def _format_candidate_context_row(
             fields.append(f"{label}:{value}")
     if not fields:
         return ""
-    name = _safe_context_value(row.get("name") or row.get("名称")) or candidate_names.get(code, "")
+    name = _first_clean_value(row, "name", "名称") or candidate_names.get(code, "")
     return f"- {code} {name}: " + "；".join(fields)
 
 
@@ -465,16 +473,39 @@ def _load_candidate_context_rows(path: Path) -> list[dict[str, object]]:
     raise ValueError(f"Unsupported candidate context file format: {path}")
 
 
+_EMPTY_CONTEXT_TOKENS = frozenset(
+    {"nan", "none", "<na>", "na", "n/a", "null", "inf", "-inf", "+inf", "infinity", "-infinity", "+infinity", "nat"}
+)
+
+
+def _normalize_paths(paths: list[str | Path] | str | Path | None) -> list[str | Path]:
+    if paths is None:
+        return []
+    if isinstance(paths, (str, Path)):
+        return [paths]
+    return list(paths)
+
+
+def _first_clean_value(row: object, *keys: str, max_len: int = 280) -> str:
+    for key in keys:
+        val = row.get(key) if hasattr(row, "get") else None
+        cleaned = _safe_context_value(val, max_len=max_len)
+        if cleaned:
+            return cleaned
+    return ""
+
+
 def _safe_context_value(value: object, *, max_len: int = 280) -> str:
     if value is None:
         return ""
     if isinstance(value, float) and finite_float(value) is None:
         return ""
     if isinstance(value, list):
-        text = ",".join(str(item).strip() for item in value if str(item).strip())
+        items = [cleaned for item in value if (cleaned := _safe_context_value(item, max_len=max_len))]
+        text = ",".join(items)
     else:
         text = str(value).strip()
-    if not text or text.lower() in {"nan", "none", "<na>", "inf", "-inf", "+inf", "infinity", "-infinity", "+infinity", "nat"}:
+    if not text or text.lower() in _EMPTY_CONTEXT_TOKENS:
         return ""
     return text[:max_len]
 
@@ -680,7 +711,7 @@ def _summarize_label_distribution(df: pd.DataFrame, column: str) -> str:
     for raw in df[column].dropna().astype(str):
         for item in raw.replace("，", ",").replace("、", ",").split(","):
             label = item.strip()
-            if label and label.lower() not in {"nan", "none", "<na>"}:
+            if label and label.lower() not in (_EMPTY_CONTEXT_TOKENS | {"-"}):
                 labels.append(label)
     if not labels:
         return ""
