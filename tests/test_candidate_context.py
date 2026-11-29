@@ -723,3 +723,59 @@ def test_market_news_guards_string_keys_markets_timeouts_and_bad_scalars(monkeyp
         cache_dir=tmp_path,
     )
     assert len(c_items) == 1 and c_sources == [] and c_errs == []
+
+
+def test_candidate_context_guards_scalar_providers_non_dict_weights_na_lists_and_unsafe_cache(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(
+        candidate_context,
+        "fetch_stock_news_summary",
+        lambda code, limit=3, name="": f"{code} 新闻快讯",
+    )
+    monkeypatch.setattr(
+        candidate_context,
+        "fetch_stock_announcement_summary",
+        lambda code, limit=3: f"{code} 回购公告",
+    )
+    candidates = pd.DataFrame([{"code": "000001", "name": "平安银行"}])
+    rows, errors = collect_candidate_context(
+        candidates,
+        providers="news, announcements",
+        source_weights=["bad"],  # type: ignore[arg-type]
+    )
+    assert errors == []
+    assert len(rows) == 1
+    assert rows[0]["news"] == "000001 新闻快讯"
+    assert rows[0]["announcement"] == "000001 回购公告"
+    assert rows[0]["source_weight_score"] == 1.0
+
+    assert candidate_context._normalize_providers(True) == []
+    assert candidate_context._normalize_providers([" news, fundflow ", None, float("nan"), "nan"]) == [
+        "news",
+        "fund_flow",
+    ]
+
+    row: dict[str, object] = {
+        "news": float("nan"),
+        "announcement": ["回购", None, float("nan")],
+        "event_tags": [None, "nan", "回购增持"],
+        "negative_event_flags": [float("nan")],
+    }
+    candidate_context._ensure_context_row_enrichment(row)
+    assert row["event_tags"] == ["回购增持"]
+    assert row["negative_event_flags"] == []
+    assert row["announcement_categories"] == ["回购增持"]
+    assert row["source_confidence"] == 1.0
+    summary = str(row["context_summary"])
+    assert "回购" in summary
+    assert "nan" not in summary.lower()
+    assert "none" not in summary.lower()
+
+    assert candidate_context._cache_path("", "000001", ["news"]) is None
+    assert candidate_context._cache_path(True, "000001", ["news"]) is None
+    unsafe = candidate_context._cache_path(tmp_path, "../../evil", ["news/../bad"])
+    assert unsafe is not None
+    assert unsafe.parent == tmp_path
+    assert ".." not in unsafe.name
+

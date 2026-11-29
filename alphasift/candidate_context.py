@@ -578,9 +578,9 @@ def classify_negative_events(row: dict[str, object]) -> list[str]:
 def classify_announcement_categories(row: dict[str, object]) -> list[str]:
     """Return coarse announcement categories from candidate context."""
     text = " ".join(
-        str(row.get(key) or "")
+        cleaned
         for key in ("announcement", "announcements")
-        if row.get(key)
+        if (cleaned := _clean_field_text(row.get(key), max_len=1600))
     )
     categories = [
         label
@@ -607,12 +607,13 @@ def _ensure_context_row_enrichment(
         )
     if finite_float(row.get("source_confidence")) is None:
         row["source_confidence"] = _source_confidence(successful_sources, requested_sources)
-    if not isinstance(row.get("announcement_categories"), list):
-        row["announcement_categories"] = classify_announcement_categories(row)
-    if not isinstance(row.get("event_tags"), list):
-        row["event_tags"] = classify_context_events(row)
-    if not isinstance(row.get("negative_event_flags"), list):
-        row["negative_event_flags"] = classify_negative_events(row)
+    for key, classifier in (
+        ("announcement_categories", classify_announcement_categories),
+        ("event_tags", classify_context_events),
+        ("negative_event_flags", classify_negative_events),
+    ):
+        existing = row.get(key)
+        row[key] = _clean_str_list(existing) if isinstance(existing, list) else classifier(row)
     summary = _safe_text(row.get("context_summary"), max_len=600)
     needs_summary = not summary
     if isinstance(row.get("event_tags"), list) and row["event_tags"] and "事件标签:" not in summary:
@@ -710,16 +711,30 @@ def _normalize_code(value: object) -> str:
     return digits.zfill(6)[-6:] if digits else ""
 
 
-def _normalize_providers(providers: list[str]) -> list[str]:
+def _normalize_providers(providers: object) -> list[str]:
+    if providers is None or isinstance(providers, bool):
+        return []
+    if isinstance(providers, str):
+        raw_items = [providers]
+    elif isinstance(providers, (list, tuple, set)):
+        raw_items = list(providers)
+    else:
+        return []
     aliases = {"announcements": "announcement", "fundflow": "fund_flow"}
     result = []
     seen = set()
-    for item in providers:
-        cleaned = _safe_text(item, max_len=40).lower()
-        key = aliases.get(cleaned, cleaned)
-        if key and key not in seen:
-            seen.add(key)
-            result.append(key)
+    for item in raw_items:
+        if isinstance(item, bool):
+            continue
+        cleaned_item = _safe_text(item, max_len=200)
+        if not cleaned_item:
+            continue
+        for part in cleaned_item.split(","):
+            cleaned = _safe_text(part, max_len=40).lower()
+            key = aliases.get(cleaned, cleaned)
+            if key and key not in seen:
+                seen.add(key)
+                result.append(key)
     return result
 
 
@@ -749,7 +764,9 @@ def _source_weight_score(
 
 def _normalized_source_weights(source_weights: dict[str, float] | None) -> dict[str, float]:
     result = dict(_SOURCE_WEIGHTS)
-    for key, value in (source_weights or {}).items():
+    if not isinstance(source_weights, dict):
+        return result
+    for key, value in source_weights.items():
         normalized = _normalize_providers([str(key)])
         if not normalized:
             continue
@@ -760,6 +777,31 @@ def _normalized_source_weights(source_weights: dict[str, float] | None) -> dict[
     return result
 
 
+def _clean_field_text(value: object, *, max_len: int = 800) -> str:
+    eff_max = max(safe_int(max_len, default=800), 0)
+    if value is None or isinstance(value, bool) or eff_max <= 0:
+        return ""
+    if isinstance(value, (list, tuple, set)):
+        parts = [
+            cleaned
+            for item in value
+            if not isinstance(item, bool) and (cleaned := _safe_text(item, max_len=eff_max))
+        ]
+        return " ".join(parts)[:eff_max]
+    return _safe_text(value, max_len=eff_max)
+
+
+def _clean_str_list(items: object, *, max_len: int = 80) -> list[str]:
+    if not isinstance(items, (list, tuple, set)):
+        return []
+    cleaned = [
+        text
+        for item in items
+        if not isinstance(item, bool) and (text := _safe_text(item, max_len=max_len))
+    ]
+    return _dedupe(cleaned)
+
+
 def _summarize_row_context(row: dict[str, object]) -> str:
     parts = []
     for key, label in (
@@ -768,39 +810,38 @@ def _summarize_row_context(row: dict[str, object]) -> str:
         ("fund_flow", "资金流"),
         ("quote", "行情估值"),
     ):
-        value = _compress_text(row.get(key), max_len=180)
+        value = _compress_text(_clean_field_text(row.get(key), max_len=400), max_len=180)
         if value:
             parts.append(f"{label}:{value}")
-    event_tags = row.get("event_tags")
-    if isinstance(event_tags, list) and event_tags:
-        parts.append("事件标签:" + ",".join(str(item) for item in event_tags[:6]))
-    announcement_categories = row.get("announcement_categories")
-    if isinstance(announcement_categories, list) and announcement_categories:
-        parts.append("公告类别:" + ",".join(str(item) for item in announcement_categories[:6]))
-    negative_flags = row.get("negative_event_flags")
-    if isinstance(negative_flags, list) and negative_flags:
-        parts.append("负面风险:" + ",".join(str(item) for item in negative_flags[:6]))
+    for key, label in (
+        ("event_tags", "事件标签"),
+        ("announcement_categories", "公告类别"),
+        ("negative_event_flags", "负面风险"),
+    ):
+        cleaned_tags = _clean_str_list(row.get(key))
+        if cleaned_tags:
+            parts.append(f"{label}:" + ",".join(cleaned_tags[:6]))
     return _compress_text("；".join(parts), max_len=520)
 
 
 def _row_text(row: dict[str, object]) -> str:
     fields = []
     for key in ("news", "announcement", "announcements", "fund_flow", "quote", "summary", "context", "text"):
-        value = row.get(key)
-        if value:
-            fields.append(str(value))
+        cleaned = _clean_field_text(row.get(key), max_len=1600)
+        if cleaned:
+            fields.append(cleaned)
     return " ".join(fields)
 
 
 def _successful_sources_from_row(row: dict[str, object]) -> list[str]:
     sources = []
-    if row.get("news"):
+    if _clean_field_text(row.get("news")):
         sources.append("news")
-    if row.get("announcement") or row.get("announcements"):
+    if _clean_field_text(row.get("announcement")) or _clean_field_text(row.get("announcements")):
         sources.append("announcement")
-    if row.get("fund_flow") or row.get("fundflow"):
+    if _clean_field_text(row.get("fund_flow")) or _clean_field_text(row.get("fundflow")):
         sources.append("fund_flow")
-    if row.get("quote"):
+    if _clean_field_text(row.get("quote")):
         sources.append("quote")
     return sources
 
@@ -824,10 +865,20 @@ def _compress_text(value: object, *, max_len: int) -> str:
 
 
 def _cache_path(cache_dir: str | Path | None, code: str, providers: list[str]) -> Path | None:
-    if cache_dir is None:
+    if cache_dir is None or isinstance(cache_dir, bool) or not str(cache_dir).strip():
         return None
-    key = "_".join(providers) or "none"
-    return Path(cache_dir) / f"{str(code).zfill(6)}_{key}.json"
+    norm_code = _normalize_code(code)
+    if norm_code:
+        code_stem = norm_code
+    else:
+        code_stem = re.sub(r"[^A-Za-z0-9_-]+", "_", _safe_text(code, max_len=40)).strip("_") or "unknown"
+    safe_parts = [
+        cleaned
+        for item in providers
+        if (cleaned := re.sub(r"[^A-Za-z0-9_-]+", "_", _safe_text(item, max_len=40)).strip("_"))
+    ]
+    key = "_".join(safe_parts) or "none"
+    return Path(cache_dir) / f"{code_stem}_{key}.json"
 
 
 def _read_cache(
@@ -870,7 +921,9 @@ def _dedupe(items: list[str]) -> list[str]:
     seen = set()
     result = []
     for item in items:
-        key = item.strip()
+        if isinstance(item, bool):
+            continue
+        key = _safe_text(item, max_len=1000)
         if key and key not in seen:
             seen.add(key)
             result.append(key)
