@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -33,13 +33,19 @@ MARKET_CN_NAMES: dict[str, str] = {
 _MARKET_NEWS_TIMEOUT_SEC = 8.0
 
 
-def _normalize_markets(markets: Sequence[str] | None) -> list[str]:
-    if markets is None:
+def _normalize_markets(markets: Sequence[str] | str | None) -> list[str]:
+    if markets is None or isinstance(markets, (bool, dict)):
+        return []
+    if isinstance(markets, str):
+        items: list[Any] = markets.split(",")
+    elif isinstance(markets, (list, tuple, set, Sequence)):
+        items = list(markets)
+    else:
         return []
     return list(
         dict.fromkeys(
             cleaned
-            for m in markets
+            for m in items
             if (cleaned := safe_text(m).lower())
         )
     )
@@ -53,10 +59,19 @@ def _created_at_sort_key(value: object) -> tuple[int, float, str]:
     return (0, 0.0, raw)
 
 
-def _market_session_date(created_at: str, market: str) -> str:
-    parsed = parse_timestamp(created_at)
+def _market_session_date(created_at: object, market: str) -> str:
+    raw = safe_text(created_at)
+    if not raw:
+        return ""
+    parsed = parse_timestamp(raw)
     if parsed is None:
-        return str(created_at or "")[:10]
+        head = raw[:10]
+        if len(head) == 10:
+            try:
+                return date.fromisoformat(head).isoformat()
+            except ValueError:
+                return ""
+        return ""
     settled = latest_settled_close(market, parsed)
     if settled is not None:
         return settled[0].isoformat()
@@ -244,13 +259,16 @@ def render_market_digest_im_card(
     if detail_url:
         lines.append(f"🔗 在线交互看板与历史战绩：{detail_url}")
     lines.append("注：量化形态观测与回测基准，非投资建议。")
-    return ensure_im_card_length("\n".join(lines), max_chars=max_chars)
+    chars_limit = safe_int(max_chars, default=IM_CARD_MAX_CHARS)
+    if chars_limit <= 0:
+        chars_limit = IM_CARD_MAX_CHARS
+    return ensure_im_card_length("\n".join(lines), max_chars=chars_limit)
 
 
 def build_markets_digest(
     runs_by_market: dict[str, list[ScreenResult]],
     *,
-    markets: Sequence[str],
+    markets: Sequence[str] | str,
     trade_date: str | None = None,
     detail_url: str = "",
     include_news: bool = False,
@@ -260,6 +278,7 @@ def build_markets_digest(
 ) -> dict[str, Any]:
     """Build a multi-market post-close screening digest (object='MarketDigest')."""
     req_markets = _normalize_markets(markets)
+    runs_map = runs_by_market if isinstance(runs_by_market, dict) else {}
     eff_trade_date = safe_text(trade_date) or None
     summary_names = (
         track_summary.get("strategy_names")
@@ -276,12 +295,13 @@ def build_markets_digest(
     degradation: list[str] = []
 
     for mkt in req_markets:
-        runs = runs_by_market.get(mkt) or []
+        raw_runs = runs_map.get(mkt)
+        runs = list(raw_runs) if isinstance(raw_runs, (list, tuple)) else []
         mkt_meta = get_market(mkt)
         sess_dates = [
-            _market_session_date(r.created_at or "", mkt)
+            sd
             for r in runs
-            if getattr(r, "created_at", "")
+            if getattr(r, "created_at", "") and (sd := _market_session_date(r.created_at or "", mkt))
         ]
         mkt_date = eff_trade_date or (max(sess_dates) if sess_dates else "-")
         if mkt_date and mkt_date != "-":
@@ -317,8 +337,19 @@ def build_markets_digest(
                     timeout_sec=_MARKET_NEWS_TIMEOUT_SEC,
                     label="regional market news",
                 )
-            market_news_section["items"] = [item for item in n_items if isinstance(item, dict)] if isinstance(n_items, list) else list(n_items or [])
-            market_news_section["sources"] = [s for s in (safe_text(src) for src in (n_sources or [])) if s]
+            market_news_section["items"] = (
+                [item for item in n_items if isinstance(item, dict)]
+                if isinstance(n_items, (list, tuple, set))
+                else []
+            )
+            raw_sources = (
+                n_sources.split(",")
+                if isinstance(n_sources, str)
+                else (list(n_sources) if isinstance(n_sources, (list, tuple, set)) else [])
+            )
+            market_news_section["sources"] = list(
+                dict.fromkeys(s for src in raw_sources if (s := safe_text(src)))
+            )
         except Exception as exc:  # noqa: BLE001
             market_news_section["errors"].append(f"regional news skipped: {exc}")
 

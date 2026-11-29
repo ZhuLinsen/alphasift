@@ -346,3 +346,50 @@ def test_market_digest_handles_mixed_offsets_na_strings_and_malformed_sections(t
     assert "AAPL(90.0分)" in card
     assert "市场快讯" not in card
     assert "nan" not in card.lower()
+
+
+def test_market_digest_rejects_corrupt_session_dates_scalar_markets_and_bool_chars(tmp_path: Path) -> None:
+    cfg = Config(data_dir=tmp_path)
+    save_screen_result(
+        _make_run(
+            run_id="r_valid",
+            strategy="us_momentum_quality",
+            market="us",
+            created_at="2026-11-20T22:00:00Z",
+            picks=[Pick(rank=1, code="AAPL", name="Apple", final_score=85.0, screen_score=85.0)],
+        ),
+        data_dir=cfg.data_dir,
+    )
+    save_screen_result(
+        _make_run(
+            run_id="r_bad_ts",
+            strategy="us_value_dip",
+            market="us",
+            created_at="not-a-timestamp",
+            picks=[Pick(rank=1, code="MSFT", name="Microsoft", final_score=80.0, screen_score=80.0)],
+        ),
+        data_dir=cfg.data_dir,
+    )
+
+    loaded = load_multi_market_runs(cfg, markets="us, hk")  # type: ignore[arg-type]
+    assert list(loaded.keys()) == ["us", "hk"]
+    # Invalid created_at must not sort above "2026-11-20" and wipe out valid runs
+    assert [r.run_id for r in loaded["us"]] == ["r_valid"]
+
+    digest = build_markets_digest(
+        loaded,
+        markets="us, hk",  # type: ignore[arg-type]
+        include_news=True,
+        config=cfg,
+        regional_news_collector=lambda _mkts, limit=4: (  # type: ignore[arg-type,return-value]
+            ({"title": "US Rally"}, "bad-item"),
+            "tavily, tavily",
+        ),
+    )
+    assert digest["trade_date"] == "2026-11-20"
+    assert digest["market_news"]["items"] == [{"title": "US Rally"}]
+    assert digest["market_news"]["sources"] == ["tavily"]
+
+    card = render_market_digest_im_card(digest, max_chars=True)  # type: ignore[arg-type]
+    assert "AlphaSift 全球市场盘后精选 (2026-11-20)" in card
+
