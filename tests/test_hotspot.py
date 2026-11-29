@@ -614,3 +614,52 @@ def test_hotspot_roles_and_limits_scrub_nonfinite_and_bool_inputs():
     assert len(res_nan_top) == 3
     res_zero_top = discover_hotspots(provider=provider, top=-5)
     assert res_zero_top == []
+
+
+def test_hotspot_guards_nonint_index_nan_aliases_bool_blank_paths_and_limits():
+    import alphasift.hotspot as hotspot
+
+    assert hotspot._resolve_provider_chain(True, []) == [("none", None)]
+
+    board_df = pd.DataFrame(
+        [{"topic": float("nan"), "板块名称": "AI算力", "rank": float("nan"), "change_pct": 3.5}],
+        index=["b1"],
+    )
+    normalized_rows = hotspot._normalize_board_rows(board_df, source="concept")
+    assert len(normalized_rows) == 1
+    assert normalized_rows[0]["topic"] == "AI算力"
+    assert normalized_rows[0]["rank"] == 1
+
+    res_topic = hotspot._resolve_topic_from_candidates(
+        "AI算力",
+        [
+            {"topic": "AI算力", "aliases": None, "heat_score": 80.0},
+            {"topic": "低空经济", "aliases": "低空, 飞行汽车", "heat_score": 70.0},
+        ],
+    )
+    assert res_topic.canonical_topic == "AI算力"
+
+    empty_hotspots = hotspot.discover_hotspots(
+        provider=True,
+        fallback_cache_path="   ",
+        history_path=True,  # type: ignore[arg-type]
+    )
+    assert empty_hotspots == []
+    assert not empty_hotspots.source_errors
+
+    detail = hotspot.get_hotspot_detail(
+        "AI算力",
+        provider=True,
+        timeline_path="   ",
+        history_path=True,  # type: ignore[arg-type]
+        fallback_cache_path="   ",
+    )
+    assert detail.summary.topic == "AI算力"
+
+    route = hotspot._build_route_from_timeline(
+        [hotspot.TimelineEvent(date="2026-11-29", source="news", title="催化事件")],
+        max_items=float("nan"),  # type: ignore[arg-type]
+        max_description_chars="bad",  # type: ignore[arg-type]
+    )
+    assert len(route) == 1
+
