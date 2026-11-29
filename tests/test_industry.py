@@ -4,6 +4,7 @@ import sys
 import pandas as pd
 
 from alphasift.industry import (
+    _fetch_eastmoney_industry_rows as _real_eastmoney_rows,
     enrich_industry_concepts,
     fetch_akshare_board_map,
     load_board_heat_trends,
@@ -418,3 +419,88 @@ def test_industry_scrubs_nonfinite_and_bool_ttl_cache_max_boards_and_heat_helper
     )
     assert trends["AI算力"]["board_heat_latest_score"] == 72.0
     assert trends["AI算力"]["board_heat_persistence_score"] == 100.0
+
+
+def test_industry_guards_scalar_map_files_nan_alias_fallback_bool_cache_nonint_index_and_em_payload(
+    tmp_path, monkeypatch
+):
+    import json
+    import pytest
+    import alphasift.industry as industry
+
+    map_path = tmp_path / "alias_fallback.json"
+    map_path.write_text(
+        json.dumps(
+            [
+                {
+                    "code": float("nan"),
+                    "代码": "000001",
+                    "industry": float("nan"),
+                    "行业": "银行",
+                    "concepts": "",
+                    "概念": "低估值",
+                    "industry_rank": float("nan"),
+                    "行业排名": 3,
+                }
+            ],
+            allow_nan=True,
+        ),
+        encoding="utf-8",
+    )
+    mapping = load_industry_map(map_path)
+    assert mapping["000001"]["industry"] == "银行"
+    assert mapping["000001"]["concepts"] == "低估值"
+    assert mapping["000001"]["industry_rank"] == 3
+
+    df = pd.DataFrame([{"code": "000001"}])
+    enriched, _notes = enrich_industry_concepts(
+        df,
+        map_files=map_path,  # type: ignore[arg-type]
+        provider=True,  # type: ignore[arg-type]
+    )
+    assert enriched.loc[0, "industry"] == "银行"
+
+    assert industry._resolve_akshare_board_cache_dir("") is None
+    assert industry._resolve_akshare_board_cache_dir("   ") is None
+    assert industry._resolve_akshare_board_cache_dir(True) is None  # type: ignore[arg-type]
+
+    valid_cache = tmp_path / "valid_cache.json"
+    valid_cache.write_text(
+        json.dumps({"schema": "v1", "provider": "akshare", "max_boards": 10, "mapping": {}}),
+        encoding="utf-8",
+    )
+    cached_map, cache_note = industry._read_akshare_board_cache(
+        valid_cache,
+        max_boards=10,
+        ttl_seconds=float("nan"),
+    )
+    assert cached_map is None
+    assert "expired" in cache_note
+
+    board_rows = industry._board_items(
+        pd.DataFrame([{"板块名称": "AI算力", "涨跌幅": 3.2}], index=["row_a"])
+    )
+    assert board_rows == [{"name": "AI算力", "rank": 1.0, "change_pct": 3.2}]
+
+    class _MalformedEmResp:
+        def json(self):
+            return ["bad"]
+
+    monkeypatch.setattr(industry, "_fetch_eastmoney_industry_rows", _real_eastmoney_rows)
+    monkeypatch.setattr("alphasift.snapshot._eastmoney_get", lambda *a, **kw: _MalformedEmResp())
+    with pytest.raises(RuntimeError, match="malformed payload"):
+        industry._fetch_eastmoney_industry_rows()
+
+    class _BadCountEmResp:
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "count": "bad-int",
+                    "data": ["bad-item", {"SECURITY_CODE": "000001", "INDUSTRY": "银行"}],
+                },
+            }
+
+    monkeypatch.setattr("alphasift.snapshot._eastmoney_get", lambda *a, **kw: _BadCountEmResp())
+    assert industry._fetch_eastmoney_industry_rows() == {"000001": {"industry": "银行"}}
+
