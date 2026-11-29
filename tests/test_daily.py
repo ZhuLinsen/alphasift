@@ -1017,3 +1017,59 @@ def test_compute_daily_features_and_enrich_scrub_inf_zero_and_bad_max_rows():
     for bad_rows in (True, float("nan"), 0, -3):
         out = enrich_daily_features(df_in, max_rows=bad_rows)  # type: ignore[arg-type]
         assert list(out.columns) == ["code"]
+
+
+def test_daily_guards_na_codes_bool_blank_cache_duplicate_cols_mixed_dates_and_sina_null_result(
+    monkeypatch,
+):
+    import json
+    import alphasift.daily as daily_mod
+
+    assert daily_mod._normalize_daily_code(None) == ""
+    assert daily_mod._normalize_daily_code(float("nan")) == ""
+    assert daily_mod._normalize_daily_code(True) == ""
+    assert daily_mod._normalize_daily_code(1.0) == "000001"
+    assert daily_mod._normalize_daily_source(True) == "akshare"
+    assert daily_mod._safe_cache_dir("") is None
+    assert daily_mod._safe_cache_dir("   ") is None
+    assert daily_mod._safe_cache_dir(True) is None
+
+    seen_calls: list[tuple[str, object]] = []
+    hist_ok = pd.DataFrame({
+        "日期": [None, "2026-01-03", "2026-01-02"] + list(pd.date_range("2026-01-04", periods=28).astype(str)),
+        "收盘": [10.0, 10.2, 10.1] + [10.3 + i * 0.05 for i in range(28)],
+        "close": [99.0] * 31,
+        "开盘": [float("inf")] + [10.0] * 30,
+        "最高": [11.0] * 31,
+        "最低": [9.0] * 31,
+        "成交量": [1000.0] * 31,
+    })
+
+    def fake_fetch(code, **kwargs):
+        seen_calls.append((code, kwargs.get("cache_dir")))
+        return hist_ok
+
+    monkeypatch.setattr(daily_mod, "fetch_daily_history", fake_fetch)
+    enriched = enrich_daily_features(
+        pd.DataFrame([{"code": None}, {"code": float("nan")}, {"code": 1.0}]),
+        cache_dir="",
+        source="tencent",
+    )
+    assert seen_calls == [("000001", None)]
+    assert enriched.attrs["daily_success_count"] == 1
+
+    features = compute_daily_features(hist_ok)
+    json.dumps(features, allow_nan=False)
+    assert features["daily_data_points"] == 31
+
+    class _NullResultResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"result": None}
+
+    monkeypatch.setattr(daily_mod.requests, "get", lambda *a, **kw: _NullResultResp())
+    with pytest.raises(RuntimeError, match="sina daily history empty"):
+        daily_mod._fetch_daily_sina("000001", lookback_days="bad")  # type: ignore[arg-type]
+

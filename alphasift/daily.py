@@ -77,11 +77,14 @@ def enrich_daily_features(
     This intentionally runs after broad snapshot filtering; it is not a full
     market historical-data pass.
     """
+    if df is None:
+        return pd.DataFrame()
     effective_max_rows = 0 if isinstance(max_rows, bool) else max(safe_int(max_rows, default=0), 0)
     if df.empty or effective_max_rows <= 0:
         return df.copy()
 
     result = df.copy()
+    safe_dir = _safe_cache_dir(cache_dir)
     daily_errors: list[str] = []
     daily_source_counts: dict[str, int] = {}
     daily_quality_flag_counts: dict[str, int] = {}
@@ -91,10 +94,12 @@ def enrich_daily_features(
     selected_index = list(result.index[:effective_max_rows])
     fetch_requests: list[tuple[object, str]] = []
     for idx in selected_index:
-        raw_code = str(result.at[idx, "code"] if "code" in result.columns else "").strip()
-        if not raw_code:
+        raw_val = result.at[idx, "code"] if "code" in result.columns else ""
+        if isinstance(raw_val, pd.Series):
+            raw_val = next((elem for elem in raw_val.tolist() if _normalize_daily_code(elem)), "")
+        code = _normalize_daily_code(raw_val)
+        if not code:
             continue
-        code = raw_code.zfill(6) if raw_code.isdigit() else raw_code
         fetch_requests.append((idx, code))
 
     def fetch_one(request: tuple[object, str]) -> tuple[object, dict[str, object], str | None, dict[str, object]]:
@@ -110,7 +115,7 @@ def enrich_daily_features(
                     cache_policy()
                     if cache_policy is not None
                     else {
-                        "cache_dir": cache_dir,
+                        "cache_dir": safe_dir,
                         "cache_ttl_seconds": cache_ttl_seconds,
                         "cache_min_last_date": cache_min_last_date,
                     }
@@ -212,10 +217,11 @@ def fetch_daily_history(
     else:
         raise ValueError(f"Unsupported daily source: {source}")
 
+    resolved_cache_dir = _safe_cache_dir(cache_dir)
     cache_path = None
-    if cache_dir is not None:
+    if resolved_cache_dir is not None:
         cache_path = _daily_history_cache_path(
-            cache_dir,
+            resolved_cache_dir,
             code=normalized_code,
             source=src,
             lookback_days=normalized_lookback_days,
@@ -320,8 +326,15 @@ def fetch_daily_history(
 
 
 def _normalize_daily_code(value: object) -> str:
-    text = "" if value is None else str(value).strip()
-    if not text or text.lower() in {"nan", "none", "<na>"}:
+    if value is None or isinstance(value, bool):
+        return ""
+    try:
+        if pd.isna(value):
+            return ""
+    except (TypeError, ValueError):
+        pass
+    text = str(value).strip()
+    if not text or text.lower() in {"nan", "none", "<na>", "nat", "null"}:
         return ""
     if text.endswith(".0") and text[:-2].isdigit():
         text = text[:-2]
@@ -333,8 +346,26 @@ def _normalize_daily_code(value: object) -> str:
     return digits.zfill(6)[-6:] if digits else text
 
 
-def _normalize_daily_source(source: str | None) -> str:
-    return (source or "akshare").strip().lower()
+def _normalize_daily_source(source: object) -> str:
+    if source is None or isinstance(source, bool):
+        return "akshare"
+    if not isinstance(source, str):
+        return str(source).strip().lower() or "akshare"
+    return source.strip().lower() or "akshare"
+
+
+def _safe_cache_dir(cache_dir: object) -> Path | None:
+    if cache_dir is None or isinstance(cache_dir, bool):
+        return None
+    if isinstance(cache_dir, Path):
+        return cache_dir if cache_dir.parts else None
+    if isinstance(cache_dir, str):
+        cleaned = cache_dir.strip()
+        if not cleaned:
+            return None
+        path = Path(cleaned)
+        return path if path.parts else None
+    return None
 
 
 def _non_negative_float(value: object, default: float = 0.0) -> float:
@@ -493,7 +524,7 @@ def _read_daily_history_cache(
 ) -> pd.DataFrame | None:
     try:
         stat = path.stat()
-    except FileNotFoundError:
+    except OSError:
         return None
 
     parsed_ttl = finite_float(ttl_seconds)
@@ -504,7 +535,7 @@ def _read_daily_history_cache(
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-        if payload.get("version") != _DAILY_HISTORY_CACHE_VERSION:
+        if not isinstance(payload, dict) or payload.get("version") != _DAILY_HISTORY_CACHE_VERSION:
             return None
         frame = payload.get("frame")
         if not isinstance(frame, dict):
@@ -588,7 +619,7 @@ def _fetch_daily_tencent(code: str, *, lookback_days: int) -> pd.DataFrame:
     the common daily schema stable.
     """
     symbol = _to_tencent_code(code)
-    count = max(int(lookback_days), 30)
+    count = max(safe_int(lookback_days, default=120), 30)
     response = requests.get(
         "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
         params={"param": f"{symbol},day,,,{count},qfq"},
@@ -641,7 +672,7 @@ def _fetch_daily_sina(code: str, *, lookback_days: int) -> pd.DataFrame:
     sources that are more prone to dependency/API drift.
     """
     symbol = _to_tencent_code(code)
-    count = max(int(lookback_days), 30)
+    count = max(safe_int(lookback_days, default=120), 30)
     response = requests.get(
         "https://quotes.sina.cn/cn/api/openapi.php/CN_MarketDataService.getKLineData",
         params={"symbol": symbol, "scale": 240, "ma": "no", "datalen": count},
@@ -650,7 +681,8 @@ def _fetch_daily_sina(code: str, *, lookback_days: int) -> pd.DataFrame:
     )
     response.raise_for_status()
     payload = response.json()
-    data = payload.get("result", {}).get("data") if isinstance(payload, dict) else None
+    res_obj = payload.get("result") if isinstance(payload, dict) else None
+    data = res_obj.get("data") if isinstance(res_obj, dict) else None
     if not isinstance(data, list) or not data:
         raise RuntimeError(f"sina daily history empty for {code}")
 
@@ -963,6 +995,8 @@ def _clean_numeric_series(series: pd.Series) -> pd.Series:
 
 
 def _normalize_daily_history(hist: pd.DataFrame) -> pd.DataFrame:
+    if hist is None or not isinstance(hist, pd.DataFrame) or hist.empty:
+        raise RuntimeError("daily history is empty")
     rename_map = {
         "日期": "date",
         "收盘": "close",
@@ -973,8 +1007,11 @@ def _normalize_daily_history(hist: pd.DataFrame) -> pd.DataFrame:
         "成交额": "amount",
     }
     df = hist.rename(columns=rename_map).copy()
+    if df.columns.has_duplicates:
+        df = df.loc[:, ~df.columns.duplicated(keep="first")].copy()
     if "date" in df.columns:
-        df = df.sort_values("date")
+        sort_key = df["date"].map(lambda val: "" if pd.isna(val) else str(val))
+        df = df.assign(_daily_sort_date=sort_key).sort_values("_daily_sort_date").drop(columns=["_daily_sort_date"])
     if "close" not in df.columns:
         raise RuntimeError("daily history has no close column")
     for col in ("open", "high", "low", "close", "volume"):
@@ -1097,7 +1134,7 @@ def _compute_shape_features(
 
 
 def _series_max(series: pd.Series) -> float | None:
-    values = pd.to_numeric(series, errors="coerce").dropna()
+    values = _clean_numeric_series(series)
     if values.empty:
         return None
     return float(values.max())
@@ -1106,8 +1143,8 @@ def _series_max(series: pd.Series) -> float | None:
 def _range_pct(df: pd.DataFrame) -> float | None:
     if "high" not in df.columns or "low" not in df.columns:
         return None
-    high = pd.to_numeric(df["high"], errors="coerce").dropna()
-    low = pd.to_numeric(df["low"], errors="coerce").dropna()
+    high = _clean_numeric_series(df["high"])
+    low = _clean_numeric_series(df["low"])
     if high.empty or low.empty:
         return None
     low_min = float(low.min())
@@ -1119,7 +1156,7 @@ def _range_pct(df: pd.DataFrame) -> float | None:
 def _volume_ratio_20d(df: pd.DataFrame) -> float | None:
     if "volume" not in df.columns:
         return None
-    volume = pd.to_numeric(df["volume"], errors="coerce")
+    volume = pd.to_numeric(df["volume"], errors="coerce").replace([float("inf"), float("-inf")], float("nan"))
     if len(volume) < 2 or pd.isna(volume.iloc[-1]):
         return None
     previous = volume.iloc[:-1].tail(20).dropna()
@@ -1184,11 +1221,11 @@ def _consolidation_days(previous: pd.DataFrame, *, max_range_pct: float = 12.0) 
 
 
 def _body_pct(row: pd.Series) -> float | None:
-    open_price = row.get("open")
-    close_price = row.get("close")
-    if pd.isna(open_price) or pd.isna(close_price) or float(open_price) <= 0:
+    open_price = finite_float(row.get("open"))
+    close_price = finite_float(row.get("close"))
+    if open_price is None or close_price is None or open_price <= 0:
         return None
-    return (float(close_price) / float(open_price) - 1.0) * 100
+    return (close_price / open_price - 1.0) * 100
 
 
 def _round_or_none(value: object) -> float | None:
