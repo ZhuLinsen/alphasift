@@ -466,3 +466,51 @@ def test_scorer_scrubs_nan_inf_bool_weights_and_infinite_observations():
     ):
         val = float(extreme_out.loc[0, col])
         assert math.isfinite(val), f"{col}={val}"
+
+
+def test_scorer_rejects_bool_numeric_cells_normalizes_status_and_na_topics():
+    from alphasift.scorer import explain_topic_alignment
+
+    df = pd.DataFrame([
+        {
+            "code": "600519",
+            "pe_ratio": True,
+            "pb_ratio": False,
+            "amount": True,
+            "macd_status": " Bullish ",
+            "rsi_status": " OverSold ",
+            "industry": "-",
+            "concepts": "N/A",
+            "board_heat_summary": "白酒:90",
+        },
+        {
+            "code": "000001",
+            "pe_ratio": 10.0,
+            "pb_ratio": 1.0,
+            "amount": 5e8,
+            "macd_status": "bullish",
+            "rsi_status": "oversold",
+            "industry": "白酒",
+            "concepts": "",
+            "board_heat_summary": "白酒:90",
+        },
+    ])
+    out = compute_screen_scores(
+        df,
+        ScreeningConfig(factor_weights={"value": 0.4, "momentum": 0.2, "reversal": 0.2, "topic_alignment": 0.2}),
+    )
+    # Boolean PE/PB/amount must coerce to NaN (na_score) rather than winning with 1.0 / 0.0
+    assert float(out.loc[0, "factor_value_score"]) < float(out.loc[1, "factor_value_score"])
+    assert float(out.loc[0, "factor_liquidity_score"]) == 20.0
+    # Normalized status labels match regardless of case/whitespace
+    assert float(out.loc[0, "factor_momentum_score"]) == float(out.loc[1, "factor_momentum_score"])
+    assert float(out.loc[0, "factor_reversal_score"]) == float(out.loc[1, "factor_reversal_score"])
+    # Placeholder industry "-" and concepts "N/A" must stay unassessed (50.0) instead of unmatched (-12)
+    assert float(out.loc[0, "factor_topic_alignment_score"]) == 50.0
+    align = explain_topic_alignment("-", "N/A", "白酒:90")
+    assert align["status"] == "unassessed"
+
+    empty_out = compute_screen_scores(df.iloc[0:0], ScreeningConfig())
+    assert empty_out.empty
+    assert pd.api.types.is_float_dtype(empty_out["factor_topic_alignment_score"])
+

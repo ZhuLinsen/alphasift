@@ -109,7 +109,7 @@ def _blend_factor_rank(series: pd.Series, effective_blend: float) -> pd.Series:
     """Blend a raw continuous factor score with its cross-sectional rank percentile."""
     if effective_blend <= 0.0:
         return series
-    numeric = pd.to_numeric(series, errors="coerce")
+    numeric = _to_finite_float_series(series)
     if numeric.nunique(dropna=True) <= 1:
         return series
     ranked = _rank_score(numeric, lower_is_better=False, na_score=50.0)
@@ -287,7 +287,7 @@ def _compute_momentum_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.S
         score = score * 0.70 + signal.clip(0, 100) * 0.30
 
     if "macd_status" in df.columns:
-        macd = df["macd_status"].astype(str)
+        macd = df["macd_status"].fillna("").astype(str).str.strip().str.lower()
         score = score + macd.map({
             "bullish": profile["macd_bullish_bonus"],
             "bearish": -profile["macd_bearish_penalty"],
@@ -313,7 +313,7 @@ def _compute_reversal_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.S
     ).clip(lower=0) * profile["reversal_chase_penalty_slope"]
 
     if "rsi_status" in df.columns:
-        rsi = df["rsi_status"].astype(str)
+        rsi = df["rsi_status"].fillna("").astype(str).str.strip().str.lower()
         score = score + rsi.map({
             "oversold": profile["rsi_oversold_bonus"],
             "overbought": -profile["rsi_overbought_penalty"],
@@ -484,7 +484,7 @@ def _compute_theme_heat_score(df: pd.DataFrame, profile: dict[str, float]) -> pd
 def _compute_topic_alignment_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.Series:
     """Score whether industry/concept labels align with hotspot route summaries."""
     base = pd.Series(profile["topic_alignment_unknown_score"], index=df.index)
-    if not {"industry", "concepts", "board_heat_summary"} & set(df.columns):
+    if df.empty or not {"industry", "concepts", "board_heat_summary"} & set(df.columns):
         return base
 
     scores = []
@@ -547,6 +547,9 @@ def explain_topic_alignment(
     }
 
 
+_EMPTY_TOPIC_TOKENS = frozenset({"", "nan", "none", "<na>", "na", "n/a", "null", "-"})
+
+
 def _topic_tokens(value: object) -> set[str]:
     if value is None:
         return set()
@@ -556,7 +559,7 @@ def _topic_tokens(value: object) -> set[str]:
     except (TypeError, ValueError):
         pass
     text = str(value).strip()
-    if not text or text.lower() in {"nan", "none", "<na>"}:
+    if text.lower() in _EMPTY_TOPIC_TOKENS:
         return set()
     tokens = set()
     for part in re.split(r"[|,，;；/\n、]+", text):
@@ -564,17 +567,29 @@ def _topic_tokens(value: object) -> set[str]:
         if not raw:
             continue
         token = raw.split(":", 1)[0].strip()
-        if token and token.lower() not in {"rank", "nan", "none", "<na>"}:
+        if token and token.lower() not in (_EMPTY_TOPIC_TOKENS | {"rank"}):
             tokens.add(token)
     return tokens
+
+
+def _to_finite_float_series(series: pd.Series) -> pd.Series:
+    """Coerce a Series to finite float64, treating bools and +/-Inf as NaN."""
+    if pd.api.types.is_bool_dtype(series):
+        return pd.Series(float("nan"), index=series.index, dtype="float64")
+    cleaned_input = (
+        series.mask(series.map(lambda v: isinstance(v, bool)))
+        if series.dtype == object
+        else series
+    )
+    numeric = pd.to_numeric(cleaned_input, errors="coerce").astype("float64")
+    return numeric.replace([float("inf"), float("-inf")], float("nan"))
 
 
 def _numeric_column(df: pd.DataFrame, column: str, *, default: float | None = None) -> pd.Series:
     if column not in df.columns:
         fill = float("nan") if default is None else default
         return pd.Series(fill, index=df.index, dtype="float64")
-    numeric = pd.to_numeric(df[column], errors="coerce").astype("float64")
-    cleaned = numeric.replace([float("inf"), float("-inf")], float("nan"))
+    cleaned = _to_finite_float_series(df[column])
     return cleaned if default is None else cleaned.fillna(default)
 
 
@@ -586,9 +601,7 @@ def _rank_score(
 ) -> pd.Series:
     safe_na = finite_float(na_score)
     fill_val = 50.0 if safe_na is None else safe_na
-    numeric = pd.to_numeric(series, errors="coerce").astype("float64").replace(
-        [float("inf"), float("-inf")], float("nan")
-    )
+    numeric = _to_finite_float_series(series)
     if numeric.notna().sum() == 0:
         return pd.Series(fill_val, index=series.index)
 
