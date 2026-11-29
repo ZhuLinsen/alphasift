@@ -11,7 +11,7 @@ from typing import Any
 
 from alphasift.config import Config
 from alphasift.jsonutil import dumps_strict_json, finite_float, safe_int
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 
 BRIEF_DISCLAIMER = "仅供量化研究与复盘观察，不构成投资建议。"
 
@@ -113,7 +113,7 @@ def build_cross_strategy_synthesis(
         if not isinstance(st, dict):
             continue
         strat_name = safe_text(st.get("strategy"))
-        track_name = safe_text(st.get("track")) or ("ai" if st.get("llm_ranked") else "rules")
+        track_name = safe_text(st.get("track")) or ("ai" if safe_bool(st.get("llm_ranked")) is True else "rules")
         raw_picks = st.get("picks")
         for pk in raw_picks if isinstance(raw_picks, list) else []:
             if not isinstance(pk, dict):
@@ -363,13 +363,13 @@ def _build_rule_daily_brief(
     adv = adv_val if adv_val is not None else 0.0
     med = finite_float(reg.get("median_return_pct"))
     med_txt = f"中位数 {med:+.2f}%" if med is not None else "中位数待统计"
-    lu = safe_int(reg.get("non_st_limit_up_count"))
-    ld = safe_int(reg.get("non_st_limit_down_count"))
+    lu = max(safe_int(reg.get("non_st_limit_up_count")), 0)
+    ld = max(safe_int(reg.get("non_st_limit_down_count")), 0)
     seal = finite_float(reg.get("seal_rate_pct"))
     seal_txt = f"{seal:.1f}%" if seal is not None else "-"
     prev_lu = finite_float(reg.get("prev_limit_up_avg_return_pct"))
     prev_txt = f"{prev_lu:+.2f}%" if prev_lu is not None else "-"
-    max_streak = safe_int(reg.get("max_consecutive_limit_up"))
+    max_streak = max(safe_int(reg.get("max_consecutive_limit_up")), 0)
     amt = finite_float(reg.get("total_amount_yi"))
     amt_txt = f"{amt:.0f}亿" if amt is not None else "-"
 
@@ -385,7 +385,8 @@ def _build_rule_daily_brief(
     flagged = [item for item in raw_flagged if isinstance(item, dict)] if isinstance(raw_flagged, list) else []
     raw_ai_hl = report_dict.get("ai_highlights")
     ai_hl = [h for h in raw_ai_hl if isinstance(h, dict)] if isinstance(raw_ai_hl, list) else []
-    stale_prefix = "【旧包降级】" if report_dict.get("pack_is_stale") else ""
+    is_stale = safe_bool(report_dict.get("pack_is_stale")) is True
+    stale_prefix = "【旧包降级】" if is_stale else ""
 
     headline = (
         f"{stale_prefix}盘面处于{stage_label}阶段，上涨 {adv:.1f}%（{med_txt}），"
@@ -428,14 +429,18 @@ def _build_rule_daily_brief(
         added_n = sum(len(h.get("added_by_ai") or []) for h in ai_hl if isinstance(h.get("added_by_ai"), list))
         dropped_n = sum(len(h.get("dropped_by_ai") or []) for h in ai_hl if isinstance(h.get("dropped_by_ai"), list))
         parts.append(f"AI 赛道当日调仓累计新增 {added_n} 只 / 剔除 {dropped_n} 只")
-    elif track_comparison:
-        cn_cmp = [c for c in track_comparison if isinstance(c, dict) and c.get("market") == "cn"]
+    elif isinstance(track_comparison, (list, tuple)):
+        cn_cmp = [
+            c
+            for c in track_comparison
+            if isinstance(c, dict) and safe_text(c.get("market")).lower() == "cn"
+        ]
         if cn_cmp:
             parts.append(f"当前已追踪 {len(cn_cmp)} 组 CN 规则 vs AI 同日配对样本")
     consensus_and_ai_edge = "；".join(parts) + "。"
 
     risk_warnings: list[str] = []
-    if report_dict.get("pack_is_stale"):
+    if is_stale:
         pack_date = safe_text(report_dict.get("pack_trade_date")) or "-"
         exp_date = safe_text(report_dict.get("expected_trade_date")) or "-"
         risk_warnings.append(
@@ -510,7 +515,7 @@ def _build_brief_prompt(
     compact_context: dict[str, Any] = {
         "trade_date": report_dict.get("trade_date"),
         "pack_trade_date": report_dict.get("pack_trade_date"),
-        "pack_is_stale": bool(report_dict.get("pack_is_stale", False)),
+        "pack_is_stale": safe_bool(report_dict.get("pack_is_stale")) is True,
         "strategy_display_names": strat_names,
         "market_regime": {
             "stage": reg.get("regime_stage"),
@@ -539,8 +544,8 @@ def _build_brief_prompt(
                 "common_days": item.get("common_days"),
                 "t5": (item.get("windows") or {}).get("5") if isinstance(item.get("windows"), dict) else None,
             }
-            for item in (track_comparison or [])
-            if isinstance(item, dict) and item.get("market") == "cn"
+            for item in (track_comparison if isinstance(track_comparison, (list, tuple)) else [])
+            if isinstance(item, dict) and safe_text(item.get("market")).lower() == "cn"
         ][:4],
     }
     if compact_news:
@@ -573,7 +578,9 @@ def generate_ai_daily_brief(
     timeout_sec: float = 45.0,
 ) -> dict[str, Any]:
     """Generate structured AI daily brief with grounded deterministic fallback."""
-    mode = (use_llm or "auto").strip().lower()
+    if isinstance(use_llm, bool):
+        raise ValueError("use_llm must be 'auto', 'on', or 'off'")
+    mode = (safe_text(use_llm) or "auto").lower()
     if mode not in {"auto", "on", "off"}:
         raise ValueError("use_llm must be 'auto', 'on', or 'off'")
 
@@ -601,8 +608,10 @@ def generate_ai_daily_brief(
             fallback_reason="llm_requested_but_not_configured",
         )
 
-    synthesis = report.get("cross_strategy_synthesis") or build_cross_strategy_synthesis(report)
-    prompt = _build_brief_prompt(report, synthesis=synthesis, track_comparison=track_comparison)
+    report_dict = report if isinstance(report, dict) else {}
+    raw_syn = report_dict.get("cross_strategy_synthesis")
+    synthesis = raw_syn if isinstance(raw_syn, dict) and raw_syn else build_cross_strategy_synthesis(report_dict)
+    prompt = _build_brief_prompt(report_dict, synthesis=synthesis, track_comparison=track_comparison)
     model_name = config.llm_model if config is not None else "custom"
     used_model = model_name
 
@@ -653,7 +662,7 @@ def generate_ai_daily_brief(
 
     return {
         "mode": "llm",
-        "model": used_model or model_name,
+        "model": safe_text(used_model) or safe_text(model_name),
         "headline": parsed["headline"],
         "regime_interpretation": parsed["regime_interpretation"],
         "consensus_and_ai_edge": parsed["consensus_and_ai_edge"],

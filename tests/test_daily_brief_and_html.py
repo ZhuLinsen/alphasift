@@ -1101,5 +1101,70 @@ def _pack_less_minimal_report() -> dict[str, object]:
     }
 
 
+def test_daily_brief_guards_string_bools_non_dict_report_negative_counts_and_use_llm() -> None:
+    import pytest
+
+    from alphasift.daily_brief import build_cross_strategy_synthesis, generate_ai_daily_brief
+
+    syn = build_cross_strategy_synthesis(
+        {
+            "strategies": [
+                {
+                    "strategy": "dual_low",
+                    "track": "",
+                    "llm_ranked": "false",
+                    "picks": [{"code": "000001", "name": "平安银行", "final_score": 80}],
+                },
+                {
+                    "strategy": "quality_value",
+                    "track": "",
+                    "llm_ranked": "no",
+                    "picks": [{"code": "000001", "name": "平安银行", "final_score": 82}],
+                },
+            ]
+        }
+    )
+    assert syn["consensus_picks"][0]["tracks"] == ["rules"]
+
+    brief = generate_ai_daily_brief(
+        {
+            "trade_date": "2026-11-28",
+            "pack_trade_date": "2026-11-28",
+            "expected_trade_date": "2026-11-28",
+            "pack_is_stale": "false",
+            "market_regime": {
+                "regime_stage": "neutral",
+                "regime_stage_label": "震荡",
+                "non_st_limit_up_count": -2,
+                "non_st_limit_down_count": -3,
+                "max_consecutive_limit_up": -1,
+            },
+            "strategies": [],
+        },
+        config=None,
+        track_comparison=[{"market": "CN", "strategy": "dual_low"}],
+        use_llm="   ",
+    )
+    assert brief["mode"] == "rule_fallback"
+    assert "【旧包降级】" not in brief["headline"]
+    assert not any("数据包滞后" in w for w in brief["risk_warnings"])
+    assert "涨跌停 0/0" in brief["headline"]
+    assert "连板最高 0 板" in brief["regime_interpretation"]
+    assert "当前已追踪 1 组 CN 规则 vs AI 同日配对样本" in brief["consensus_and_ai_edge"]
+
+    llm_brief = generate_ai_daily_brief(
+        None,  # type: ignore[arg-type]
+        config=None,
+        track_comparison="bad-str",  # type: ignore[arg-type]
+        use_llm="on",
+        llm_caller=lambda _p: '{"headline": "空报告兜底", "regime_interpretation": "结构正常"}',
+    )
+    assert llm_brief["mode"] == "llm"
+    assert llm_brief["model"] == "custom"
+
+    with pytest.raises(ValueError, match="use_llm"):
+        generate_ai_daily_brief({}, use_llm=True)  # type: ignore[arg-type]
+
+
 
 
