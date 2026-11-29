@@ -1853,3 +1853,73 @@ def test_notify_response_codes_discord_digest_smtp_and_report_robustness(tmp_pat
     )
     assert len(build_run_report_payload(res, max_picks=True)["top_picks"]) == 2  # type: ignore[arg-type]
     assert len(build_run_report_payload(res, max_picks=float("nan"))["top_picks"]) == 2  # type: ignore[arg-type]
+
+
+def test_notify_guards_empty_tokens_whitespace_targets_scalar_notify_urls_redaction_and_non_dict_sections(
+    tmp_path: Path,
+) -> None:
+    from alphasift.notify import (
+        _build_report_title,
+        _parse_notify_url,
+        _redact_error,
+        _render_markdown_digest,
+        resolve_notify_targets,
+    )
+
+    for bad_url in (
+        None,
+        True,
+        "pushplus://",
+        "sct://",
+        "bark://",
+        "ntfy://",
+        "tgram://bot_only",
+        "tgram:///12345",
+        "https://www.pushplus.plus/",
+    ):
+        assert _parse_notify_url(bad_url) is None  # type: ignore[arg-type]
+
+    mailto_bad_port = _parse_notify_url("mailto://u@example.com:pw@smtp.example.com:99999")
+    assert mailto_bad_port is not None
+    assert mailto_bad_port["extra"]["smtp_port"] == 0
+
+    cfg = Config(
+        data_dir=tmp_path,
+        wecom_webhook_url="   ",
+        discord_webhook_url="  ",
+        notify_urls="ntfy://alphasift-alerts",  # type: ignore[arg-type]
+    )
+    targets = resolve_notify_targets(cfg)
+    assert len(targets) == 1
+    assert targets[0]["channel"] == "ntfy"
+
+    redacted = _redact_error(
+        RuntimeError("boom ntfy://SECRET_TOKEN"),
+        Config(data_dir=tmp_path, notify_urls="ntfy://SECRET_TOKEN"),  # type: ignore[arg-type]
+        extra_secrets=[None, "EXTRA_SECRET"],  # type: ignore[list-item]
+    )
+    assert "SECRET_TOKEN" not in redacted
+    assert "RuntimeError:" in redacted
+
+    digest_report = {
+        "object": "MarketDigest",
+        "trade_date": "2026-11-29",
+        "markets": "cn",
+        "market_sections": [],
+    }
+    title = _build_report_title(digest_report, fallback_title="fallback")
+    assert title.endswith("CN") and "C·N" not in title
+
+    bad_nested_report = {
+        "trade_date": "2026-11-29",
+        "market_regime": {"regime_stage_label": "修复", "advance_ratio_pct": 62.0},
+        "announcement_risks": [],
+        "cross_strategy_synthesis": [],
+        "patterns": [],
+        "ai_brief": [],
+    }
+    rich_title = _build_report_title(bad_nested_report, fallback_title="fallback")
+    assert "AlphaSift A股日报" in rich_title
+    rendered = _render_markdown_digest(bad_nested_report, "fallback", title=rich_title)
+    assert "AlphaSift A股日报" in rendered
+

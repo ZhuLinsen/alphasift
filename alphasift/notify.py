@@ -141,7 +141,8 @@ def _parse_mailto_uri(raw: str) -> dict[str, Any]:
         if ":" in hostport:
             h, p = hostport.rsplit(":", 1)
             smtp_host = h.strip()
-            smtp_port = int(p) if p.isdigit() else 0
+            parsed_port = safe_int(p.strip(), default=0) if p.strip().isdigit() else 0
+            smtp_port = parsed_port if 0 <= parsed_port <= 65535 else 0
         else:
             smtp_host = hostport.strip()
         if smtp_host and not smtp_host.startswith("smtp.") and smtp_host.lower() in _SMTP_DEFAULTS:
@@ -166,6 +167,8 @@ def _parse_mailto_uri(raw: str) -> dict[str, Any]:
 
 
 def _parse_notify_url(raw: str) -> dict[str, Any] | None:
+    if not isinstance(raw, str):
+        return None
     cleaned = raw.strip()
     if not cleaned:
         return None
@@ -180,6 +183,8 @@ def _parse_notify_url(raw: str) -> dict[str, Any] | None:
     if scheme in {"pushplus"}:
         token = unquote(parsed.netloc or "").strip()
         topic = unquote(path.strip("/")).strip()
+        if not token:
+            return None
         return {
             "channel": "pushplus",
             "target": token,
@@ -190,6 +195,8 @@ def _parse_notify_url(raw: str) -> dict[str, Any] | None:
         }
     if scheme in {"sct", "serverchan", "ftqq"}:
         sendkey = unquote((parsed.netloc + path).strip("/")).strip()
+        if not sendkey:
+            return None
         return {
             "channel": "serverchan",
             "target": sendkey,
@@ -201,8 +208,10 @@ def _parse_notify_url(raw: str) -> dict[str, Any] | None:
     if scheme == "bark":
         key_or_host = parsed.netloc.strip()
         clean_path = path.lstrip("/")
+        if not key_or_host and not clean_path:
+            return None
         if clean_path:
-            target = f"https://{key_or_host}/{clean_path}"
+            target = f"https://{key_or_host}/{clean_path}" if key_or_host else ""
         elif "." in key_or_host:
             target = f"https://{key_or_host}"
         else:
@@ -220,6 +229,8 @@ def _parse_notify_url(raw: str) -> dict[str, Any] | None:
     if scheme in {"tgram", "tg"}:
         bot_token = unquote(parsed.netloc or "").strip()
         chat_id = unquote(path.strip("/").split("/", 1)[0]).strip()
+        if not bot_token or not chat_id:
+            return None
         return {
             "channel": "telegram",
             "target": bot_token,
@@ -229,10 +240,13 @@ def _parse_notify_url(raw: str) -> dict[str, Any] | None:
             "secrets": [s for s in (cleaned, bot_token, chat_id) if s],
         }
     if scheme == "ntfy":
+        ntfy_netloc = parsed.netloc.strip()
+        if not ntfy_netloc and not path.strip("/"):
+            return None
         if path.strip("/"):
-            target = f"https://{parsed.netloc.strip()}/{path.lstrip('/')}"
+            target = f"https://{ntfy_netloc}/{path.lstrip('/')}" if ntfy_netloc else ""
         else:
-            target = f"https://ntfy.sh/{parsed.netloc.strip()}"
+            target = f"https://ntfy.sh/{ntfy_netloc}"
         if not _valid_http_target(target):
             return None
         return {
@@ -402,6 +416,8 @@ def _parse_notify_url(raw: str) -> dict[str, Any] | None:
             qs = parse_qs(parsed.query)
             token = (qs.get("token") or [""])[0].strip() or path.strip("/").split("/")[-1]
             topic = (qs.get("topic") or [""])[0].strip()
+            if not token:
+                return None
             return {
                 "channel": "pushplus",
                 "target": token,
@@ -463,54 +479,76 @@ def resolve_notify_targets(config: Config) -> list[dict[str, Any]]:
         targets.append(entry)
 
     # Legacy explicit config fields retain canonical channel ordering first.
-    if config.wecom_webhook_url:
-        _add({"channel": "wecom", "target": config.wecom_webhook_url, "secret": "", "token": "", "extra": {}, "secrets": [config.wecom_webhook_url, *_extract_url_secrets(config.wecom_webhook_url)]})
-    if config.feishu_webhook_url:
-        _add({"channel": "feishu", "target": config.feishu_webhook_url, "secret": config.feishu_webhook_secret, "token": "", "extra": {}, "secrets": [config.feishu_webhook_url, config.feishu_webhook_secret, *_extract_url_secrets(config.feishu_webhook_url)]})
-    if config.dingtalk_webhook_url:
-        _add({"channel": "dingtalk", "target": config.dingtalk_webhook_url, "secret": config.dingtalk_webhook_secret, "token": "", "extra": {}, "secrets": [config.dingtalk_webhook_url, config.dingtalk_webhook_secret, *_extract_url_secrets(config.dingtalk_webhook_url)]})
-    if config.pushplus_token:
-        _add({"channel": "pushplus", "target": config.pushplus_token, "secret": "", "token": "", "extra": {"topic": config.pushplus_topic}, "secrets": [config.pushplus_token]})
-    if config.serverchan_sendkey:
-        _add({"channel": "serverchan", "target": config.serverchan_sendkey, "secret": "", "token": "", "extra": {}, "secrets": [config.serverchan_sendkey]})
-    if config.bark_url:
-        norm_bark = _parse_notify_url(config.bark_url)
+    def _clean(val: object) -> str:
+        return val.strip() if isinstance(val, str) else ""
+
+    wecom_url = _clean(config.wecom_webhook_url)
+    if wecom_url:
+        _add({"channel": "wecom", "target": wecom_url, "secret": "", "token": "", "extra": {}, "secrets": [wecom_url, *_extract_url_secrets(wecom_url)]})
+    feishu_url = _clean(config.feishu_webhook_url)
+    feishu_secret = _clean(config.feishu_webhook_secret)
+    if feishu_url:
+        _add({"channel": "feishu", "target": feishu_url, "secret": feishu_secret, "token": "", "extra": {}, "secrets": [s for s in (feishu_url, feishu_secret, *_extract_url_secrets(feishu_url)) if s]})
+    dingtalk_url = _clean(config.dingtalk_webhook_url)
+    dingtalk_secret = _clean(config.dingtalk_webhook_secret)
+    if dingtalk_url:
+        _add({"channel": "dingtalk", "target": dingtalk_url, "secret": dingtalk_secret, "token": "", "extra": {}, "secrets": [s for s in (dingtalk_url, dingtalk_secret, *_extract_url_secrets(dingtalk_url)) if s]})
+    pushplus_tok = _clean(config.pushplus_token)
+    if pushplus_tok:
+        _add({"channel": "pushplus", "target": pushplus_tok, "secret": "", "token": "", "extra": {"topic": _clean(config.pushplus_topic)}, "secrets": [pushplus_tok]})
+    serverchan_key = _clean(config.serverchan_sendkey)
+    if serverchan_key:
+        _add({"channel": "serverchan", "target": serverchan_key, "secret": "", "token": "", "extra": {}, "secrets": [serverchan_key]})
+    bark_url = _clean(config.bark_url)
+    if bark_url:
+        norm_bark = _parse_notify_url(bark_url)
         if norm_bark and norm_bark["channel"] == "bark":
             _add(norm_bark)
         else:
-            _add({"channel": "bark", "target": config.bark_url, "secret": "", "token": "", "extra": {}, "secrets": [config.bark_url, *_extract_url_secrets(config.bark_url)]})
-    if config.email_sender and config.email_password:
-        receivers = [r.strip() for r in (config.email_receivers or "").split(",") if r.strip()] or [config.email_sender]
+            _add({"channel": "bark", "target": bark_url, "secret": "", "token": "", "extra": {}, "secrets": [bark_url, *_extract_url_secrets(bark_url)]})
+    email_sender = _clean(config.email_sender)
+    email_password = _clean(config.email_password)
+    if email_sender and email_password:
+        receivers = [r.strip() for r in _clean(config.email_receivers).split(",") if r.strip()] or [email_sender]
         _add({
             "channel": "email",
-            "target": config.email_sender,
-            "secret": config.email_password,
+            "target": email_sender,
+            "secret": email_password,
             "token": "",
             "extra": {
-                "sender": config.email_sender,
-                "password": config.email_password,
+                "sender": email_sender,
+                "password": email_password,
                 "receivers": receivers,
-                "smtp_host": config.email_smtp_host,
+                "smtp_host": _clean(config.email_smtp_host),
                 "smtp_port": config.email_smtp_port,
             },
-            "secrets": [config.email_sender, config.email_password],
+            "secrets": [email_sender, email_password],
         })
-    if config.telegram_bot_token and config.telegram_chat_id:
-        _add({"channel": "telegram", "target": config.telegram_bot_token, "secret": "", "token": "", "extra": {"chat_id": config.telegram_chat_id}, "secrets": [config.telegram_bot_token, config.telegram_chat_id]})
-    if config.discord_webhook_url:
-        _add({"channel": "discord", "target": config.discord_webhook_url, "secret": "", "token": "", "extra": {}, "secrets": [config.discord_webhook_url, *_extract_url_secrets(config.discord_webhook_url)]})
-    if config.slack_webhook_url:
-        _add({"channel": "slack", "target": config.slack_webhook_url, "secret": "", "token": "", "extra": {}, "secrets": [config.slack_webhook_url, *_extract_url_secrets(config.slack_webhook_url)]})
-    if config.ntfy_url:
-        norm_ntfy = _parse_notify_url(config.ntfy_url)
+    tg_token = _clean(config.telegram_bot_token)
+    tg_chat = _clean(config.telegram_chat_id)
+    if tg_token and tg_chat:
+        _add({"channel": "telegram", "target": tg_token, "secret": "", "token": "", "extra": {"chat_id": tg_chat}, "secrets": [tg_token, tg_chat]})
+    discord_url = _clean(config.discord_webhook_url)
+    if discord_url:
+        _add({"channel": "discord", "target": discord_url, "secret": "", "token": "", "extra": {}, "secrets": [discord_url, *_extract_url_secrets(discord_url)]})
+    slack_url = _clean(config.slack_webhook_url)
+    if slack_url:
+        _add({"channel": "slack", "target": slack_url, "secret": "", "token": "", "extra": {}, "secrets": [slack_url, *_extract_url_secrets(slack_url)]})
+    ntfy_url = _clean(config.ntfy_url)
+    if ntfy_url:
+        norm_ntfy = _parse_notify_url(ntfy_url)
         if norm_ntfy and norm_ntfy["channel"] == "ntfy":
             _add(norm_ntfy)
         else:
-            _add({"channel": "ntfy", "target": config.ntfy_url, "secret": "", "token": "", "extra": {}, "secrets": [config.ntfy_url, *_extract_url_secrets(config.ntfy_url)]})
-    if config.custom_webhook_url:
-        _add({"channel": "custom", "target": config.custom_webhook_url, "secret": "", "token": config.custom_webhook_token, "extra": {}, "secrets": [config.custom_webhook_url, config.custom_webhook_token, *_extract_url_secrets(config.custom_webhook_url)]})
+            _add({"channel": "ntfy", "target": ntfy_url, "secret": "", "token": "", "extra": {}, "secrets": [ntfy_url, *_extract_url_secrets(ntfy_url)]})
+    custom_url = _clean(config.custom_webhook_url)
+    custom_tok = _clean(config.custom_webhook_token)
+    if custom_url:
+        _add({"channel": "custom", "target": custom_url, "secret": "", "token": custom_tok, "extra": {}, "secrets": [s for s in (custom_url, custom_tok, *_extract_url_secrets(custom_url)) if s]})
 
-    for raw in config.notify_urls:
+    raw_urls = config.notify_urls
+    url_items = [raw_urls] if isinstance(raw_urls, str) else (raw_urls if isinstance(raw_urls, (list, tuple, set)) else [])
+    for raw in url_items:
         _add(_parse_notify_url(raw))
 
     order = {name: i for i, name in enumerate(SUPPORTED_CHANNELS)}
@@ -663,7 +701,13 @@ def _ntfy_ascii_title(title: str) -> str:
 
 def _redact_error(exc: Exception, config: Config, extra_secrets: Sequence[str] = ()) -> str:
     text = f"{type(exc).__name__}: {exc}"
-    raw_pool: list[str] = [
+    raw_notify_urls = getattr(config, "notify_urls", ()) or ()
+    notify_urls_pool = (
+        [raw_notify_urls]
+        if isinstance(raw_notify_urls, str)
+        else (raw_notify_urls if isinstance(raw_notify_urls, (list, tuple, set)) else ())
+    )
+    raw_pool: list[object] = [
         config.wecom_webhook_url,
         config.feishu_webhook_url,
         config.feishu_webhook_secret,
@@ -681,17 +725,20 @@ def _redact_error(exc: Exception, config: Config, extra_secrets: Sequence[str] =
         config.email_password,
         config.custom_webhook_url,
         config.custom_webhook_token,
-        *config.notify_urls,
+        *notify_urls_pool,
         *(getattr(config, "tavily_api_keys", ()) or ()),
         *(getattr(config, "serpapi_api_keys", ()) or ()),
-        *extra_secrets,
+        *(extra_secrets or ()),
     ]
     expanded: set[str] = set()
-    for secret in raw_pool:
+    for item in raw_pool:
+        if not isinstance(item, str):
+            continue
+        secret = item.strip()
         if not secret:
             continue
         expanded.add(secret)
-        decoded = unquote(secret)
+        decoded = unquote(secret).strip()
         if decoded:
             expanded.add(decoded)
         encoded = quote(secret, safe="")
@@ -709,9 +756,9 @@ def _redact_error(exc: Exception, config: Config, extra_secrets: Sequence[str] =
 
 
 def _load_state(path: Path) -> dict[str, dict[str, Any]]:
-    if not path.is_file():
-        return {}
     try:
+        if not path.is_file():
+            return {}
         raw = json.loads(path.read_text(encoding="utf-8"))
         return raw if isinstance(raw, dict) else {}
     except (OSError, ValueError):
@@ -806,32 +853,44 @@ def _format_ann_meta(item: dict[str, Any]) -> tuple[str, str, str]:
     return flags, d_tag, snip
 
 
+def _as_dict(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
 def _build_report_title(report: dict[str, Any] | None, *, fallback_title: str) -> str:
     if _has_rich_report(report):
         assert report is not None
         tdate = str(report.get("trade_date") or "").strip()
         short_d = tdate[5:10] if len(tdate) >= 10 else (tdate or "-")
-        reg = report.get("market_regime") or {}
+        reg = _as_dict(report.get("market_regime"))
         stage_lbl = str(reg.get("regime_stage_label") or "-")
         adv = _float_or(reg.get("advance_ratio_pct"))
-        flagged_n = _non_neg_int((report.get("announcement_risks") or {}).get("flagged_count"))
-        cons_n = len(((report.get("cross_strategy_synthesis") or {}).get("consensus_picks")) or [])
+        flagged_n = _non_neg_int(_as_dict(report.get("announcement_risks")).get("flagged_count"))
+        cons_raw = _as_dict(report.get("cross_strategy_synthesis")).get("consensus_picks")
+        cons_n = len(cons_raw) if isinstance(cons_raw, list) else 0
         stale_tag = "[旧包]" if report.get("pack_is_stale") else ""
         return f"AlphaSift A股日报{stale_tag} ({short_d})｜{stage_lbl}·涨{adv:.0f}%·预警{flagged_n}·共识{cons_n}"
     if _has_market_digest(report):
         assert report is not None
         tdate = str(report.get("trade_date") or "").strip()
         short_d = tdate[5:10] if len(tdate) >= 10 else (tdate or "-")
-        mkts = "·".join(str(m).upper() for m in (report.get("markets") or [])) or "GLOBAL"
+        raw_mkts = report.get("markets")
+        if isinstance(raw_mkts, str):
+            mkt_items = [part.strip().upper() for part in raw_mkts.split(",") if part.strip()]
+        elif isinstance(raw_mkts, (list, tuple, set)):
+            mkt_items = [str(m).strip().upper() for m in raw_mkts if m is not None and not isinstance(m, bool) and str(m).strip()]
+        else:
+            mkt_items = []
+        mkts = "·".join(mkt_items) or "GLOBAL"
         return f"AlphaSift 全球市场日报 ({short_d})｜{mkts}"
     return fallback_title
 
 
 def _split_hit_patterns(report: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (primary_patterns, negative_watch_patterns) with non-zero hits."""
-    pat_sec = report.get("patterns") or {}
-    active = [p for p in (pat_sec.get("active") or []) if _non_neg_int(p.get("hit_count")) > 0]
-    exp = [p for p in (pat_sec.get("experimental") or []) if _non_neg_int(p.get("hit_count")) > 0]
+    pat_sec = _as_dict(report.get("patterns"))
+    active = [p for p in (pat_sec.get("active") or []) if isinstance(p, dict) and _non_neg_int(p.get("hit_count")) > 0]
+    exp = [p for p in (pat_sec.get("experimental") or []) if isinstance(p, dict) and _non_neg_int(p.get("hit_count")) > 0]
     active.sort(key=lambda p: -_non_neg_int(p.get("hit_count")))
     pos_exp = [p for p in exp if p.get("expectancy_tier") != "negative_watch"]
     neg_exp = [p for p in exp if p.get("expectancy_tier") == "negative_watch"]
@@ -913,8 +972,8 @@ def _render_markdown_digest(
     if report.get("pack_is_stale"):
         lines.append(f"> ⚠️ 旧包降级：包日期 {report.get('pack_trade_date', '-')} < {report.get('expected_trade_date', '-')}")
 
-    ann = report.get("announcement_risks") or {}
-    flagged = ann.get("flagged_items") or []
+    ann = _as_dict(report.get("announcement_risks"))
+    flagged = [x for x in (ann.get("flagged_items") or []) if isinstance(x, dict)]
     checked = _non_neg_int(ann.get("checked_count"))
     if flagged:
         tag_open, tag_close = ('<font color="warning">', "</font>") if wecom_colors else ("", "")
@@ -926,7 +985,7 @@ def _render_markdown_digest(
     elif checked > 0:
         lines.append(f"\n**✅ 公告排雷**：抽检 {checked} 只重点候选无异常")
 
-    brief = report.get("ai_brief") or {}
+    brief = _as_dict(report.get("ai_brief"))
     if brief.get("headline"):
         lbl = "🤖 AI 盘后综述" if brief.get("mode") == "llm" else "📌 盘后盘面摘要"
         lines.append(f"\n**{lbl}**：{str(brief['headline']).strip()}")
@@ -941,8 +1000,8 @@ def _render_markdown_digest(
             t_str = f" ({item.get('published_at')})" if item.get("published_at") else ""
             lines.append(f"- [{item.get('category') or '要闻'}] {item.get('title', '')}{t_str}")
 
-    syn = report.get("cross_strategy_synthesis") or {}
-    consensus = syn.get("consensus_picks") or []
+    syn = _as_dict(report.get("cross_strategy_synthesis"))
+    consensus = [c for c in (syn.get("consensus_picks") or []) if isinstance(c, dict)]
     if consensus:
         lines.append(f"\n**🎯 跨策略共识精选（Top {min(6, len(consensus))}/{len(consensus)}）**")
         for idx, c in enumerate(consensus[:6], start=1):
