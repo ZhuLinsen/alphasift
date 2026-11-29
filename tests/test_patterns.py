@@ -1367,5 +1367,61 @@ def test_patterns_scrub_scalar_tags_na_meta_and_reject_bool_indices(tmp_path):
     assert len(bars["600519"]) == 5
 
 
+def test_pattern_replay_guards_scalar_patterns_horizons_bool_bh_duplicate_benchmark_and_markdown(
+    tmp_path,
+):
+    from alphasift.jsonutil import dumps_strict_json
+    from alphasift.pattern_replay import (
+        _benjamini_hochberg_q_values,
+        _normalize_regime_filter,
+        load_cn_benchmark,
+        render_replay_markdown,
+        replay_patterns,
+    )
+
+    assert _benjamini_hochberg_q_values([True, float("nan"), 0.02, -0.5]) == [
+        None,
+        None,
+        0.02,
+        0.0,
+    ]
+    with pytest.raises(ValueError, match="allowed_regimes"):
+        _normalize_regime_filter(allowed_regimes=True)  # type: ignore[arg-type]
+
+    dates = _dates(80)
+    dup_csv = tmp_path / "dup_bench.csv"
+    lines = ["date,open,close,open"]
+    for d in dates:
+        lines.append(f"{d},3000.0,3010.0,2999.0")
+    dup_csv.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    bench_df = load_cn_benchmark(dup_csv)
+    assert len(bench_df) == 80
+    assert list(bench_df.columns) == ["date", "open", "close"]
+
+    pack = _make_ohlcv_pack(
+        {"600000": _flat_bars(80), "600519": _flat_bars(80)},
+        dates=dates,
+    )
+    rep = replay_patterns(
+        pack,
+        patterns="single_yang_hold, single_yang_hold",  # type: ignore[arg-type]
+        benchmark_df=bench_df,
+        horizons="5, 10",  # type: ignore[arg-type]
+        warmup_days=60,
+    )
+    assert len(rep["patterns"]) == 1
+    assert "t5" in rep["patterns"][0]["horizons"]
+    assert "t10" in rep["patterns"][0]["horizons"]
+    dumps_strict_json(rep)
+
+    rep["cost_bps"] = float("nan")
+    rep["graduation_rule"]["net_cost_bps"] = None
+    rep["patterns"][0]["untradable_share_pct"] = None
+    rep["regime_distribution"] = {}
+    md = render_replay_markdown(rep)
+    assert "# A 股形态 250 日 next_open 回放报告" in md
+
+
+
 
 

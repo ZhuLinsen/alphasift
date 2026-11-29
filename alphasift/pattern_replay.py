@@ -85,6 +85,8 @@ def load_cn_benchmark(
             raise RuntimeError("; ".join(errors))
     if not {"date", "open", "close"}.issubset(df.columns):
         raise RuntimeError("Benchmark history missing required columns: date, open, close")
+    if df.columns.has_duplicates:
+        df = df.loc[:, ~df.columns.duplicated(keep="first")].copy()
     parsed_dates = _parse_benchmark_dates(df["date"])
     open_num = pd.to_numeric(df["open"], errors="coerce").replace([float("inf"), float("-inf")], float("nan"))
     close_num = pd.to_numeric(df["close"], errors="coerce").replace([float("inf"), float("-inf")], float("nan"))
@@ -213,7 +215,11 @@ def _positive_gate_p_value(t_val: float | None) -> float:
 
 def _benjamini_hochberg_q_values(p_values: Sequence[float | None]) -> list[float | None]:
     """Benjamini-Hochberg step-up FDR q-values preserving input ordering."""
-    indexed = [(idx, float(p)) for idx, p in enumerate(p_values) if p is not None and math.isfinite(p)]
+    indexed = [
+        (idx, min(1.0, max(0.0, num)))
+        for idx, p in enumerate(p_values)
+        if (num := finite_float(p)) is not None
+    ]
     out: list[float | None] = [None] * len(p_values)
     if not indexed:
         return out
@@ -248,12 +254,19 @@ def _normalize_regime_filter(
     label_to_key = {label: key for key, label in REGIME_STAGE_LABELS.items()}
     valid_keys = set(REGIME_STAGE_ORDER)
 
-    def _parse(values: Sequence[str] | None, *, name: str) -> list[str] | None:
+    def _parse(values: object, *, name: str) -> list[str] | None:
         if values is None:
             return None
+        if isinstance(values, str):
+            raw_items: list[object] = [values]
+        elif isinstance(values, (list, tuple, set)):
+            raw_items = list(values)
+        else:
+            raise ValueError(f"{name} must be a sequence or comma-separated string")
         tokens: list[str] = []
-        raw_items = [values] if isinstance(values, str) else list(values)
         for raw in raw_items:
+            if raw is None or isinstance(raw, bool):
+                continue
             for part in str(raw).split(","):
                 tok = part.strip()
                 if not tok:
@@ -1047,6 +1060,49 @@ def _compute_universe_baseline(
     return baseline
 
 
+def _normalize_replay_horizons(horizons: object) -> tuple[int, ...]:
+    if horizons is None or isinstance(horizons, bool):
+        return ()
+    if isinstance(horizons, (int, float)):
+        num = finite_float(horizons)
+        return (int(num),) if num is not None and num > 0 else ()
+    if isinstance(horizons, str):
+        raw_items: list[object] = [part.strip() for part in horizons.split(",") if part.strip()]
+    elif isinstance(horizons, (list, tuple, set)):
+        raw_items = list(horizons)
+    else:
+        return ()
+    out: set[int] = set()
+    for item in raw_items:
+        if isinstance(item, bool):
+            continue
+        num = finite_float(item)
+        if num is not None and num > 0:
+            out.add(int(num))
+    return tuple(sorted(out))
+
+
+def _normalize_pattern_names(patterns: object) -> list[str]:
+    if patterns is None or isinstance(patterns, bool):
+        return []
+    if isinstance(patterns, str):
+        raw_items: list[object] = [part.strip() for part in patterns.split(",")]
+    elif isinstance(patterns, (list, tuple, set)):
+        raw_items = list(patterns)
+    else:
+        return []
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in raw_items:
+        if item is None or isinstance(item, bool):
+            continue
+        name = str(item).strip()
+        if name and name not in seen:
+            seen.add(name)
+            result.append(name)
+    return result
+
+
 def replay_patterns(
     daily_pack: DailyPack,
     *,
@@ -1061,9 +1117,7 @@ def replay_patterns(
     max_overhead_pct: float | None = None,
 ) -> dict[str, Any]:
     """Replay CN patterns point-in-time on ``daily_pack`` using ``next_open`` + tradability rules."""
-    sorted_horizons = tuple(
-        sorted({int(h) for h in horizons if not isinstance(h, bool) and (finite_float(h) or 0) > 0})
-    )
+    sorted_horizons = _normalize_replay_horizons(horizons)
     if not sorted_horizons:
         raise ValueError("horizons must include at least one positive integer")
     max_h = max(sorted_horizons)
@@ -1076,8 +1130,9 @@ def replay_patterns(
         raise ValueError(f"warmup_days must be a non-negative integer, got {warmup_days!r}")
     warmup_days = int(warmup_days)
 
-    if patterns:
-        specs = [load_pattern(name, patterns_dir=patterns_dir) for name in patterns]
+    pattern_names = _normalize_pattern_names(patterns)
+    if pattern_names:
+        specs = [load_pattern(name, patterns_dir=patterns_dir) for name in pattern_names]
     else:
         specs = list_patterns(include_experimental=True, patterns_dir=patterns_dir)
 
@@ -1283,8 +1338,8 @@ def replay_patterns(
             stage_obs = [o for o in observations if o["stage"] == stage]
             sig_n = regime_signal_counts.get(stage, 0)
             unt_n = regime_untradable_counts.get(stage, 0)
-            s_t5 = _summarize_horizon_obs(stage_obs, 5, net_cost_bps=gate_cost_bps, applied_cost_bps=float(cost_bps)) if 5 in sorted_horizons else None
-            s_t10 = _summarize_horizon_obs(stage_obs, 10, net_cost_bps=gate_cost_bps, applied_cost_bps=float(cost_bps)) if 10 in sorted_horizons else None
+            s_t5 = _summarize_horizon_obs(stage_obs, 5, net_cost_bps=gate_cost_bps, applied_cost_bps=eff_cost_bps) if 5 in sorted_horizons else None
+            s_t10 = _summarize_horizon_obs(stage_obs, 10, net_cost_bps=gate_cost_bps, applied_cost_bps=eff_cost_bps) if 10 in sorted_horizons else None
             stage_stab = _summarize_stability(
                 stage_obs,
                 mid_date=mid_date,
@@ -1313,8 +1368,8 @@ def replay_patterns(
         by_overhead: dict[str, Any] = {}
         for bucket in ("low_lt15", "mid_15_35", "high_ge35"):
             b_obs = [o for o in observations if _overhead_bucket(o["overhead"]) == bucket]
-            s_t5 = _summarize_horizon_obs(b_obs, 5, net_cost_bps=gate_cost_bps, applied_cost_bps=float(cost_bps)) if 5 in sorted_horizons else None
-            s_t10 = _summarize_horizon_obs(b_obs, 10, net_cost_bps=gate_cost_bps, applied_cost_bps=float(cost_bps)) if 10 in sorted_horizons else None
+            s_t5 = _summarize_horizon_obs(b_obs, 5, net_cost_bps=gate_cost_bps, applied_cost_bps=eff_cost_bps) if 5 in sorted_horizons else None
+            s_t10 = _summarize_horizon_obs(b_obs, 10, net_cost_bps=gate_cost_bps, applied_cost_bps=eff_cost_bps) if 10 in sorted_horizons else None
             b_stab = _summarize_stability(
                 b_obs,
                 mid_date=mid_date,
@@ -1338,8 +1393,8 @@ def replay_patterns(
         by_month: dict[str, Any] = {}
         for ym in sorted(monthly_groups):
             m_obs = monthly_groups[ym]
-            s_t5 = _summarize_horizon_obs(m_obs, 5, net_cost_bps=gate_cost_bps, applied_cost_bps=float(cost_bps)) if 5 in sorted_horizons else None
-            s_t10 = _summarize_horizon_obs(m_obs, 10, net_cost_bps=gate_cost_bps, applied_cost_bps=float(cost_bps)) if 10 in sorted_horizons else None
+            s_t5 = _summarize_horizon_obs(m_obs, 5, net_cost_bps=gate_cost_bps, applied_cost_bps=eff_cost_bps) if 5 in sorted_horizons else None
+            s_t10 = _summarize_horizon_obs(m_obs, 10, net_cost_bps=gate_cost_bps, applied_cost_bps=eff_cost_bps) if 10 in sorted_horizons else None
             by_month[ym] = {
                 "signals": len(m_obs),
                 "t5_scored": int(s_t5["scored"]) if s_t5 else 0,
@@ -1422,7 +1477,7 @@ def replay_patterns(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "entry_mode": "next_open",
         "benchmark": "sh000300",
-        "cost_bps": float(cost_bps),
+        "cost_bps": eff_cost_bps,
         "regime_filter": regime_filter_meta,
         "overhead_filter": {"active": ov_ceiling is not None, "max_overhead_pct": ov_ceiling},
         "graduation_rule": {
@@ -1472,7 +1527,9 @@ def render_replay_markdown(report: dict[str, Any]) -> str:
             f"全A等权超额 {_fmt_pct(ub.get('equal_weight_excess_mean_pct'))} | "
             f"流动性>=8000万超额 {_fmt_pct(ub.get('liquid_excess_mean_pct'))}"
         ]
-    gate_bps = float((report.get("graduation_rule") or {}).get("net_cost_bps", GRADUATION_COST_BPS))
+    gate_bps = finite_float((report.get("graduation_rule") or {}).get("net_cost_bps"))
+    if gate_bps is None:
+        gate_bps = GRADUATION_COST_BPS
     regime_filter = report.get("regime_filter") or {}
     filter_line: list[str] = []
     if regime_filter.get("active"):
@@ -1480,15 +1537,17 @@ def render_replay_markdown(report: dict[str, Any]) -> str:
         eff_labels = "、".join(f"{REGIME_STAGE_LABELS.get(s, s)}(`{s}`)" for s in eff)
         filter_line = [f"- 情绪过滤: 仅评估阶段 {eff_labels}"]
     overhead_filter = report.get("overhead_filter") or {}
-    if overhead_filter.get("active") and overhead_filter.get("max_overhead_pct") is not None:
+    ov_max = finite_float(overhead_filter.get("max_overhead_pct"))
+    if overhead_filter.get("active") and ov_max is not None:
         filter_line.append(
-            f"- 套牢盘过滤: 仅保留上方 10% 筹码占比 < {float(overhead_filter['max_overhead_pct']):.1f}% 的信号"
+            f"- 套牢盘过滤: 仅保留上方 10% 筹码占比 < {ov_max:.1f}% 的信号"
         )
+    applied_cost_bps = finite_float(report.get("cost_bps")) or 0.0
     lines = [
         "# A 股形态 250 日 next_open 回放报告",
         "",
         f"- 评估区间: `{ps['eval_start_date']}` .. `{ps['eval_end_date']}` ({ps['eval_sessions']} 交易日, 股票池 {ps['codes_total']} 只, 包截止 `{ps['pack_end_date']}`)",
-        f"- 口径: `{report['entry_mode']}` 入场（一字涨停不可成交剔除，退出一字跌停顺延），基准 `{report['benchmark']}` 同期开盘→收盘，回放已计入 `{float(report.get('cost_bps', 0.0)):.0f}bp` 成本",
+        f"- 口径: `{report['entry_mode']}` 入场（一字涨停不可成交剔除，退出一字跌停顺延），基准 `{report['benchmark']}` 同期开盘→收盘，回放已计入 `{applied_cost_bps:.0f}bp` 成本",
         *baseline_line,
         *filter_line,
         f"- 毕业门槛: `T+5 基准匹配样本 >= {GRADUATION_MIN_SAMPLES}` 且扣 `{gate_bps:.0f}bp` 成本 `净超额 > 0%`、同信号日跑赢全A等权基线、H1/H2（各 `>= {STABILITY_MIN_HALF_DAYS}d` 且 `>= {STABILITY_MIN_HALF_SAMPLES}`）同号正超额、Newey-West HAC 聚日 `t >= {STABILITY_T_STAT_THRESHOLD}`（`lag >= {NEWEY_WEST_MIN_LAG}`）且多重检验 BH-FDR `q <= {GRADUATION_BH_FDR_ALPHA}`（否则标 `experimental`）",
@@ -1505,9 +1564,10 @@ def render_replay_markdown(report: dict[str, Any]) -> str:
         matched_n = h5.get("excess_scored", h5.get("scored", 0))
         gross_ex = h5.get("gross_excess_mean_pct", h5.get("excess_mean_pct"))
         net_ex = grad.get("t5_net_excess_mean_pct", h5.get("net_excess_mean_pct"))
+        unt_rate = _fmt_rate(finite_float(item.get("untradable_share_pct")))
         lines.append(
             f"| {item['display_name']} (`{item['pattern']}`) | {item['family']} | {item['mode']} | "
-            f"{item['total_signals']} | {item['untradable_share_pct']:.1f}% | "
+            f"{item['total_signals']} | {unt_rate} | "
             f"{matched_n} | {_fmt_pct(h5.get('raw_mean_pct'))} | "
             f"{_fmt_pct(gross_ex)} | {_fmt_pct(net_ex)} | {_fmt_rate(h5.get('win_rate_pct'))} | "
             f"{_fmt_pct(h10.get('excess_mean_pct'))} | **{grad['recommended_status']}** |"
@@ -1520,9 +1580,12 @@ def render_replay_markdown(report: dict[str, Any]) -> str:
         "| 阶段 | 天数 | 占比 |",
         "|---|---:|---:|",
     ])
+    reg_dist = report.get("regime_distribution") or {}
     for stage in REGIME_STAGE_ORDER:
-        info = report["regime_distribution"][stage]
-        lines.append(f"| {info['label']} (`{stage}`) | {info['days']} | {info['share_pct']:.1f}% |")
+        info = reg_dist.get(stage) or {}
+        stage_days = safe_int(info.get("days"), default=0)
+        stage_share = _fmt_rate(finite_float(info.get("share_pct")))
+        lines.append(f"| {info.get('label', REGIME_STAGE_LABELS[stage])} (`{stage}`) | {stage_days} | {stage_share} |")
 
     lines.extend([
         "",
