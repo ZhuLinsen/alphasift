@@ -441,3 +441,70 @@ def test_config_from_env_handles_blank_malformed_and_nonfinite_numeric_envs(monk
     assert cfg.notify_timeout_sec == 10.0
 
 
+def test_config_guards_whitespace_credentials_urls_env_quotes_and_hyphenated_channels(
+    monkeypatch, tmp_path
+):
+    from alphasift.config import _read_env_file_values
+
+    assert _read_env_file_values(tmp_path / "missing.env") == {}
+
+    env_file = tmp_path / "sample.env"
+    env_file.write_text(
+        "export FOO_BAR=\"quoted-val\"\nMISMATCH='abc\"\n",
+        encoding="utf-8",
+    )
+    parsed_env = _read_env_file_values(env_file)
+    assert parsed_env["FOO_BAR"] == "quoted-val"
+    assert parsed_env["MISMATCH"] == "'abc\""
+
+    for var in (
+        "LLM_CHANNELS",
+        "LLM_MODEL",
+        "LLM_API_KEY",
+        "LLM_BASE_URL",
+        "OLLAMA_API_BASE",
+        "OLLAMA_MODEL",
+        "DEEPSEEK_API_KEY",
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEYS",
+        "GEMINI_MODEL",
+        "OPENAI_API_KEY",
+        "AIHUBMIX_KEY",
+        "OPENAI_BASE_URL",
+        "STRATEGIES_DIR",
+        "INDUSTRY_PROVIDER",
+        "DSA_API_URL",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    monkeypatch.setenv("STRATEGIES_DIR", "   ")
+    monkeypatch.setenv("OLLAMA_API_BASE", "   ")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "   ")
+    monkeypatch.setenv("GEMINI_API_KEY", "  sk-gem-valid  ")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("INDUSTRY_PROVIDER", "  eastmoney  ")
+    monkeypatch.setenv("DSA_API_URL", "  http://127.0.0.1:8000  ")
+
+    cfg = Config.from_env()
+    assert cfg.strategies_dir.name == "strategies"
+    assert cfg.llm_model == "gemini/gemini-2.5-flash"
+    assert cfg.llm_api_key == "sk-gem-valid"
+    assert cfg.industry_provider == "eastmoney"
+    assert cfg.dsa_api_url == "http://127.0.0.1:8000"
+
+    assert Config(llm_api_key="   ").has_llm_config() is False
+    assert Config(llm_api_key="   ").has_usable_llm_config() is False
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_CHANNELS", "my-gw")
+    monkeypatch.setenv("LLM_MY_GW_PROTOCOL", "openai")
+    monkeypatch.setenv("LLM_MY_GW_API_KEY", "sk-gw")
+    monkeypatch.setenv("LLM_MY_GW_BASE_URL", "  https://gw.example.com/v1  ")
+    monkeypatch.setenv("LLM_MY_GW_MODELS", "deepseek-chat")
+    cfg_ch = Config.from_env()
+    assert cfg_ch.has_usable_llm_config() is True
+    assert cfg_ch.llm_channels[0]["base_url"] == "https://gw.example.com/v1"
+    assert cfg_ch.llm_model == "openai/deepseek-chat"
+
+
+

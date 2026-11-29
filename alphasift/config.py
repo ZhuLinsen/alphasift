@@ -46,23 +46,38 @@ def _load_env_file() -> None:
 
 
 def _read_env_file_values(path: Path) -> dict[str, str]:
-    resolved = path.resolve()
-    stat = path.stat()
+    try:
+        resolved = path.resolve()
+        stat = path.stat()
+    except OSError:
+        return {}
     signature = (stat.st_mtime_ns, stat.st_size)
     cached = _ENV_FILE_CACHE.get(resolved)
     if cached is not None and cached[0] == signature:
         return dict(cached[1])
 
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+
     values: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in content.splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
-        key, value = line.split("=", 1)
-        cleaned = value.strip().strip("'\"")
+        raw_key, value = line.split("=", 1)
+        key = raw_key.strip()
+        if key.startswith("export "):
+            key = key[7:].strip()
+        if not key:
+            continue
+        cleaned = value.strip()
+        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {"'", '"'}:
+            cleaned = cleaned[1:-1]
         if cleaned == "":
             continue
-        values.setdefault(key.strip(), cleaned)
+        values.setdefault(key, cleaned)
     _ENV_FILE_CACHE[resolved] = (signature, dict(values))
     return values
 
@@ -173,7 +188,7 @@ def default_data_dir() -> Path:
 
 def _default_strategies_dir() -> Path:
     """Find strategies directory: env var > project root > package bundled."""
-    env_dir = os.getenv("STRATEGIES_DIR")
+    env_dir = (os.getenv("STRATEGIES_DIR") or "").strip()
     if env_dir:
         return Path(env_dir)
     # Dev mode: project root
@@ -322,11 +337,14 @@ class Config:
 
     def has_llm_config(self) -> bool:
         """Return whether LLM ranking is configured."""
+        api_key = self.llm_api_key.strip()
+        base_url = self.llm_base_url.strip()
+        model = self.llm_model.strip()
         return any([
-            bool(self.llm_api_key),
-            bool(self.llm_base_url and self.llm_model.startswith("ollama/")),
+            bool(api_key),
+            bool(base_url and model.startswith("ollama/")),
             bool(self.llm_channels),
-            self.llm_model.startswith("ollama/"),
+            model.startswith("ollama/"),
         ])
 
     def has_usable_llm_config(self) -> bool:
@@ -335,20 +353,22 @@ class Config:
 
         if configuration_error(self.llm_channels):
             return False
+        api_key = self.llm_api_key.strip()
+        model = self.llm_model.strip()
         has_channels_with_models = any(
             bool(ch.get("models"))
             and (
-                str(ch.get("protocol", "")).lower() == "ollama"
-                or bool(ch.get("api_keys"))
-                or bool(self.llm_api_key)
-                or bool(gateway_api_keys(str(ch.get("protocol", "")).lower()))
+                str(ch.get("protocol") or "").strip().lower() == "ollama"
+                or any(str(k).strip() for k in (ch.get("api_keys") or []))
+                or bool(api_key)
+                or bool(gateway_api_keys(str(ch.get("protocol") or "").strip().lower()))
             )
             for ch in self.llm_channels
         )
         return any([
-            bool(self.llm_api_key),
+            bool(api_key),
             has_channels_with_models,
-            self.llm_model.startswith("ollama/"),
+            model.startswith("ollama/"),
         ])
 
     @classmethod
@@ -420,7 +440,7 @@ class Config:
                 Path(item)
                 for item in _parse_csv_env("INDUSTRY_MAP_FILES", [])
             ],
-            industry_provider=os.getenv("INDUSTRY_PROVIDER", "none"),
+            industry_provider=_clean_env("INDUSTRY_PROVIDER") or "none",
             industry_auto_backfill=_parse_bool_env("INDUSTRY_AUTO_BACKFILL", True),
             industry_provider_max_boards=max(1, _parse_int_env("INDUSTRY_PROVIDER_MAX_BOARDS", 80)),
             industry_provider_cache_dir=industry_provider_cache_dir,
@@ -432,8 +452,8 @@ class Config:
                     fallback_names=("INDUSTRY_PROVIDER_CACHE_TTL_HOURS",),
                 ),
             ),
-            dsa_api_url=os.getenv("DSA_API_URL", ""),
-            dsa_report_type=os.getenv("DSA_REPORT_TYPE", "detailed"),
+            dsa_api_url=_clean_env("DSA_API_URL"),
+            dsa_report_type=_clean_env("DSA_REPORT_TYPE") or "detailed",
             dsa_max_picks=max(1, _parse_int_env("DSA_MAX_PICKS", 3)),
             dsa_timeout_sec=max(1.0, _parse_float_env("DSA_TIMEOUT_SEC", 120.0)),
             dsa_force_refresh=_parse_bool_env("DSA_FORCE_REFRESH", False),
@@ -447,12 +467,12 @@ class Config:
                     fallback_names=("DSA_MAX_PICKS",),
                 ),
             ),
-            post_analyzer_url=os.getenv("POST_ANALYZER_URL", ""),
+            post_analyzer_url=_clean_env("POST_ANALYZER_URL"),
             post_analyzer_timeout_sec=max(1.0, _parse_float_env("POST_ANALYZER_TIMEOUT_SEC", 120.0)),
             daily_enrich_enabled=_parse_bool_env("DAILY_ENRICH_ENABLED", False),
             daily_enrich_max_candidates=max(1, _parse_int_env("DAILY_ENRICH_MAX_CANDIDATES", 100)),
             daily_lookback_days=max(30, _parse_int_env("DAILY_LOOKBACK_DAYS", 120)),
-            daily_source=os.getenv("DAILY_SOURCE", "auto"),
+            daily_source=_clean_env("DAILY_SOURCE") or "auto",
             daily_fetch_retries=max(0, _parse_int_env("DAILY_FETCH_RETRIES", 2)),
             daily_fetch_max_workers=max(1, _parse_int_env("DAILY_FETCH_MAX_WORKERS", 1)),
             daily_history_cache_dir=daily_history_cache_dir,
@@ -642,13 +662,17 @@ def _parse_optional_float_env(name: str) -> float | None:
     return parsed if math.isfinite(parsed) else None
 
 
+def _clean_env(name: str) -> str:
+    return (os.getenv(name) or "").strip()
+
+
 def _parse_llm_channels_env() -> list[dict[str, object]]:
     channels = []
     for raw_name in _parse_csv_env("LLM_CHANNELS", []):
         name = raw_name.strip()
         if not name:
             continue
-        key = name.upper()
+        key = re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_") or name.upper()
         enabled = _parse_bool_env(f"LLM_{key}_ENABLED", True)
         api_keys = (
             _parse_csv_env(f"LLM_{key}_API_KEYS", [])
@@ -656,8 +680,8 @@ def _parse_llm_channels_env() -> list[dict[str, object]]:
         )
         channels.append({
             "name": name.lower(),
-            "protocol": (os.getenv(f"LLM_{key}_PROTOCOL") or "").strip().lower() or "openai",
-            "base_url": os.getenv(f"LLM_{key}_BASE_URL", "").strip(),
+            "protocol": _clean_env(f"LLM_{key}_PROTOCOL").lower() or "openai",
+            "base_url": _clean_env(f"LLM_{key}_BASE_URL"),
             "api_keys": api_keys,
             "models": _parse_csv_env(f"LLM_{key}_MODELS", []),
             "enabled": enabled,
@@ -666,25 +690,26 @@ def _parse_llm_channels_env() -> list[dict[str, object]]:
 
 
 def _resolve_llm_model(channels: list[dict[str, object]]) -> str:
-    explicit = (os.getenv("LLM_MODEL") or "").strip()
+    explicit = _clean_env("LLM_MODEL")
     if explicit:
         return normalize_model(explicit)
 
     for channel in channels:
         models = channel.get("models", [])
         if isinstance(models, list) and models:
-            return normalize_model(str(models[0]), str(channel.get("protocol", "openai")))
+            protocol = str(channel.get("protocol") or "openai").strip() or "openai"
+            return normalize_model(str(models[0]), protocol)
 
-    if os.getenv("OLLAMA_API_BASE"):
-        ollama_model = os.getenv("OLLAMA_MODEL", "").strip()
+    if _clean_env("OLLAMA_API_BASE"):
+        ollama_model = _clean_env("OLLAMA_MODEL")
         return f"ollama/{ollama_model}" if ollama_model else DEFAULT_LLM_MODEL
-    if os.getenv("DEEPSEEK_API_KEY"):
+    if _clean_env("DEEPSEEK_API_KEY"):
         return "deepseek/deepseek-chat"
-    if os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEYS"):
-        gemini_model = (os.getenv("GEMINI_MODEL") or "").strip() or DEFAULT_LLM_MODEL
+    if _clean_env("GEMINI_API_KEY") or _clean_env("GEMINI_API_KEYS"):
+        gemini_model = _clean_env("GEMINI_MODEL") or DEFAULT_LLM_MODEL
         return normalize_model(gemini_model, "gemini")
-    if os.getenv("OPENAI_API_KEY") or os.getenv("AIHUBMIX_KEY"):
-        openai_model = (os.getenv("OPENAI_MODEL") or "").strip() or "gpt-4o-mini"
+    if _clean_env("OPENAI_API_KEY") or _clean_env("AIHUBMIX_KEY"):
+        openai_model = _clean_env("OPENAI_MODEL") or "gpt-4o-mini"
         return normalize_model(openai_model)
     return DEFAULT_LLM_MODEL
 
@@ -702,29 +727,30 @@ def _resolve_llm_fallback_models(llm_model: str) -> list[str]:
 
 
 def _resolve_llm_api_key(model: str) -> str:
-    explicit = os.getenv("LLM_API_KEY", "").strip()
+    explicit = _clean_env("LLM_API_KEY")
     if explicit:
         return explicit
     provider, _ = split_model(model)
-    if provider == "openai" and os.getenv("AIHUBMIX_KEY"):
-        return os.getenv("AIHUBMIX_KEY", "")
+    aihubmix_key = _clean_env("AIHUBMIX_KEY")
+    if provider == "openai" and aihubmix_key:
+        return aihubmix_key
     keys = gateway_api_keys(provider)
     return keys[0] if keys else ""
 
 
 def _resolve_llm_base_url(model: str) -> str:
-    explicit = os.getenv("LLM_BASE_URL", "").strip()
+    explicit = _clean_env("LLM_BASE_URL")
     if explicit:
         return explicit
     provider, _ = split_model(model)
     if provider == "ollama":
-        return os.getenv("OLLAMA_API_BASE", "")
+        return _clean_env("OLLAMA_API_BASE")
     if provider == "openai":
-        if os.getenv("AIHUBMIX_KEY"):
+        if _clean_env("AIHUBMIX_KEY"):
             return gateway_base_url("aihubmix")
-        return os.getenv("OPENAI_BASE_URL", "")
+        return _clean_env("OPENAI_BASE_URL")
     # Never route non-OpenAI provider keys (e.g. GEMINI_API_KEY / DEEPSEEK_API_KEY)
     # to OPENAI_BASE_URL unless LLM_API_KEY explicitly overrides credentials too.
-    if provider in {"gemini", "deepseek", "anthropic"} and os.getenv("LLM_API_KEY", "").strip():
-        return os.getenv("OPENAI_BASE_URL", "")
+    if provider in {"gemini", "deepseek", "anthropic"} and _clean_env("LLM_API_KEY"):
+        return _clean_env("OPENAI_BASE_URL")
     return ""
