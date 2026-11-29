@@ -309,3 +309,57 @@ def test_source_health_path_can_be_disabled(monkeypatch, tmp_path):
     for value in ("off", "none", "0", ""):
         monkeypatch.setenv("ALPHASIFT_SOURCE_HEALTH_PATH", value)
         assert _resolve_source_health_path(tmp_path) is None
+
+
+def test_pipeline_scrubs_na_industry_status_flags_and_bool_params(monkeypatch, tmp_path):
+    import pandas as pd
+    import pytest
+
+    from alphasift.pipeline import _count_daily_quality_flags, _df_to_picks
+
+    assert _industry_coverage(_snapshot_rows(["银行", "nan", "-", "N/A", "None", ""])) == pytest.approx(1 / 6)
+
+    picks = _df_to_picks(
+        pd.DataFrame([
+            {
+                "code": "600519",
+                "name": "贵州茅台",
+                "price": 1500.0,
+                "change_pct": 1.0,
+                "amount": 1e9,
+                "macd_status": float("nan"),
+                "rsi_status": "N/A",
+            }
+        ])
+    )
+    assert len(picks) == 1
+    assert picks[0].macd_status == ""
+    assert picks[0].rsi_status == ""
+
+    flag_counts = _count_daily_quality_flags(
+        pd.DataFrame({"daily_quality_flags": [float("nan"), "ok, NA, stale_cache|missing_in_pack", "none"]})
+    )
+    assert flag_counts == {"stale_cache": 1, "missing_in_pack": 1}
+
+    seen_max_picks: list[object] = []
+
+    def fake_post(picks_in, *, analyzer_names, run_id, config, max_picks=None, scorecard_profile=None):
+        seen_max_picks.append(max_picks)
+        return picks_in, []
+
+    monkeypatch.setattr("alphasift.pipeline.run_post_analyzers", fake_post)
+    snap = _snapshot_rows(["银行"] * 6)
+    res = screen(
+        "dual_low",
+        use_llm=False,
+        snapshot_df=snap,
+        deep_analysis="false",  # type: ignore[arg-type]
+        daily_enrich="false",  # type: ignore[arg-type]
+        post_analysis_max_picks=True,  # type: ignore[arg-type]
+        post_analyzers=["scorecard"],
+        config=_screen_config(tmp_path),
+    )
+    assert res.deep_analysis_requested is False
+    assert res.daily_enriched is False
+    assert seen_max_picks == [None]
+

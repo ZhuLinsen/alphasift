@@ -146,14 +146,24 @@ def screen(
     analyzer_names = normalize_post_analyzers(
         post_analyzers if post_analyzers is not None else config.post_analyzers
     )
-    if deep_analysis and "dsa" not in analyzer_names:
+    if (_safe_bool(deep_analysis) is True) and "dsa" not in analyzer_names:
         analyzer_names.append("dsa")
-    analyzer_max_picks = (
+    raw_max_picks = (
         post_analysis_max_picks
-        or deep_analysis_max_picks
+        if post_analysis_max_picks is not None
+        else deep_analysis_max_picks
+    )
+    analyzer_max_picks = (
+        (_positive_int(raw_max_picks, 0) or None)
+        if raw_max_picks is not None
+        else None
     )
     daily_needed = requires_daily_features(screening.hard_filters)
-    daily_requested = config.daily_enrich_enabled if daily_enrich is None else daily_enrich
+    daily_requested = (
+        config.daily_enrich_enabled
+        if daily_enrich is None
+        else (_safe_bool(daily_enrich) is True)
+    )
     daily_limit = _positive_int(
         daily_enrich_max_candidates,
         _positive_int(config.daily_enrich_max_candidates, 20),
@@ -315,14 +325,7 @@ def screen(
                 daily_enrich_count = matched_count
                 if matched_count > 0:
                     daily_source_counts = {"pack": matched_count}
-                if "daily_quality_flags" in enriched.columns:
-                    for raw_flags in enriched["daily_quality_flags"]:
-                        if pd.isna(raw_flags):
-                            continue
-                        for part in str(raw_flags).replace(";", ",").replace("|", ",").split(","):
-                            flag = part.strip()
-                            if flag and flag not in {"none", "ok"}:
-                                daily_quality_flag_counts[flag] = daily_quality_flag_counts.get(flag, 0) + 1
+                daily_quality_flag_counts = _count_daily_quality_flags(enriched)
                 used_date = quote_date if (quote_date and quote_date < active_pack.trade_date) else active_pack.trade_date
                 enrich_summary = (
                     f"Daily K-line enrichment via CN pack ({used_date}) "
@@ -439,14 +442,7 @@ def screen(
                 df = enriched
 
             if not df.empty and active_pack is not None and "daily_quality_flags" in df.columns:
-                daily_quality_flag_counts = {}
-                for raw_flags in df["daily_quality_flags"]:
-                    if pd.isna(raw_flags):
-                        continue
-                    for part in str(raw_flags).replace(";", ",").replace("|", ",").split(","):
-                        flag = part.strip()
-                        if flag and flag not in {"none", "ok"}:
-                            daily_quality_flag_counts[flag] = daily_quality_flag_counts.get(flag, 0) + 1
+                daily_quality_flag_counts = _count_daily_quality_flags(df)
 
     if df.empty:
         return ScreenResult(
@@ -734,8 +730,8 @@ def _df_to_picks(df: pd.DataFrame) -> list[Pick]:
             signal_score=_safe_float(row.get("signal_score")),
             ma_bullish=_safe_bool(row.get("ma_bullish")),
             price_above_ma20=_safe_bool(row.get("price_above_ma20")),
-            macd_status=str(row.get("macd_status", "") or ""),
-            rsi_status=str(row.get("rsi_status", "") or ""),
+            macd_status=_safe_text(row.get("macd_status")),
+            rsi_status=_safe_text(row.get("rsi_status")),
             breakout_20d_pct=_safe_float(row.get("breakout_20d_pct")),
             range_20d_pct=_safe_float(row.get("range_20d_pct")),
             volume_ratio_20d=_safe_float(row.get("volume_ratio_20d")),
@@ -997,6 +993,21 @@ def _attach_pack_daily_features(
     return enriched, matched
 
 
+def _count_daily_quality_flags(df: pd.DataFrame) -> dict[str, int]:
+    """Count non-empty daily K-line quality flags across rows."""
+    counts: dict[str, int] = {}
+    if df.empty or "daily_quality_flags" not in df.columns:
+        return counts
+    for raw_flags in df["daily_quality_flags"]:
+        if pd.isna(raw_flags):
+            continue
+        for part in str(raw_flags).replace(";", ",").replace("|", ",").split(","):
+            flag = _safe_text(part)
+            if flag and flag.lower() not in {"none", "ok"}:
+                counts[flag] = counts.get(flag, 0) + 1
+    return counts
+
+
 def _positive_int(value: object, default: int) -> int:
     if isinstance(value, bool):
         return default
@@ -1005,15 +1016,21 @@ def _positive_int(value: object, default: int) -> int:
 
 
 def _safe_text(v: object) -> str:
-    return safe_text(v, max_len=120)
+    text = safe_text(v, max_len=120)
+    if not text or text.lower() == "n/a":
+        return ""
+    return text
 
 
 _INDUSTRY_BACKFILL_MIN_COVERAGE = 0.5
 
 
 def _industry_coverage(df: pd.DataFrame) -> float:
-    """Share of snapshot rows that carry a non-empty industry label."""
+    """Share of snapshot rows that carry a non-empty, non-placeholder industry label."""
     if df.empty or "industry" not in df.columns:
         return 0.0
-    labels = df["industry"].fillna("").astype(str).str.strip()
-    return float((labels != "").mean())
+    valid = [
+        bool((cleaned := _safe_text(val)) and cleaned != "-")
+        for val in df["industry"]
+    ]
+    return float(sum(valid) / len(valid))
