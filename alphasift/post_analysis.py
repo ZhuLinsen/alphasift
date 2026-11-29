@@ -13,7 +13,7 @@ import requests
 
 from alphasift.config import Config
 from alphasift.dsa import analyze_picks_with_dsa, apply_dsa_overlay
-from alphasift.jsonutil import finite_float, safe_int
+from alphasift.jsonutil import finite_float, json_safe, safe_int
 from alphasift.models import Pick
 from alphasift.normalize import (
     normalize_code,
@@ -110,6 +110,33 @@ def normalize_post_analyzers(analyzers: list[str] | str | None) -> list[str]:
     return result
 
 
+def _resolve_analyzer_names(analyzer_names: list[str] | str | None) -> list[str]:
+    if analyzer_names is None or isinstance(analyzer_names, bool):
+        return []
+    if isinstance(analyzer_names, str):
+        return normalize_post_analyzers(analyzer_names)
+    if isinstance(analyzer_names, (list, tuple, set)):
+        raw_items = list(analyzer_names)
+    else:
+        return []
+
+    result: list[str] = []
+    seen: set[str] = set()
+    for raw in raw_items:
+        if isinstance(raw, bool):
+            continue
+        text = safe_text(raw)
+        if not text:
+            continue
+        for item in text.split(","):
+            name = safe_text(item).lower()
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            result.append(name)
+    return result
+
+
 def run_post_analyzers(
     picks: list[Pick],
     *,
@@ -120,7 +147,7 @@ def run_post_analyzers(
     scorecard_profile: dict[str, object] | None = None,
 ) -> tuple[list[Pick], list[str]]:
     """Run selected post analyzers and re-rank by final_score."""
-    names = normalize_post_analyzers(analyzer_names) if isinstance(analyzer_names, str) else list(analyzer_names or [])
+    names = _resolve_analyzer_names(analyzer_names)
     if not picks or not names:
         return picks, []
 
@@ -229,11 +256,18 @@ def _run_external_http_analyzer(
     analyzer_url = safe_text(config.post_analyzer_url)
     if not analyzer_url:
         raise ValueError("post analyzer 'external_http' requested but POST_ANALYZER_URL is not configured")
+    if not analyzer_url.lower().startswith(("http://", "https://")):
+        raise ValueError("POST_ANALYZER_URL must start with http:// or https://")
+
+    if max_picks <= 0:
+        for pick in picks:
+            _record_post_result(pick, "external_http", status="skipped", summary="", score_delta=0.0)
+        return picks, []
 
     candidates = [asdict(pick) for pick in picks[:max_picks]]
     response = requests.post(
         analyzer_url,
-        json={"run_id": run_id, "candidates": candidates},
+        json=json_safe({"run_id": run_id, "candidates": candidates}),
         timeout=_effective_timeout(config.post_analyzer_timeout_sec, default=15.0),
     )
     response.raise_for_status()

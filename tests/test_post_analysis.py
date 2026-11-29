@@ -1,3 +1,7 @@
+import json
+
+import pytest
+
 from alphasift.config import Config
 from alphasift.models import Pick
 from alphasift.post_analysis import normalize_post_analyzers, run_post_analyzers
@@ -212,3 +216,92 @@ def test_post_analysis_guards_string_risks_na_items_timeout_and_empty_codes(monk
     # Single-string llm_catalysts/llm_risks must count as 1 item (not len("earnings_beat") chars)
     assert by_code["000001"].post_analysis_score_deltas["scorecard"] == -0.3
     assert by_code["000001"].risk_flags == ["litigation_risk", "macro_risk"]
+
+
+def test_post_analysis_dedupes_analyzer_list_validates_http_url_and_sanitizes_json(monkeypatch):
+    pick_bool = Pick(rank=1, code="000001", name="平安银行", final_score=70.0, screen_score=70.0)
+    unchanged, deg_bool = run_post_analyzers(
+        [pick_bool],
+        analyzer_names=True,  # type: ignore[arg-type]
+        run_id="run_bool",
+        config=Config(llm_api_key=""),
+    )
+    assert deg_bool == []
+    assert unchanged[0].final_score == 70.0
+
+    dedup_pick = Pick(
+        rank=1,
+        code="000001",
+        name="平安银行",
+        final_score=70.0,
+        screen_score=70.0,
+        factor_scores={"value": 80, "stability": 70},
+    )
+    dedup_out, dedup_deg = run_post_analyzers(
+        [dedup_pick],
+        analyzer_names=[" SCORECARD ", "scorecard, unknown_one"],
+        run_id="run_dedup",
+        config=Config(llm_api_key=""),
+    )
+    assert dedup_deg == ["Unknown post analyzer skipped: unknown_one"]
+    assert dedup_out[0].post_analysis_score_deltas["scorecard"] == 2.4
+    assert dedup_out[0].final_score == 72.4
+
+    with pytest.raises(ValueError, match=r"http:// or https://"):
+        run_post_analyzers(
+            [Pick(rank=1, code="000001", name="平安银行", final_score=70.0, screen_score=70.0)],
+            analyzer_names=["external_http"],
+            run_id="run_bad_url",
+            config=Config(llm_api_key="", post_analyzer_url="file:///etc/passwd"),
+        )
+
+    post_calls: list[dict[str, object]] = []
+
+    class OkResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"ranked": []}
+
+    def fake_post(*args, **kwargs):
+        post_calls.append(kwargs.get("json"))
+        return OkResponse()
+
+    monkeypatch.setattr("alphasift.post_analysis.requests.post", fake_post)
+
+    skip_pick = Pick(rank=1, code="000001", name="平安银行", final_score=70.0, screen_score=70.0)
+    skip_out, skip_deg = run_post_analyzers(
+        [skip_pick],
+        analyzer_names=["external_http"],
+        run_id="run_zero",
+        config=Config(llm_api_key="", post_analyzer_url="http://example.test/rank"),
+        max_picks=0,
+    )
+    assert skip_deg == []
+    assert post_calls == []
+    assert skip_out[0].post_analysis_status["external_http"] == "skipped"
+
+    nan_pick = Pick(
+        rank=1,
+        code="000001",
+        name="平安银行",
+        final_score=float("nan"),
+        screen_score=70.0,
+        volume_ratio=float("inf"),
+        factor_scores={"value": float("nan")},
+    )
+    run_post_analyzers(
+        [nan_pick],
+        analyzer_names=["external_http"],
+        run_id="run_nan",
+        config=Config(llm_api_key="", post_analyzer_url="http://example.test/rank"),
+        max_picks=1,
+    )
+    assert len(post_calls) == 1
+    sent_payload = post_calls[0]
+    assert json.dumps(sent_payload, allow_nan=False)
+    candidate = sent_payload["candidates"][0]  # type: ignore[index]
+    assert candidate["final_score"] is None
+    assert candidate["volume_ratio"] is None
+    assert candidate["factor_scores"]["value"] is None
