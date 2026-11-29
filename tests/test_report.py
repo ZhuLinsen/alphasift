@@ -271,3 +271,62 @@ def test_build_run_report_payload_and_markdown_scrubs_nonfinite_and_bool():
     assert payload_bad["evaluation"]["pending_count"] == 0
     assert payload_bad["evaluation"]["untradable_count"] == 0
     json.dumps(payload_bad, allow_nan=False)
+
+
+def test_report_guards_malformed_containers_bare_strings_and_markdown_sanitization():
+    run = _sample_run()
+    run.source_errors = ["line1\r\nline2|pipe"]
+    run.degradation = None  # type: ignore[assignment]
+    run.post_analyzers = "scorecard"  # type: ignore[assignment]
+    run.portfolio_topic_exposure = None  # type: ignore[assignment]
+    run.replacement_candidates = None  # type: ignore[assignment]
+    run.picks[0].risk_flags = "high_vol"  # type: ignore[assignment]
+    run.picks[0].post_analysis_status = None  # type: ignore[assignment]
+    run.picks[0].post_analysis_summaries = None  # type: ignore[assignment]
+
+    evaluation = EvaluationResult(
+        run_id="run_report",
+        strategy="low_volatility_quality",
+        market="cn",
+        created_at="2026-07-01T09:30:00",
+        evaluated_at="2026-07-02T09:30:00",
+        elapsed_days=1,
+        snapshot_source="sina",
+        average_return_pct=1.5,
+        median_return_pct=1.5,
+        win_rate=100.0,
+        missing_codes="000001",  # type: ignore[arg-type]
+        degradation=None,  # type: ignore[arg-type]
+        entry_mode="next_open",
+        horizon_days=5,
+        picks=[
+            PickEvaluation(
+                rank=1,
+                code="000001",
+                name="平安银行",
+                entry_price=10.0,
+                return_pct=1.5,
+                tradability_flags="limit_up",  # type: ignore[arg-type]
+            )
+        ],
+    )
+
+    payload = build_run_report_payload(run, evaluation=evaluation, max_picks=5)
+    assert payload["run"]["post_analyzers"] == ["scorecard"]
+    assert payload["source_health"]["degradation"] == []
+    assert payload["source_health"]["portfolio_topic_exposure"] == {}
+    assert payload["source_health"]["replacement_candidates"] == []
+    assert payload["top_picks"][0]["risk_flags"] == ["high_vol"]
+    assert payload["top_picks"][0]["post_analysis_status"] == {}
+    assert payload["evaluation"]["missing_count"] == 1
+    assert payload["evaluation"]["missing_codes"] == ["000001"]
+    assert payload["evaluation"]["picks"][0]["tradability_flags"] == ["limit_up"]
+
+    payload["evaluation"]["average_return_pct"] = float("nan")
+    payload["top_picks"][0]["final_score"] = float("inf")
+    md = render_run_report_markdown(payload)
+    assert "line1 line2\\|pipe" in md
+    assert "- average_return_pct: -" in md
+    assert "nan" not in md.lower()
+    assert "inf" not in md.lower()
+
