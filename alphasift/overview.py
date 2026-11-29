@@ -10,7 +10,7 @@ from typing import Any
 from alphasift.config import Config
 from alphasift.doctor import doctor_data_sources
 from alphasift.jsonutil import safe_int
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 from alphasift.performance_history import build_strategy_performance_summary
 from alphasift.run_history import build_strategy_run_summary
 from alphasift.source_history import build_data_source_history
@@ -29,40 +29,42 @@ def build_overview(
     match_limit: int = 5,
 ) -> dict[str, Any]:
     """Build one compact payload for dashboards, agents, and notification surfaces."""
+    focused_strategy = safe_text(strategy_name) or None
+    live_check = safe_bool(live_data_check) is True
     runs_limit_val = max(safe_int(runs_limit, default=5), 0)
     history_limit = max(runs_limit_val, 20)
     match_limit_val = max(safe_int(match_limit, default=5), 1)
     strategies = list_strategies(config.strategies_dir)
     doctor = doctor_data_sources(
         config,
-        run_live=live_data_check,
-        strategy_name=strategy_name,
-        all_strategies=strategy_name is None,
+        run_live=live_check,
+        strategy_name=focused_strategy,
+        all_strategies=focused_strategy is None,
     ).to_dict()
     recent_runs = list_saved_runs(
         data_dir=config.data_dir,
         limit=runs_limit_val,
-        strategy=strategy_name,
+        strategy=focused_strategy,
     )
     run_history = build_strategy_run_summary(
         data_dir=config.data_dir,
         limit=history_limit,
-        strategy=strategy_name,
+        strategy=focused_strategy,
     )
     source_history = build_data_source_history(
         data_dir=config.data_dir,
         limit=history_limit,
-        strategy=strategy_name,
+        strategy=focused_strategy,
     )
     performance = build_strategy_performance_summary(
         data_dir=config.data_dir,
         limit=history_limit,
-        strategy=strategy_name,
+        strategy=focused_strategy,
     )
     card_strategies = [
         item
         for item in strategies
-        if not strategy_name or item.name == strategy_name
+        if not focused_strategy or item.name == focused_strategy
     ]
     match_kwargs = dict(strategy_match) if isinstance(strategy_match, dict) else {}
     strategy_matches = []
@@ -82,8 +84,8 @@ def build_overview(
             "data_source_status": doctor.get("status"),
             "strategy_match_count": len(strategy_matches),
             "recent_run_count": len(recent_runs),
-            "live_data_check": bool(live_data_check),
-            "strategy_filter": strategy_name or "",
+            "live_data_check": live_check,
+            "strategy_filter": focused_strategy or "",
         },
         "strategy_groups": _strategy_groups(strategies),
         "strategy_facets": strategy_facets_from_infos(strategies),
@@ -92,8 +94,8 @@ def build_overview(
             strategy_coverage=doctor.get("strategy_coverage", []),
             run_history_summary=run_history,
             performance_summary=performance,
-            live_data_check=live_data_check,
-            strategy_filter=strategy_name or "",
+            live_data_check=live_check,
+            strategy_filter=focused_strategy or "",
         ),
         "strategy_matches": strategy_matches,
         "data_sources": {
@@ -117,8 +119,8 @@ def build_overview(
             source_history=source_history,
             performance_summary=performance,
             strategy_matches=strategy_matches,
-            strategy_name=strategy_name,
-            live_data_check=live_data_check,
+            strategy_name=focused_strategy,
+            live_data_check=live_check,
         ),
     }
     return payload
@@ -201,16 +203,17 @@ def _group_by_many(strategies: list, values_fn) -> list[dict[str, object]]:
         name = safe_text(getattr(item, "name", None))
         if not name:
             continue
-        values = _clean_strings(values_fn(item)) or ["unknown"]
+        values = list(dict.fromkeys(_clean_strings(values_fn(item)) or ["unknown"]))
         for value in values:
             groups.setdefault(value, []).append(name)
     return _group_payload(groups)
 
 
 def _group_payload(groups: dict[str, list[str]]) -> list[dict[str, object]]:
+    normalized = {name: sorted(set(names)) for name, names in groups.items()}
     return [
-        {"name": name, "count": len(names), "strategies": sorted(names)}
-        for name, names in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0]))
+        {"name": name, "count": len(names), "strategies": names}
+        for name, names in sorted(normalized.items(), key=lambda item: (-len(item[1]), item[0]))
     ]
 
 

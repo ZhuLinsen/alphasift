@@ -271,3 +271,49 @@ def test_build_overview_ignores_nondict_strategy_match_and_snapshot(monkeypatch,
     assert payload["data_sources"]["snapshot_quality"] == {}
     assert payload["data_sources"]["recommendations"] == ["Single recommendation string"]
     assert payload["summary"]["strategy_match_count"] == 0
+
+
+def test_build_overview_normalizes_strategy_name_live_flag_and_dedups_groups(tmp_path):
+    from types import SimpleNamespace
+
+    from alphasift.overview import _strategy_groups
+
+    config = Config(
+        strategies_dir=Path("strategies"),
+        data_dir=tmp_path,
+        snapshot_source_priority=["sina"],
+        daily_source="auto",
+        fallback_snapshot_path=tmp_path / "snapshot.last_good.json",
+        daily_history_cache_dir=tmp_path / "daily_history",
+    )
+
+    blank_payload = build_overview(
+        config,
+        strategy_name="  nan ",
+        live_data_check="false",  # type: ignore[arg-type]
+    )
+    assert blank_payload["summary"]["strategy_filter"] == ""
+    assert blank_payload["summary"]["live_data_check"] is False
+    assert blank_payload["data_sources"]["freshness_summary"]["snapshot"]["data_state"] == "not_checked"
+
+    trimmed_payload = build_overview(config, strategy_name=" blue_chip_income ")
+    assert trimmed_payload["summary"]["strategy_filter"] == "blue_chip_income"
+    assert [item["name"] for item in trimmed_payload["strategy_cards"]["cards"]] == ["blue_chip_income"]
+
+    groups = _strategy_groups([
+        SimpleNamespace(
+            name="dup_strat",
+            category="value",
+            style={"risk_profile": "balanced", "holding_period": "swing"},
+            data_requirements=["daily_k", "daily_k"],
+        ),
+        SimpleNamespace(
+            name="dup_strat",
+            category="value",
+            style={"risk_profile": "balanced", "holding_period": "swing"},
+            data_requirements=["daily_k"],
+        ),
+    ])
+    assert groups["by_data_requirement"] == [{"name": "daily_k", "count": 1, "strategies": ["dup_strat"]}]
+    assert groups["by_category"] == [{"name": "value", "count": 1, "strategies": ["dup_strat"]}]
+
