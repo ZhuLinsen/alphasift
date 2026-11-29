@@ -19,6 +19,7 @@ from alphasift.snapshot import (
     snapshot_source_health_snapshot,
 )
 from alphasift.markets import get_market
+from alphasift.normalize import safe_bool, safe_text
 from alphasift.strategy import list_strategies
 from alphasift.jsonutil import atomic_write_strict_json, finite_float
 
@@ -67,6 +68,19 @@ class DataSourcesDoctorResult:
         return payload
 
 
+def _clean_source_list(snapshot_sources: list[str] | str | None, fallback: list[str]) -> list[str]:
+    if snapshot_sources is None:
+        raw = list(fallback)
+    elif isinstance(snapshot_sources, str):
+        raw = snapshot_sources.split(",")
+    elif isinstance(snapshot_sources, (list, tuple, set)):
+        raw = list(snapshot_sources)
+    else:
+        raw = []
+    cleaned = list(dict.fromkeys(text for item in raw if (text := safe_text(item))))
+    return cleaned or list(fallback)
+
+
 def doctor_data_sources(
     config: Config,
     *,
@@ -86,6 +100,14 @@ def doctor_data_sources(
     scope when that strategy does not run on cn (e.g. global_value -> us).
     Non-CN markets check the Yahoo screener and the yfinance daily adapter.
     """
+    strategy_name = safe_text(strategy_name) or None
+    market = safe_text(market) or None
+    daily_source = safe_text(daily_source) or None
+    run_live = safe_bool(run_live) is True
+    check_daily = safe_bool(check_daily) is True
+    all_strategies = safe_bool(all_strategies) is True
+    compare_snapshot_sources = safe_bool(compare_snapshot_sources) is True
+
     # --all-strategies checks one market, so only the strategies that run on
     # it count (CN sources cannot carry global_value's avg_amount_usd).
     plan_market = _resolve_doctor_market(market, {}) if all_strategies and not strategy_name else None
@@ -96,17 +118,18 @@ def doctor_data_sources(
         market=plan_market,
     )
     market = _resolve_doctor_market(market, strategy_requirements)
+    clean_code = safe_text(daily_code)
     if market == "cn":
-        sources = list(snapshot_sources or config.snapshot_source_priority)
+        sources = _clean_source_list(snapshot_sources, config.snapshot_source_priority)
         daily_source_name = daily_source or config.daily_source
+        daily_code = clean_code or "000001"
     else:
         # CN source names (sina, em_datacenter...) do not apply; the market
         # registry routes non-CN snapshots through the Yahoo screener.
         sources = ["yahoo_screener", "yfinance_tickers"] if market == "us" else ["yahoo_screener"]
         configured_daily = daily_source or config.daily_source
         daily_source_name = "yfinance" if configured_daily in ("", "auto") else configured_daily
-        if daily_code == "000001":
-            daily_code = _MARKET_SAMPLE_SYMBOLS[market]
+        daily_code = _MARKET_SAMPLE_SYMBOLS[market] if clean_code in {"", "000001"} else clean_code
     snapshot_required_fields = _required_fields_for_check(
         strategy_requirements.get("required_snapshot_fields"),
         default=["code", "name", "price"],
@@ -971,14 +994,16 @@ def _build_recommendations(
         )
     if snapshot.quality_summary.get("anomalies"):
         anomalies = [
-            str(item)
+            text
             for item in list(snapshot.quality_summary.get("anomalies", []) or [])[:4]
+            if (text := safe_text(item))
         ]
-        recommendations.append(
-            "Snapshot quality anomalies detected: "
-            + ", ".join(anomalies)
-            + "; inspect snapshot.quality_summary before trusting hard filters."
-        )
+        if anomalies:
+            recommendations.append(
+                "Snapshot quality anomalies detected: "
+                + ", ".join(anomalies)
+                + "; inspect snapshot.quality_summary before trusting hard filters."
+            )
     if daily is not None:
         if daily.status == "failed":
             recommendations.append(
@@ -1037,7 +1062,12 @@ def doctor_radar_readiness(
     from alphasift.patterns import list_patterns
 
     directory = Path(pack_dir).expanduser() if pack_dir is not None else pack.pack_dir(config)
-    expected = trade_date or pack.expected_trade_date()
+    cleaned_trade_date = safe_text(trade_date) or None
+    expected = (
+        pack._iso_date(cleaned_trade_date)
+        if cleaned_trade_date is not None
+        else pack.expected_trade_date()
+    )
     pack_info: dict[str, Any] = {
         "directory": str(directory),
         "exists": directory.is_dir(),

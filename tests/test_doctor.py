@@ -633,3 +633,26 @@ def test_doctor_health_summary_and_ratio_scrub_nonfinite_and_bool():
         },
     ]
     json.dumps(summary, allow_nan=False)
+
+
+def test_doctor_validates_radar_trade_date_scalar_sources_and_blank_codes(tmp_path):
+    from alphasift.doctor import doctor_radar_readiness
+
+    cfg = Config(strategies_dir=Path("strategies"), data_dir=tmp_path, snapshot_source_priority=["sina"])
+    res = doctor_data_sources(
+        cfg,
+        snapshot_sources="sina, tencent, sina",  # type: ignore[arg-type]
+        daily_code="   ",
+        run_live="false",  # type: ignore[arg-type]
+    )
+    assert res.snapshot.sources == ["sina", "tencent"]
+    assert res.snapshot.status == "skipped"
+    assert res.config["daily_code"] == "000001"
+    assert res.config["live_checks"] is False
+
+    # Blank trade_date falls back to expected_trade_date; malformed trade_date raises ValueError
+    radar_blank = doctor_radar_readiness(cfg, trade_date="   ")
+    assert len(radar_blank["pack"]["expected_trade_date"]) == 10
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        doctor_radar_readiness(cfg, trade_date="2026/11/29")
+
