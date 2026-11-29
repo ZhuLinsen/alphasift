@@ -892,3 +892,89 @@ def test_snapshot_health_and_persisted_health_scrub_nonfinite_and_bool(tmp_path)
         json.dumps(json.loads(health_path.read_text(encoding="utf-8")), allow_nan=False)
     finally:
         _SOURCE_HEALTH.clear()
+
+
+def test_snapshot_guards_scalar_sources_bool_blank_paths_nonfinite_prices_and_malformed_em(
+    monkeypatch, tmp_path
+):
+    from alphasift.snapshot import (
+        _fetch_em_datacenter,
+        _load_persisted_source_health,
+        _normalize,
+        _read_last_good_snapshot,
+        _save_persisted_source_health,
+        _write_last_good_snapshot,
+        fetch_snapshot_with_fallback,
+        market_snapshot_cache_path,
+    )
+
+    # Blank and bool paths are ignored cleanly without touching "." or raising TypeError.
+    assert market_snapshot_cache_path("", "us") is None
+    assert market_snapshot_cache_path("   ", "us") is None
+    assert market_snapshot_cache_path(True, "us") is None  # type: ignore[arg-type]
+    assert _load_persisted_source_health("") == {}
+    assert _load_persisted_source_health(True) == {}  # type: ignore[arg-type]
+    _save_persisted_source_health("", {"sina": {"failures": 1}})
+    _save_persisted_source_health(True, {"sina": {"failures": 1}})  # type: ignore[arg-type]
+    assert _read_last_good_snapshot("", required_columns=[], source_errors=[]) is None
+    assert _read_last_good_snapshot(True, required_columns=[], source_errors=[]) is None  # type: ignore[arg-type]
+    _write_last_good_snapshot("", pd.DataFrame([{"code": "000001", "price": 10.0}]))
+    _write_last_good_snapshot(True, pd.DataFrame([{"code": "000001", "price": 10.0}]))  # type: ignore[arg-type]
+
+    # Duplicate mapped columns and non-finite (inf) prices are cleaned cleanly.
+    dup_df = pd.DataFrame([
+        {"代码": "000001", "名称": "平安", "最新价": float("inf"), "price": 99.0, "日期": "2026-11-28"},
+        {"代码": "000002", "名称": "万科", "最新价": "12.5", "price": 88.0, "日期": "2026-11-29"},
+    ])
+    normalized = _normalize(dup_df, source="akshare_em")
+    assert normalized["code"].tolist() == ["000002"]
+    assert normalized["price"].tolist() == [12.5]
+    assert normalized.attrs["quote_date"] == "2026-11-29"
+
+    monkeypatch.setattr("alphasift.snapshot.fetch_cn_snapshot", lambda src: normalized if src == "sina" else (_ for _ in ()).throw(RuntimeError("bad")))
+    res = fetch_snapshot_with_fallback(
+        sources="sina, unknown",  # type: ignore[arg-type]
+        required_columns="code, price",  # type: ignore[arg-type]
+        fallback_snapshot_path="",
+        source_health_path=True,  # type: ignore[arg-type]
+    )
+    assert res["code"].tolist() == ["000002"]
+
+    bad_cache = tmp_path / "bad_cache.json"
+    bad_cache.write_text("[]", encoding="utf-8")
+    cache_errs: list[str] = []
+    assert (
+        _read_last_good_snapshot(
+            bad_cache,
+            required_columns="code",  # type: ignore[arg-type]
+            source_errors=cache_errs,
+            max_age_hours=float("nan"),
+        )
+        is None
+    )
+    assert any("malformed cache payload" in err for err in cache_errs)
+
+    class _MalformedEmResp:
+        def json(self):
+            return ["unexpected-list"]
+
+    monkeypatch.setattr("alphasift.snapshot._eastmoney_get", lambda *a, **kw: _MalformedEmResp())
+    with pytest.raises(RuntimeError, match="malformed payload"):
+        _fetch_em_datacenter()
+
+    class _BadCountEmResp:
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "count": "not-an-int",
+                    "data": [
+                        {"SECURITY_CODE": "000001", "SECURITY_NAME_ABBR": "平安", "NEW_PRICE": 10.5}
+                    ],
+                },
+            }
+
+    monkeypatch.setattr("alphasift.snapshot._eastmoney_get", lambda *a, **kw: _BadCountEmResp())
+    em_df = _fetch_em_datacenter()
+    assert em_df["code"].tolist() == ["000001"]
+

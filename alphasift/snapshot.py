@@ -42,6 +42,49 @@ _SOURCE_HEALTH: dict[str, dict[str, object]] = {}
 _SOURCE_HEALTH_LOCK = threading.Lock()
 
 
+def _safe_path(path_like: object) -> Path | None:
+    if path_like is None or isinstance(path_like, bool):
+        return None
+    if isinstance(path_like, Path):
+        return path_like if path_like.parts else None
+    if isinstance(path_like, str):
+        text = path_like.strip()
+        if not text:
+            return None
+        path = Path(text)
+        return path if path.parts else None
+    if isinstance(path_like, os.PathLike):
+        text = str(os.fspath(path_like)).strip()
+        if not text:
+            return None
+        path = Path(text)
+        return path if path.parts else None
+    return None
+
+
+def _normalize_str_list(value: object) -> list[str]:
+    if value is None or isinstance(value, bool):
+        return []
+    if isinstance(value, str):
+        raw_items: list[object] = [value]
+    elif isinstance(value, (list, tuple, set)):
+        raw_items = list(value)
+    else:
+        return []
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in raw_items:
+        if item is None or isinstance(item, bool):
+            continue
+        text = item if isinstance(item, str) else str(item)
+        for part in text.split(","):
+            cleaned = part.strip()
+            if cleaned and cleaned not in seen:
+                seen.add(cleaned)
+                result.append(cleaned)
+    return result
+
+
 def fetch_cn_snapshot(source: str = "efinance") -> pd.DataFrame:
     """Fetch A-share full-market snapshot.
 
@@ -51,16 +94,17 @@ def fetch_cn_snapshot(source: str = "efinance") -> pd.DataFrame:
 
     Raises RuntimeError if the source is unavailable.
     """
-    if source == "sina":
+    clean_source = source.strip() if isinstance(source, str) else source
+    if clean_source == "sina":
         return _fetch_sina()
-    elif source == "efinance":
-        return _call_snapshot_wrapper(_fetch_efinance, source=source)
-    elif source == "akshare_em":
-        return _call_snapshot_wrapper(_fetch_akshare_em, source=source)
-    elif source == "em_datacenter":
+    elif clean_source == "efinance":
+        return _call_snapshot_wrapper(_fetch_efinance, source=clean_source)
+    elif clean_source == "akshare_em":
+        return _call_snapshot_wrapper(_fetch_akshare_em, source=clean_source)
+    elif clean_source == "em_datacenter":
         return _fetch_em_datacenter()
-    elif source == "tushare":
-        return _call_snapshot_wrapper(_fetch_tushare, source=source)
+    elif clean_source == "tushare":
+        return _call_snapshot_wrapper(_fetch_tushare, source=clean_source)
     else:
         raise ValueError(f"Unknown snapshot source: {source}")
 
@@ -81,20 +125,21 @@ def fetch_snapshot_with_fallback(
     process each, so in-memory health alone never helps them.
     """
     spec = get_market(market)
+    required = _normalize_str_list(required_columns)
     if not spec.cn_rules:
         return _fetch_yahoo_market_snapshot(
             spec,
-            required_columns=required_columns or [],
+            required_columns=required,
             fallback_snapshot_path=market_snapshot_cache_path(fallback_snapshot_path, spec.id),
             fallback_max_age_hours=fallback_max_age_hours,
         )
 
     errors = []
-    required = required_columns or []
+    source_list = _normalize_str_list(sources)
     persisted_health = _load_persisted_source_health(source_health_path)
     touched: set[str] = set()
-    sources, order_notes = _order_sources_by_persisted_health(sources, persisted_health)
-    for source in sources:
+    ordered_sources, order_notes = _order_sources_by_persisted_health(source_list, persisted_health)
+    for source in ordered_sources:
         disabled_reason = _source_disabled_reason(source)
         if disabled_reason:
             errors.append(f"{source}: {disabled_reason}")
@@ -158,9 +203,9 @@ def market_snapshot_cache_path(
     market: str,
 ) -> Path | None:
     """Per-market last-good cache; CN keeps the original file name."""
-    if fallback_snapshot_path is None:
+    path = _safe_path(fallback_snapshot_path)
+    if path is None:
         return None
-    path = Path(fallback_snapshot_path)
     if market == "cn":
         return path
     return path.with_name(f"snapshot.{market}.last_good.json")
@@ -246,7 +291,11 @@ def _missing_required_columns(df: pd.DataFrame, required_columns: list[str]) -> 
         if col not in df.columns:
             missing.append(col)
             continue
-        if df[col].dropna().empty:
+        series = df[col]
+        if isinstance(series, pd.DataFrame):
+            if series.dropna(how="all").empty:
+                missing.append(col)
+        elif series.dropna().empty:
             missing.append(col)
     return missing
 
@@ -353,10 +402,11 @@ def _load_persisted_source_health(path: str | Path | None) -> dict[str, dict[str
 
     Health is advisory: a corrupt or hand-edited file must never block a run.
     """
-    if path is None:
+    target = _safe_path(path)
+    if target is None:
         return {}
     try:
-        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        payload = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     if not isinstance(payload, dict) or payload.get("version") != _PERSISTED_HEALTH_VERSION:
@@ -388,9 +438,9 @@ def _save_persisted_source_health(
     touched: set[str] | None = None,
 ) -> None:
     """Write health atomically, keeping other runs' updates for untouched sources."""
-    if path is None:
+    target = _safe_path(path)
+    if target is None:
         return
-    target = Path(path)
     merged = _load_persisted_source_health(target)
     for name in (touched if touched is not None else health.keys()):
         if name in health:
@@ -500,9 +550,9 @@ def _write_last_good_snapshot(
     path_like: str | Path | None,
     df: pd.DataFrame,
 ) -> None:
-    if path_like is None:
+    path = _safe_path(path_like)
+    if path is None:
         return
-    path = Path(path_like)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
@@ -529,16 +579,18 @@ def _read_last_good_snapshot(
     source_errors: list[str],
     max_age_hours: float | None = None,
 ) -> pd.DataFrame | None:
-    if path_like is None:
+    path = _safe_path(path_like)
+    if path is None:
         return None
-    path = Path(path_like)
     try:
         stat = path.stat()
-    except FileNotFoundError:
+    except OSError:
         return None
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("malformed cache payload")
         if payload.get("version") != _SNAPSHOT_CACHE_VERSION:
             raise ValueError("unsupported cache version")
         frame = payload.get("frame")
@@ -552,14 +604,15 @@ def _read_last_good_snapshot(
             stat.st_mtime,
             created_at=str(payload.get("created_at", "")),
         )
-        if max_age_hours is not None and max_age_hours >= 0 and stale_age_hours > max_age_hours:
+        eff_max_age = finite_float(max_age_hours)
+        if eff_max_age is not None and eff_max_age >= 0 and stale_age_hours > eff_max_age:
             raise ValueError(
-                f"cache stale_age_hours={stale_age_hours:.4g} exceeds max_age_hours={max_age_hours:.4g}"
+                f"cache stale_age_hours={stale_age_hours:.4g} exceeds max_age_hours={eff_max_age:.4g}"
             )
         cached = pd.DataFrame(data, columns=columns)
         if cached.empty:
             raise ValueError("cached snapshot is empty")
-        missing = _missing_required_columns(cached, required_columns)
+        missing = _missing_required_columns(cached, _normalize_str_list(required_columns))
         if missing:
             raise ValueError(f"missing required columns {','.join(missing)}")
     except Exception as exc:  # noqa: BLE001 - invalid cache should not mask live errors.
@@ -712,15 +765,19 @@ def _fetch_em_datacenter() -> pd.DataFrame:
         resp = _eastmoney_get(url, params=params, headers=headers, timeout=budget.request_timeout())
         budget.pages += 1
         data = resp.json()
+        if not isinstance(data, dict):
+            raise RuntimeError("em_datacenter returned malformed payload")
 
         if not data.get("success"):
             raise RuntimeError(f"em_datacenter API error: {data.get('message', 'unknown')}")
 
-        result = data.get("result") or {}
-        items = result.get("data") or []
+        raw_result = data.get("result")
+        result = raw_result if isinstance(raw_result, dict) else {}
+        raw_items = result.get("data")
+        items = raw_items if isinstance(raw_items, list) else []
         all_items.extend(items)
 
-        total_count = int(result.get("count") or 0)
+        total_count = max(safe_int(result.get("count"), default=0), 0)
         if not items or page * page_size >= total_count:
             break
         page += 1
@@ -901,8 +958,11 @@ def _extract_cn_quote_date(df: pd.DataFrame) -> str | None:
     for col in ("trade_date", "date", "日期", "MAX_TRADE_DATE"):
         if col not in df.columns:
             continue
+        col_data = df[col]
+        if isinstance(col_data, pd.DataFrame):
+            col_data = col_data.iloc[:, 0]
         dates: list[str] = []
-        for raw in df[col].dropna().astype(str):
+        for raw in col_data.dropna().astype(str):
             token = raw.strip()
             if len(token) == 8 and token.isdigit():
                 token = f"{token[:4]}-{token[4:6]}-{token[6:8]}"
@@ -1006,15 +1066,17 @@ def _normalize(df: pd.DataFrame, source: str) -> pd.DataFrame:
         standard_cols = {}
 
     df = _rename_standard_columns(df, standard_cols)
+    if df.columns.has_duplicates:
+        df = df.loc[:, ~df.columns.duplicated(keep="first")].copy()
 
-    # Coerce numeric columns
+    # Coerce numeric columns and strip non-finite values so inf prices cannot pass > 0
     numeric_cols = [
         "price", "change_pct", "amount", "total_mv", "circ_mv",
         "pe_ratio", "pb_ratio", "volume_ratio", "turnover_rate",
     ]
     for col in numeric_cols:
         if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
+            df[col] = pd.to_numeric(df[col], errors="coerce").replace([math.inf, -math.inf], math.nan)
 
     # Drop rows without a valid price
     if "price" in df.columns:
