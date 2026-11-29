@@ -1106,3 +1106,78 @@ def test_store_scrubs_corrupt_metadata_string_flags_negative_counts_and_na_keys(
     assert ev.run_snapshot_source == ""
     assert ev.run_source_errors == ["err1"]
     assert ev.run_degradation == ["deg1"]
+
+
+def test_store_rejects_unsafe_run_ids_lowercases_markets_and_normalizes_lists(tmp_path):
+    import pytest
+
+    from alphasift.models import EvaluationResult, Pick, ScreenResult
+    from alphasift.store import (
+        evaluation_from_dict,
+        list_saved_runs,
+        load_screen_result,
+        resolve_run_path,
+        save_evaluation_result,
+        save_screen_result,
+    )
+
+    for bad_id in ("", "   ", "..", "../escape"):
+        with pytest.raises(ValueError, match="Invalid run_id"):
+            save_screen_result(
+                ScreenResult(strategy="dual_low", market="cn", run_id=bad_id),
+                data_dir=tmp_path,
+            )
+        with pytest.raises(ValueError, match="Invalid run_id"):
+            save_evaluation_result(
+                EvaluationResult(run_id=bad_id, strategy="dual_low", market="cn", created_at="2026-04-01"),
+                data_dir=tmp_path,
+            )
+    assert not (tmp_path / "escape.json").exists()
+
+    saved_path = save_screen_result(
+        ScreenResult(
+            strategy="dual_low",
+            market="US",
+            run_id="us_run_1",
+            source_errors="yf timeout",  # type: ignore[arg-type]
+            degradation=None,  # type: ignore[arg-type]
+            post_analyzers="scorecard, dsa",  # type: ignore[arg-type]
+            picks=[Pick(rank=1, code="AAPL", name="Apple", final_score=85.0, screen_score=85.0)],
+        ),
+        data_dir=tmp_path,
+    )
+    assert saved_path == tmp_path / "runs" / "us_run_1.json"
+
+    for market_query in ("US", " us "):
+        listed = list_saved_runs(data_dir=tmp_path, limit=10, market=market_query)
+        assert len(listed) == 1
+        assert listed[0]["run_id"] == "us_run_1"
+        assert listed[0]["market"] == "us"
+        assert listed[0]["source_errors"] == ["yf timeout"]
+        assert listed[0]["degradation"] == []
+        assert listed[0]["post_analyzers"] == ["scorecard", "dsa"]
+
+    assert resolve_run_path("  us_run_1  ", data_dir=tmp_path) == saved_path
+    for missing_ref in ("   ", ".."):
+        with pytest.raises(FileNotFoundError):
+            resolve_run_path(missing_ref, data_dir=tmp_path)
+
+    loaded = load_screen_result("us_run_1", data_dir=tmp_path)
+    assert loaded.market == "us"
+    assert loaded.source_errors == ["yf timeout"]
+    assert loaded.degradation == []
+    assert loaded.post_analyzers == ["scorecard", "dsa"]
+
+    ev = evaluation_from_dict({
+        "run_id": "ev_us",
+        "strategy": "dual_low",
+        "market": "HK",
+        "created_at": "2026-04-01",
+        "source_errors": "err_a, NA",
+        "degradation": None,
+        "missing_codes": "00700, nan",
+    })
+    assert ev.market == "hk"
+    assert ev.source_errors == ["err_a"]
+    assert ev.degradation == []
+    assert ev.missing_codes == ["00700"]
