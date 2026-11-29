@@ -562,3 +562,51 @@ def test_complete_and_build_attempts_guard_bad_scalars_and_blank_entries(monkeyp
     assert sent_json_2["temperature"] == 2.0
     assert "max_tokens" not in sent_json_2
     assert sent_timeout_2 == 60.0
+
+
+def test_llm_client_normalizes_chat_completions_suffix_unknown_provider_and_detail_errors(monkeypatch):
+    from alphasift.llm_client import _provider_reason, gateway_api_keys, gateway_base_url
+
+    assert gateway_api_keys("unknown_provider") == []
+    assert gateway_base_url("unknown_provider") == "https://api.openai.com/v1"
+
+    # Whitespace-only base_url/api_key must not create spurious keyless cloud attempts
+    ws_attempts = build_attempts(
+        "deepseek/deepseek-chat",
+        api_key="   ",
+        base_url="   ",
+        channels=[],
+        fallback_models=[],
+    )
+    assert ws_attempts == []
+
+    # Trailing /chat/completions in user-supplied base_url is stripped before posting
+    seen_urls: list[str] = []
+    seen_payloads: list[dict] = []
+
+    def ok_post(url: str, *, headers: dict, json: dict, timeout: float, allow_redirects: bool):
+        seen_urls.append(url)
+        seen_payloads.append(json)
+        r = requests.Response()
+        r.status_code = 200
+        r._content = b'{"choices": [{"message": {"content": "clean"}}]}'
+        return r
+
+    monkeypatch.setattr("alphasift.llm_client.requests.post", ok_post)
+    out = complete(
+        LLMAttempt("https://api.siliconflow.cn/v1/chat/completions", "Qwen/Qwen2.5-72B-Instruct", "sk-sf"),
+        messages=[{"role": "user", "content": "hi"}],
+        temperature=0.2,
+        reasoning_effort=True,  # type: ignore[arg-type]
+    )
+    assert out == "clean"
+    assert seen_urls == ["https://api.siliconflow.cn/v1/chat/completions"]
+    assert "reasoning_effort" not in seen_payloads[0]
+
+    # Surfaces detail/msg error payloads cleanly with secret redaction
+    detail_resp = requests.Response()
+    detail_resp.status_code = 422
+    detail_resp._content = b'{"detail": "Invalid model for sk-secret123456789"}'
+    reason = _provider_reason(detail_resp, "sk-secret123456789")
+    assert "sk-secret123456789" not in reason
+    assert reason == "Invalid model for ***"

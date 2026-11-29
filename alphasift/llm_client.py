@@ -121,7 +121,8 @@ def gateway_api_keys(provider: str) -> list[str]:
             keys = [key.strip() for key in value.split(",") if key.strip()]
             if keys:
                 return keys
-    for name in _GATEWAYS[provider][1]:
+    env_names = _GATEWAYS.get(provider, ("", ()))[1]
+    for name in env_names:
         if key := os.getenv(name, "").strip():
             return [key]
     return []
@@ -130,7 +131,8 @@ def gateway_api_keys(provider: str) -> list[str]:
 def gateway_base_url(provider: str, override: str = "") -> str:
     env_name = _BASE_URL_ENV.get(provider)
     configured_url = os.getenv(env_name, "").strip() if env_name else ""
-    url = (override.strip() or configured_url or _GATEWAYS[provider][0]).rstrip("/")
+    default_url = _GATEWAYS.get(provider, _GATEWAYS["openai"])[0]
+    url = (str(override or "").strip() or configured_url or default_url).rstrip("/")
     if provider == "ollama" and not url.endswith("/v1"):
         url += "/v1"
     return url
@@ -156,22 +158,24 @@ def build_attempts(
 ) -> list[LLMAttempt]:
     """Try the primary model, remaining channel models, then direct fallbacks."""
     primary_provider, primary_name = split_model(model)
+    clean_api_key = str(api_key or "").strip()
+    clean_base_url = str(base_url or "").strip()
     primary_keys = gateway_api_keys(primary_provider)
-    if api_key and (
-        primary_provider != "gemini" or primary_keys[:1] != [api_key] or os.getenv("LLM_API_KEY", "").strip()
+    if clean_api_key and (
+        primary_provider != "gemini" or primary_keys[:1] != [clean_api_key] or os.getenv("LLM_API_KEY", "").strip()
     ):
-        primary_keys = [api_key]
+        primary_keys = [clean_api_key]
 
     def direct_attempts(candidate: str) -> list[LLMAttempt]:
         provider, name = split_model(candidate)
         same_provider = provider == primary_provider
-        url = gateway_base_url(provider, base_url if same_provider else "")
+        url = gateway_base_url(provider, clean_base_url if same_provider else "")
         # Never forward an OpenAI fallback model (e.g. gpt-4o) to OPENAI_BASE_URL when
         # OPENAI_BASE_URL points at a non-OpenAI native gateway (e.g. api.deepseek.com).
         if not same_provider and provider == "openai" and _is_foreign_gateway_url(url, provider):
             return []
         keys = primary_keys if same_provider else gateway_api_keys(provider)
-        if not keys and (provider == "ollama" or (same_provider and base_url)):
+        if not keys and (provider == "ollama" or (same_provider and clean_base_url)):
             keys = [""]
         return [LLMAttempt(url, name, key) for key in keys if name]
 
@@ -191,7 +195,7 @@ def build_attempts(
             provider, name = split_model(normalize_model(cleaned_value, protocol))
             same_provider = provider == primary_provider
             default_origin = _GATEWAYS.get(provider, ("", ()))[0].rstrip("/")
-            url = gateway_base_url(provider, channel_url or (base_url if same_provider else ""))
+            url = gateway_base_url(provider, channel_url or (clean_base_url if same_provider else ""))
             explicit_keys = (
                 [str(k).strip() for k in channel_keys if k is not None and str(k).strip()]
                 if isinstance(channel_keys, list)
@@ -218,7 +222,9 @@ def build_attempts(
 
 
 def _validated_endpoint(base_url: str) -> str:
-    cleaned = str(base_url or "").strip()
+    cleaned = str(base_url or "").strip().rstrip("/")
+    if cleaned.lower().endswith("/chat/completions"):
+        cleaned = cleaned[: -len("/chat/completions")].rstrip("/")
     parsed = urlsplit(cleaned)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
         raise LLMClientError("Invalid LLM endpoint URL")
@@ -226,7 +232,7 @@ def _validated_endpoint(base_url: str) -> str:
         raise LLMClientError("Invalid LLM endpoint URL: embedded credentials disallowed")
     if parsed.query or parsed.fragment or "?" in cleaned or "#" in cleaned:
         raise LLMClientError("Invalid LLM endpoint URL: query and fragment disallowed")
-    return cleaned.rstrip("/")
+    return cleaned
 
 
 def supports_reasoning_effort(attempt: LLMAttempt) -> bool:
@@ -265,8 +271,8 @@ def complete(
     if parsed_tokens > 0:
         eff_tokens = parsed_tokens
         payload["max_tokens"] = eff_tokens
-    if reasoning_effort and supports_reasoning_effort(attempt):
-        payload["reasoning_effort"] = str(reasoning_effort)
+    if isinstance(reasoning_effort, str) and (eff_effort := reasoning_effort.strip()) and supports_reasoning_effort(attempt):
+        payload["reasoning_effort"] = eff_effort
     if response_format is not None:
         payload["response_format"] = response_format
     headers = {"Authorization": f"Bearer {attempt.api_key}"} if attempt.api_key else {}
@@ -332,7 +338,10 @@ def _provider_reason(response: requests.Response, api_key: str) -> str:
     if isinstance(body, list) and body:
         body = body[0]
     error = body.get("error", body) if isinstance(body, dict) else None
-    reason = error.get("message") if isinstance(error, dict) else error
+    if isinstance(error, dict):
+        reason = error.get("message") or error.get("msg") or body.get("detail") or body.get("msg")
+    else:
+        reason = error
     if not isinstance(reason, str):
         return ""
     reason = " ".join(reason.split())
