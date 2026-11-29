@@ -963,3 +963,43 @@ def test_bse_symbol_routing_daily_source_and_yfinance_concurrent_fallback(tmp_pa
     # 4. Real _baostock_reachable skips baostock cleanly in GitHub Actions
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     assert _REAL_BAOSTOCK_REACHABLE() is False
+
+
+def test_pack_guards_bool_params_scalar_codes_and_rtol(tmp_path):
+    bars_df = pd.DataFrame({
+        "code": ["600519", "000001"],
+        "open": [100.0, 10.0],
+        "high": [102.0, 10.5],
+        "low": [99.0, 9.8],
+        "close": [101.0, 10.2],
+        "pre_close": [100.0, 10.0],
+        "volume": [1000.0, 2000.0],
+        "amount": [101000.0, 20400.0],
+    })
+    meta_df = pd.DataFrame({"code": ["600519", "000001"], "name": ["贵州茅台", "平安银行"]})
+    meta = pack._snapshot_meta(meta_df)
+    norm_bars = pack._normalize_day(bars_df)
+    sample_pack = pack._from_day("2025-01-06", norm_bars, meta, "test")
+
+    for bad_rtol in (True, False, -1e-4, float("nan"), float("inf")):
+        with pytest.raises(pack.PackError, match="rtol"):
+            pack.forward_adjust(sample_pack, rtol=bad_rtol)  # type: ignore[arg-type]
+
+    scalar_paths = pack.pack_price_paths(sample_pack, "600519, 000001")  # type: ignore[arg-type]
+    assert list(scalar_paths.keys()) == ["600519", "000001"]
+
+    tqp = pack.TencentQuoteProvider(codes="600519, sh000001")  # type: ignore[arg-type]
+    assert tqp._codes == ["600519", "000001"]
+
+    bool_bars = bars_df.copy()
+    bool_bars["volume"] = [True, 2000.0]
+    with pytest.raises(pack.PackError, match="invalid numeric"):
+        pack._normalize_day(bool_bars)
+
+    with pytest.raises(pack.PackError, match="days"):
+        pack.backfill(tmp_path / "p1", days=True)  # type: ignore[arg-type]
+    with pytest.raises(pack.PackError, match="codes_limit"):
+        pack.backfill(tmp_path / "p2", days=5, codes_limit=True)  # type: ignore[arg-type]
+    with pytest.raises(pack.PackError, match="days"):
+        pack.update(tmp_path / "p3", days=True)  # type: ignore[arg-type]
+

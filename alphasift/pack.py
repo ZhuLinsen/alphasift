@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import logging
+import math
 import os
 import re
 import socket
@@ -64,6 +65,18 @@ _TENCENT_HEADERS = {"User-Agent": "Mozilla/5.0"}
 _YFINANCE_BATCH_SIZE = 100
 _YFINANCE_CHUNK_DELAY_SEC = 0.25
 logger = logging.getLogger(__name__)
+
+
+def _split_code_inputs(codes: Sequence[str] | str) -> list[str]:
+    if isinstance(codes, str):
+        return [part.strip() for part in codes.split(",") if part.strip()]
+    return list(codes)
+
+
+def _require_positive_int(value: object, *, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise PackError(f"{name} must be a positive integer")
+    return value
 
 
 def _tencent_volume_multiplier(code: str) -> int:
@@ -205,7 +218,7 @@ class TencentQuoteProvider:
         workers: int = 2,
         batch_delay_sec: float = 0.15,
     ) -> None:
-        self._codes = list(dict.fromkeys(_code(c) for c in codes)) if codes else []
+        self._codes = list(dict.fromkeys(_code(c) for c in _split_code_inputs(codes))) if codes else []
         self._config = config
         self._batch_size = max(1, int(batch_size))
         self._workers = max(1, int(workers))
@@ -434,6 +447,8 @@ def forward_adjust(pack: DailyPack, *, rtol: float = 1e-5) -> dict[str, np.ndarr
     Volume (shares) and amount (yuan) stay in original units, as in daily.py's
     qfq adjustment. The returned mapping shares those two raw arrays.
     """
+    if isinstance(rtol, bool) or not isinstance(rtol, (int, float)) or not math.isfinite(rtol) or rtol < 0:
+        raise PackError("forward_adjust rtol must be a non-negative finite number")
     close = pack.matrices["close"]
     pre_close = pack.matrices["pre_close"]
     valid = np.isfinite(close) & (close > 0)
@@ -471,7 +486,7 @@ def pack_price_paths(
     else:
         seen: set[str] = set()
         target_codes = []
-        for raw in codes:
+        for raw in _split_code_inputs(codes):
             try:
                 norm = _code(raw)
             except PackError:
@@ -779,6 +794,12 @@ def _normalize_day(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _numeric_bars(frame: pd.DataFrame) -> pd.DataFrame:
+    for col in FIELDS:
+        series = frame[col]
+        if pd.api.types.is_bool_dtype(series) or (
+            series.dtype == object and series.map(lambda v: isinstance(v, bool)).any()
+        ):
+            raise PackError("Daily bar has missing or invalid numeric fields")
     values = frame[list(FIELDS)].apply(pd.to_numeric, errors="coerce").astype(np.float32)
     values = values.loc[~values.isna().all(axis=1)]
     # Amount may be unknown: the free daily K-line sources do not report it.
@@ -1372,8 +1393,9 @@ def backfill(
     daily sources) or ``auto``, which uses Baostock when reachable and batched
     yfinance otherwise.
     """
-    if days < 1 or (codes_limit is not None and codes_limit < 1):
-        raise PackError("days and codes_limit must be positive")
+    days = _require_positive_int(days, name="days")
+    if codes_limit is not None:
+        codes_limit = _require_positive_int(codes_limit, name="codes_limit")
     config = config or Config.from_env()
     path = Path(directory) if directory is not None else pack_dir(config)
     end = _iso_date(trade_date or expected_trade_date())
@@ -1405,8 +1427,7 @@ def update(
     batch quotes. If none supplies it, the session is rebuilt from daily
     history like any gap.
     """
-    if days < 1:
-        raise PackError("days must be positive")
+    days = _require_positive_int(days, name="days")
     config = config or Config.from_env()
     path = Path(directory) if directory is not None else pack_dir(config)
     end = _iso_date(trade_date or expected_trade_date())
