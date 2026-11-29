@@ -20,7 +20,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3b82f6.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-10b981.svg)](LICENSE)
 
-[**Live Dashboard**](https://alphasift.zhulinsen.tech/?lang=en) · [**Why AlphaSift**](#-why-alphasift) · [**30s Quickstart**](#-30-second-quickstart) · [**Benchmarks & Architecture**](#-verified-benchmarks--architecture) · [**Quant Trio**](#-quant-trio-ecosystem) · [**Agent Skill**](SKILL.md)
+[**Live Dashboard**](https://alphasift.zhulinsen.tech/?lang=en) · [**Why AlphaSift**](#-why-alphasift) · [**30s Quickstart**](#-30-second-quickstart) · [**Benchmarks & Architecture**](#-verified-benchmarks-landscape--architecture) · [**Quant Trio**](#-quant-trio-ecosystem) · [**Agent Skill**](SKILL.md)
 
 </div>
 
@@ -60,6 +60,14 @@
   </tr>
   <tr>
     <td colspan="2" align="center">
+      <a href="docs/integrations.md">
+        <img src="docs/assets/workbench-ui-en.png" alt="AlphaSift Interactive Local 7-Market Workbench Studio (alphasift ui)" width="88%">
+      </a>
+      <br><sub><b>Interactive Local Web Studio</b> (<code>alphasift ui</code>) — 1-click screening across 7 markets, 12 YAML strategies &amp; red-flag highlighting</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <a href="docs/usage.md">
         <img src="docs/assets/daily-report.png" alt="AlphaSift Standalone Printable Daily Brief" width="88%">
       </a>
@@ -70,21 +78,24 @@
 
 </details>
 
+> [!IMPORTANT]
+> 🧪 **250-Day Walk-Forward Empirical Check (5,577 CN Equities · 180 Sessions · `next_open` + HAC / BH-FDR)**: Testing 9 classic textbook candlestick setups (Box Breakout, Three White Soldiers, Shooting Star, etc.) with strict zero-snooping rules yielded **`0/9` unfiltered graduates** (negative net drift across all 9 blindly) — turning positive only under out-of-sample H1→H2 regime + low-overhead filtering. [Read the empirical study →](docs/pattern-regime-research.md)
+
 ---
 
 ## ✨ Why AlphaSift
 
-Most AI stock tools stop at chatting over a pre-picked watchlist or cherry-picking backtests. **AlphaSift treats full-market screening, red-flag AI filtering, and public post-trade falsification as one unified pipeline:**
+Most AI stock tools stop at chatting over a pre-picked watchlist or cherry-picking backtests. **AlphaSift treats full-market discovery, red-flag AI filtering, interactive local screening, and public post-trade falsification as one unified pipeline:**
 
-1. **Full-Market Zero-Key Screening**: Scans CN A-Shares, US, HK, JP, KR, TW, and IN in seconds using 12 auditable YAML strategies and 8-bucket sector diversity caps — zero API keys required for deterministic rules.
-2. **Code-Enforced Red Lines & Honest `T+N` Ledger**: Optional LLM re-ranking (`gemini/gemini-3.8-flash` default with `gemini/gemini-4-hydrogen` fallback) grounds candidates in live filings/news/fund-flow context, caps unresolved adverse filings at **`llm_score <= 35` in Python**, bans fame bias, and logs paired `rules` vs `ai` excess returns at `next_open` (`untradable_limit_up` excluded).
-3. **Free Cloud Runs & Native Agent Stack**: Schedule daily runs on GitHub Actions with 12-channel `NOTIFY_URLS` alerts (Plan A fork guard prevents duplicate fork websites), or plug directly into Claude Code, OpenClaw, Cursor, and Codex via zero-dep STDIO **MCP** (`alphasift mcp`) and local **Web Workbench** (`alphasift serve` -> `/ui`).
+1. **Full-Market Screening + 1-Click `alphasift ui` Studio (Zero Keys Required)**: Scans CN A-Shares, US, HK, JP, KR, TW, and IN in seconds using 12 auditable YAML strategies and 8-bucket sector diversity caps — run **`alphasift ui`** to open an interactive browser workbench immediately.
+2. **Code-Enforced Red Lines & Honest `T+N` Ledger**: Optional LLM re-ranking (Gemini / DeepSeek / SiliconFlow / Volcengine Ark / DashScope / Ollama) grounds candidates in live filings/news/fund-flow context, caps unresolved adverse filings at **`llm_score <= 35` in Python**, bans fame bias, and logs paired `rules` vs `ai` excess returns at `next_open` (`untradable_limit_up` excluded).
+3. **Free Cloud Runs & Native Coding-Agent Stack**: Schedule daily runs on GitHub Actions with 12-channel `NOTIFY_URLS` alerts (Plan A fork guard prevents duplicate fork websites), or plug directly into **Antigravity, Claude Code, Cursor, Codex, and OpenClaw** via zero-dep STDIO **MCP** (`uvx alphasift mcp`) and portable [`SKILL.md`](SKILL.md).
 
 ---
 
 ## ⚡ 30-Second Quickstart
 
-### 1. Connect to Claude Code, Cursor, Codex, or OpenClaw (Native STDIO MCP)
+### 1. Connect to Antigravity, Claude Code, Cursor, Codex, or OpenClaw (Native MCP + Skill)
 
 Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift` first) to expose `14` read-only tools and `4` resources (runs local `scorecard` without outbound notifications):
 
@@ -118,12 +129,13 @@ git clone https://github.com/ZhuLinsen/alphasift.git && cd alphasift
 pip install -e .
 ```
 
-**Run zero-key screening & local Workbench immediately:**
+**Run zero-key screening & interactive Studio immediately:**
 ```bash
+alphasift ui                                    # 1-click Interactive 7-Market Studio (opens browser at /ui)
 alphasift quickstart                            # 30s end-to-end sample
 alphasift screen dual_low --no-llm              # CN deterministic rules track
 alphasift screen global_value --market hk --no-llm
-alphasift serve --host 127.0.0.1 --port 8765    # Local Workbench UI (/ui) & read-only API
+alphasift serve --host 127.0.0.1 --port 8765    # Headless Workbench & API on loopback
 # Or containerized on the same loopback port:
 docker compose up --build -d
 ```
@@ -137,6 +149,25 @@ alphasift evaluate-strategies --window 5,10,20 --explain
 alphasift daily-report --pack-dir ./data/pack/cn --output-html daily_report.html --push
 ```
 
+<details>
+<summary><strong>1-Minute Provider Templates (DeepSeek / SiliconFlow / Volcengine Ark / DashScope / Ollama)</strong></summary>
+
+AlphaSift calls any OpenAI-compatible `/chat/completions` endpoint directly (no heavy SDK deps; see [docs/integrations.md](docs/integrations.md) for all providers and downstream agent wiring):
+
+```env
+# DeepSeek
+OPENAI_API_KEY=sk-your-deepseek-key
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_MODEL=deepseek/deepseek-chat
+
+# Local Ollama (100% offline privacy)
+# OPENAI_API_KEY=ollama
+# LLM_BASE_URL=http://127.0.0.1:11434/v1
+# LLM_MODEL=openai/qwen2.5:14b
+```
+
+</details>
+
 ---
 
 ### 3. Free Cloud Daily Screening & Fork Protection
@@ -149,14 +180,16 @@ alphasift daily-report --pack-dir ./data/pack/cn --output-html daily_report.html
 
 ---
 
-## 📊 Verified Benchmarks & Architecture
+## 📊 Verified Benchmarks, Landscape & Architecture
 
-| Dimension | Static Screeners (`TradingView` / `EastMoney`) | Single-Stock AI (`daily_stock_analysis`) | **AlphaSift** |
-|---|---|---|---|
-| **Universe** | Manual UI filters on 1 market | Deep-dive on a pre-picked watchlist | **Full-market discovery across 7 markets (`cn/us/hk/jp/kr/tw/in`)** |
-| **Determinism & Diversity** | Opaque UI presets | Prompt-driven per ticker | **Auditable YAML DSL + 8-bucket `hard_cap` orthogonality** |
-| **AI Guardrails** | None | Single-ticker narrative | **Filings/fund-flow context, `<= 35` red-flag cap, anti-fame bias** |
-| **Post-Trade Audit** | None | Manual review | **Public `track-record` ledger (`next_open` T+5/10/20 + limit-up blocks)** |
+| Dimension | Static Screeners (`TradingView` / `EastMoney`) | Single-Stock Debate & Watch (`TradingAgents` / `OpenAlice` / `go-stock`) | Local Backtest Desktop (`OSkhQuant`) | **AlphaSift (Upstream Funnel + Ledger)** |
+|---|---|---|---|---|
+| **Scope** | Manual UI filters on 1 market | Deep debate or alerts on pre-picked tickers | Local data download & custom `.py` backtests | **Full-market screening across 7 markets + `alphasift ui` Studio** |
+| **Determinism & Diversity** | Opaque UI presets | Prompt-driven debate / watchlist rules | User-coded scripts | **12 auditable YAML rules + 8-bucket sector cap (overlap 24.9%→1.8%)** |
+| **AI Cost & Guardrails** | None | High token cost if run blindly across markets | No built-in filing filter | **0-key L1 funnel; optional L2 red-flag cap (`<= 35` in Python)** |
+| **Audit & Agent Stack** | None | Single-ticker reports or live trade workspace | Offline single backtests | **Public `next_open` T+5/10/20 ledger + 14-tool MCP / Skill** |
+
+> 💡 **Better Together**: Run **AlphaSift** (`--no-llm`) first to filter `5,000+` stocks down to 5 diversified, red-flag-clean picks, then feed those tickers into `TradingAgents`, `OpenAlice`, or `daily_stock_analysis` for deep debate. See [docs/integrations.md](docs/integrations.md).
 
 - **Orthogonal CN Strategy Suite**: Restructuring all 10 CN strategies with 8-bucket hard sector caps (`max_same_bucket: 1`) cut mean pairwise strategy overlap across 3 local 250D snapshots from **8.0%–24.9% -> 0.9%–1.8%** (`max` **100% -> 20%**) and bank concentration from **22%–31.1% -> 4.0%–9.1%**.
 - **Empirically Audited 250D Pattern Radar**: Across `2026-02-05 .. 2026-11-06` (`180` sessions, `5,218` A-shares, `next_open` entry vs CSI 300 and All-A equal-weight, **9** stateless YAMLs), patterns graduate to `active` only when simultaneously passing matched `T+5 N >= 200`, positive net excess after `25bp` round-trip costs vs both benchmarks, Bartlett Newey-West HAC `t >= 2.0`, BH-FDR `q <= 0.05`, and same-sign positive split-half stability (`H1/H2 >= 15d & >= 30`). Currently **`three_white_soldiers_pullback`**, **`three_white_soldiers`**, **`ma20_shrink_pullback`**, **`steady_trend_breakout`**, and the remaining 5 patterns all stay in **`experimental`** observation while disclosing net excess and statistical diagnostics; negative-expectancy patterns auto-collapse in daily report cards.
@@ -286,7 +319,7 @@ See [docs/ecosystem.md](docs/ecosystem.md) for MCP tool schemas and Docker detai
 
 > This repository is built purely for research, engineering verification, and educational experiments — never investment advice or buy/sell recommendations. Market data, LLM rankings, and pattern signals can be incomplete or delayed.
 
-[Usage](docs/usage.md) · [Configuration](docs/configuration.md) · [Regime Research](docs/pattern-regime-research.md) · [Ecosystem & MCP](docs/ecosystem.md) · [Deployment & Mirror](docs/deployment.md) · [Strategy Guide](docs/strategy-guide.md) · [Scoring](docs/scoring.md) · [Result Schema](docs/result-schema.md) · [Reference](docs/reference.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](docs/CHANGELOG.md) · [SKILL.md](SKILL.md)
+[Usage](docs/usage.md) · [Integrations & LLMs](docs/integrations.md) · [Configuration](docs/configuration.md) · [Regime Research](docs/pattern-regime-research.md) · [Ecosystem & MCP](docs/ecosystem.md) · [Deployment & Mirror](docs/deployment.md) · [Strategy Guide](docs/strategy-guide.md) · [Scoring](docs/scoring.md) · [Result Schema](docs/result-schema.md) · [Reference](docs/reference.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](docs/CHANGELOG.md) · [SKILL.md](SKILL.md)
 
 Licensed under the [Apache License 2.0](LICENSE).
 

@@ -20,7 +20,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3b82f6.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-10b981.svg)](LICENSE)
 
-[**在线看板**](https://alphasift.zhulinsen.tech/?lang=zh) · [**核心亮点**](#-为什么用-alphasift) · [**30 秒上手**](#-30-秒极速上手) · [**硬核实证**](#-硬核实证与系统架构) · [**量化铁三角**](#-quant-trio-开源量化铁三角) · [**Agent Skill**](SKILL.md)
+[**在线看板**](https://alphasift.zhulinsen.tech/?lang=zh) · [**核心亮点**](#-为什么用-alphasift) · [**30 秒上手**](#-30-秒极速上手) · [**硬核实证**](#-硬核实证生态对比与系统架构) · [**量化铁三角**](#-quant-trio-开源量化铁三角) · [**Agent Skill**](SKILL.md)
 
 </div>
 
@@ -60,6 +60,14 @@
   </tr>
   <tr>
     <td colspan="2" align="center">
+      <a href="docs/integrations.md">
+        <img src="docs/assets/workbench-ui-zh.png" alt="AlphaSift 本地交互式 7 市场选股工作台 (alphasift ui)" width="88%">
+      </a>
+      <br><sub><b>本地交互式选股工作台</b>（<code>alphasift ui</code>）— 一键打开浏览器扫描 7 大市场、切换 12 套策略与高亮红线排雷</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <a href="docs/usage.md">
         <img src="docs/assets/daily-report.png" alt="AlphaSift 独立可打印盘后投研日报" width="88%">
       </a>
@@ -70,21 +78,24 @@
 
 </details>
 
+> [!IMPORTANT]
+> 🧪 **反常识 250 日实证钩子（5,577 只 A 股 · 180 个交易日 · `next_open` + HAC/BH-FDR）**：我们在严格无偷看回放中测完 9 套经典教材 K 线形态（红三兵、单阳不破、箱体突破、仙人指路等）——**无条件盲跑通过率 `0/9`（全样本日均超额全部为负）**，只有在叠加 **H1→H2 情绪门控** 与 **低套牢盘过滤** 后期望才转正。[查看完整实证 →](docs/pattern-regime-research.md)
+
 ---
 
 ## ✨ 为什么用 AlphaSift
 
-多数 AI 选股工具只能“针对几只自选股聊天分析”，或拿美化后的历史片段截图讲故事，既难跨全市场扫雷，也没人敢公开事后账本。**AlphaSift 把全市场筛选、情报排雷与事后验真做成了一个公开透明的闭环：**
+多数 AI 选股工具只能“针对几只自选股聊天分析”，或拿美化后的历史片段截图讲故事，既难跨全市场扫雷，也没人敢公开事后账本。**AlphaSift 把全市场海选、情报排雷、本地交互工作台与事后验真做成了一个公开透明的闭环：**
 
-1. **全市场自动挑股（零 API Key 也能跑）**：覆盖 A股、美股、港股、日本、韩国、台湾、印度 7 大市场，内置 12 套公开可读的 YAML 量化策略与行业分散约束，每天几十秒跑完 `5,000+` 标的。
-2. **不吹票、代码级硬排雷、每天公开验真**：接入大模型时（默认 `gemini/gemini-3.8-flash` + `gemini/gemini-4-hydrogen` 自动兜底），先注入实时公告、新闻与资金流上下文，遇未消除重大利空在 Python 代码层面硬封顶 **`<= 35` 分**；所有入选标的记录至公开 [`track-record`](https://github.com/ZhuLinsen/alphasift/tree/track-record) 账本，按 `next_open` 扣除一字涨停核算 `T+5 / T+10 / T+20` 超额收益，同日实测 AI 到底有没有跑赢纯规则。
-3. **零成本定时运行 + 一句话接 AI 助手**：支持免费 GitHub Actions 每天盘后跑并推送到飞书/企微/Telegram/Discord/邮件等 12 个渠道（Fork 后默认只推送不发布重复网页）；内置零依赖 STDIO **MCP Server**（`alphasift mcp`）和本机 **Web 工作台**（`alphasift serve` → `/ui`）。
+1. **全市场自动海选 + `alphasift ui` 一键工作台（零 Key 也能跑）**：覆盖 A股、美股、港股、日本、韩国、台湾、印度 7 大市场，内置 12 套公开 YAML 策略与 8 行业桶硬上限正交分散；命令行直接敲 **`alphasift ui`** 即可拉起本机交互式浏览器工作台，几十秒跑完 `5,000+` 标的。
+2. **不吹票、代码级硬排雷、每天公开验真**：接入大模型时（支持 Gemini / DeepSeek / 硅基流动 / 火山方舟 / 百炼 / Ollama），先注入实时公告、新闻与资金流上下文，遇未消除重大利空在 Python 代码层面硬封顶 **`<= 35` 分**；所有入选标的记录至公开 [`track-record`](https://github.com/ZhuLinsen/alphasift/tree/track-record) 账本，按 `next_open` 扣除一字涨停核算 `T+5 / T+10 / T+20` 超额收益，同日实测 AI 到底有没有跑赢纯规则。
+3. **Coding Agent 零依赖接入 + 免费云端定时推送**：支持免费 GitHub Actions 每天盘后跑并推送飞书/企微/Telegram/Discord/邮件等 12 个渠道（Fork 后默认只推送不发布重复网页）；内置零依赖 STDIO **MCP Server**（`uvx alphasift mcp`）与便携 **`SKILL.md`**，一行接入 **Antigravity / Claude Code / Cursor / Codex / OpenClaw**，或作为上游海选漏斗喂给 `TradingAgents` / `OpenAlice`。
 
 ---
 
 ## ⚡ 30 秒极速上手
 
-### 1. 接入 Claude Code / OpenClaw / Cursor / Codex（原生 MCP）
+### 1. 一行接入 Antigravity / Claude Code / Cursor / Codex / OpenClaw（原生 MCP + Skill）
 
 支持用 **`uvx` 零安装直连**，或先 `pip install alphasift` 后在客户端加入 5 行 JSON，即可让 AI 助手直接调用 `14` 个只读量化工具与 `4` 项资源（默认不触发外发推送）：
 
@@ -120,10 +131,11 @@ pip install -e .
 
 **无 API Key 立即出结果：**
 ```bash
-alphasift quickstart                            # 30 秒端到端演示
+alphasift ui                                    # 一键启动本地 7 市场交互式 Web 工作台（自动打开浏览器）
+alphasift quickstart                            # 30 秒终端端到端演示
 alphasift screen dual_low --no-llm              # 跑 A 股双低纯规则筛选
 alphasift screen global_value --market hk --no-llm   # 扫描港股低估值
-alphasift serve --host 127.0.0.1 --port 8765    # 打开本机交互式 Web 工作台 (/ui)
+alphasift serve --host 127.0.0.1 --port 8765    # 仅启动服务（不自动弹出浏览器）
 # 或用 Docker Compose 在同一回环端口启动：
 docker compose up --build -d
 ```
@@ -136,6 +148,30 @@ alphasift screen dual_low --save-run
 alphasift evaluate-strategies --window 5,10,20 --explain
 alphasift daily-report --pack-dir ./data/pack/cn --output-html daily_report.html --push
 ```
+
+<details>
+<summary><strong>1 分钟配置国产与本地大模型（DeepSeek / 硅基流动 / 火山方舟 / 阿里云百炼 / Ollama）</strong></summary>
+
+AlphaSift 通过零重依赖标准 HTTP 客户端直连任何 OpenAI 兼容 `/chat/completions` 接口（完整模板与 `TradingAgents` / `OpenAlice` 上游海选联动见 [docs/integrations.md](docs/integrations.md)）：
+
+```env
+# 示例 1：DeepSeek（官方直连）
+OPENAI_API_KEY=sk-your-deepseek-key
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_MODEL=deepseek/deepseek-chat
+
+# 示例 2：硅基流动（SiliconFlow）
+# OPENAI_API_KEY=sk-your-siliconflow-key
+# LLM_BASE_URL=https://api.siliconflow.cn/v1
+# LLM_MODEL=openai/Qwen/Qwen2.5-72B-Instruct
+
+# 示例 3：本地 Ollama（完全离线隐私）
+# OPENAI_API_KEY=ollama
+# LLM_BASE_URL=http://127.0.0.1:11434/v1
+# LLM_MODEL=openai/qwen2.5:14b
+```
+
+</details>
 
 ---
 
@@ -151,14 +187,16 @@ alphasift daily-report --pack-dir ./data/pack/cn --output-html daily_report.html
 
 ---
 
-## 📊 硬核实证与系统架构
+## 📊 硬核实证、生态对比与系统架构
 
-| 维度 | 传统条件选股（东财 / TradingView） | 单股 AI 研报（`daily_stock_analysis`） | **AlphaSift** |
-|---|---|---|---|
-| **覆盖范围** | 单市场人工点选指标 | 聚焦已给定的自选股池 | **7 大市场全量初筛（A股 / 美 / 港 / 日 / 韩 / 台 / 印）** |
-| **规则与分散度** | 封闭黑盒或人工拼指标 | 偏重个股长文叙事 | **透明 YAML DSL + 8 行业桶硬上限正交分散** |
-| **AI 幻觉约束** | 无 | 偏叙事分析 | **公告/资讯/资金流上下文 + 重大利空 `<= 35` 硬封顶** |
-| **事后真实性** | 无持续记录 | 需人工回看 | **公开 `track-record` 账本（`next_open` 扣除一字涨停）** |
+| 维度 | 传统选股（东财 / TradingView） | 多 Agent 辩论 / 盯盘（`TradingAgents` / `OpenAlice` / `go-stock`） | 本地策略回测桌端（`OSkhQuant`） | **AlphaSift（互补上游漏斗 + 验真）** |
+|---|---|---|---|---|
+| **核心定位** | 单市场手工指标条件筛选 | **单股/自选池深度辩论与盯盘报警** | Windows 本地行情下载 + 策略回测 | **7 市场 `5,000+` 股盘后海选 + `alphasift ui` + `next_open` 公开验真** |
+| **规则与分散度** | 封闭黑盒或人工拼公式 | 偏 LLM 辩论 / 自选股监控 | 用户自写 Python 策略 | **12 套可读 YAML + 8 行业桶正交分散（重叠度 24.9%→1.8%）** |
+| **AI 红线与成本** | 无 AI 审核 | 全流程多轮对话消耗较多 Token | 无内置公告 AI 排雷 | **0 Key 即可海选；开启 AI 时重大利空代码级硬封顶 `<= 35`** |
+| **事后验真与接入** | 无公开账本 | 偏单股报告或实盘框架 | 离线单次历史回测 | **公开 `T+5/10/20` 对比账本 + 14 工具 MCP/Skill（可喂给下游 Agent）** |
+
+> 💡 **搭配用法**：先用 **AlphaSift** 从全市场 `5,000+` 标的中零 Token 海选出行业分散、无重大利空的 Top 5（[集成示例见 docs/integrations.md](docs/integrations.md)），再交给 `TradingAgents` / `OpenAlice` / `daily_stock_analysis` 做单股多维辩论。
 
 - **策略正交分散实证**：A 股 10 套策略经 8 行业桶硬上限重构后（`hard_cap` / `max_same_bucket: 1`），250 日 3 时点回测策略两两平均重合度由 **8.0%–24.9% 降至 0.9%–1.8%**（最大单对 `100% → 20%`），银行单板块占比由 **22%–31.1% 降至 4.0%–9.1%**。
 - **250 日实证形态雷达（`next_open` vs 沪深 300 与 All-A 等权）**：在 `2026-02-05 .. 2026-11-06`（180 交易日、5,218 只 A 股、`next_open` 排除开盘一字涨停，共内置 **9 套**无状态形态）回放中，形态须同时满足 `T+5 样本 >= 200`、扣除 `25bp` 往返成本后相对沪深 300 与同日全 A 等权均值均为正、Bartlett Newey-West HAC 检验 `t >= 2.0`、BH-FDR 多重检验校正 `q <= 0.05` 且前/后半样本（`H1/H2 >= 15d & >= 30`）同向为正，方可晋级 `active`。当前 **`红三兵回踩确认`**、**`红三兵`** 与其余 7 套经典形态均暂列 **`experimental` 观察期**，并在日报与看板中披露净超额与检验指标；负期望观察形态在推送卡片中自动折叠对照。
@@ -288,7 +326,7 @@ NOTIFY_URLS="pushplus://TOKEN,sct://SENDKEY,bark://api.day.app/KEY,mailto://send
 
 > 本项目仅用于量化研究、开源工程验证与个人学习，不构成任何投资建议、收益承诺或买卖指令。行情源、大模型输出与形态统计均可能存在延迟或偏差。
 
-[使用指南](docs/usage.md) · [配置参考](docs/configuration.md) · [情绪实证研究](docs/pattern-regime-research.md) · [生态与 MCP](docs/ecosystem.md) · [部署与镜像](docs/deployment.md) · [策略指南](docs/strategy-guide.md) · [评分体系](docs/scoring.md) · [输出契约](docs/result-schema.md) · [参考资料](docs/reference.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新记录](docs/CHANGELOG.md) · [SKILL.md](SKILL.md)
+[使用指南](docs/usage.md) · [集成与模型配置](docs/integrations.md) · [配置参考](docs/configuration.md) · [情绪实证研究](docs/pattern-regime-research.md) · [生态与 MCP](docs/ecosystem.md) · [部署与镜像](docs/deployment.md) · [策略指南](docs/strategy-guide.md) · [评分体系](docs/scoring.md) · [输出契约](docs/result-schema.md) · [参考资料](docs/reference.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新记录](docs/CHANGELOG.md) · [SKILL.md](SKILL.md)
 
 基于 [Apache License 2.0](LICENSE) 开源。
 

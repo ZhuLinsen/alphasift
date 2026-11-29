@@ -20,7 +20,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3b82f6.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-10b981.svg)](LICENSE)
 
-[**ライブダッシュボード**](https://alphasift.zhulinsen.tech/?lang=ja) · [**特長**](#-なぜ-alphasift-なのか) · [**30秒スタート**](#-30秒ゼロ摩擦スタート) · [**検証データ＆構成**](#-実証データとシステムアーキテクチャ) · [**Quant Trio**](#-quant-trio関連プロジェクト) · [**Agent Skill**](SKILL.md)
+[**ライブダッシュボード**](https://alphasift.zhulinsen.tech/?lang=ja) · [**特長**](#-なぜ-alphasift-なのか) · [**30秒スタート**](#-30秒ゼロ摩擦スタート) · [**検証データ＆構成**](#-実証データ比較システムアーキテクチャ) · [**Quant Trio**](#-quant-trio関連プロジェクト) · [**Agent Skill**](SKILL.md)
 
 </div>
 
@@ -60,6 +60,14 @@
   </tr>
   <tr>
     <td colspan="2" align="center">
+      <a href="docs/integrations.md">
+        <img src="docs/assets/workbench-ui-en.png" alt="AlphaSift ローカル対話型 7市場 Workbench Studio (alphasift ui)" width="88%">
+      </a>
+      <br><sub><b>対話型ローカル Web スタジオ</b>（<code>alphasift ui</code>）— ワンクリックで7市場・12戦略を実行＆悪材料レッドラインをハイライト</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <a href="docs/usage.md">
         <img src="docs/assets/daily-report.png" alt="AlphaSift 日次リサーチレポート" width="88%">
       </a>
@@ -70,21 +78,24 @@
 
 </details>
 
+> [!IMPORTANT]
+> 🧪 **250日 Walk-Forward 実証チェック（5,577銘柄・180営業日・`next_open` + HAC / BH-FDR）**：一般的なチャート9パターン（ボックス上抜け・赤三兵など）を先読みなし厳密検証したところ、**無条件の勝率通過率は `0/9`**（全9種とも純期待値マイナス）となり、H1→H2 の相場レジーム・上値抵抗フィルタ併用時のみプラス転換しました。[実証レポートを見る →](docs/pattern-regime-research.md)
+
 ---
 
 ## ✨ なぜ AlphaSift なのか
 
-多くの AI 銘柄ツールは指定銘柄のチャット要約や都合の良い過去チャートに留まります。**AlphaSift は全市場発掘・適時開示リスク制御・公開事後検証を一つの透明な仕組みに統合しています：**
+多くの AI 銘柄ツールは指定銘柄のチャット要約や都合の良い過去チャートに留まります。**AlphaSift は全市場発掘・適時開示リスク制御・対話型ローカル UI・公開事後検証を一つの透明な仕組みに統合しています：**
 
-1. **API キー不要で 7市場を自動スクリーニング**：中国 A株・米国・香港・日本・韓国・台湾・インドに対応し、監査可能な 12 の YAML 戦略と 8業種ハードキャップ分散を決定的（ルールベース）に実行できます。
-2. **悪材料レッドライン制限＆公開 `T+N` 台帳**：LLM 再ランク有効時は適時開示・ニュース・資金フローを注入し（標準 `gemini/gemini-3.8-flash` / 自動フォールバック `gemini/gemini-4-hydrogen`）、重大な悪材料銘柄をコードレベルで **`llm_score <= 35` に制限**。選定結果はすべて公開 [`track-record`](https://github.com/ZhuLinsen/alphasift/tree/track-record) ブランチへ記録し、`next_open`・ストップ高除外口径で `AI vs ルール` の純増αを検証します。
-3. **無料クラウド自動実行＆即戦力 AI 連携**：GitHub Actions での無料毎日実行＆12チャネル通知（Fork 時の重複サイト公開を防ぐ Plan A 保護内蔵）に加え、依存ゼロの STDIO **MCP Server**（`alphasift mcp`）とローカル **Workbench UI**（`alphasift serve` → `/ui`）を同梱しています。
+1. **API キー不要で 7市場スクリーニング ＋ `alphasift ui`**：中国 A株・米国・香港・日本・韓国・台湾・インドに対応し、12 の YAML 戦略と 8業種ハードキャップ分散を実行。`alphasift ui` でローカルブラウザ版スタジオを即起動できます。
+2. **悪材料レッドライン制限＆公開 `T+N` 台帳**：LLM 再ランク有効時（Gemini / DeepSeek / SiliconFlow / Volcengine / Ollama 等に対応）は適時開示・ニュース・資金フローを注入し、重大な悪材料銘柄をコードレベルで **`llm_score <= 35` に制限**。選定結果は公開 [`track-record`](https://github.com/ZhuLinsen/alphasift/tree/track-record) ブランチへ記録し、`next_open`・ストップ高除外口径で `AI vs ルール` の純増αを検証します。
+3. **Coding Agent ネイティブ連携＆無料定期実行**：GitHub Actions での無料毎日実行＆12チャネル通知（Plan A 保護内蔵）に加え、依存ゼロの STDIO **MCP Server**（`uvx alphasift mcp`）と [`SKILL.md`](SKILL.md) で **Antigravity・Claude Code・Cursor・Codex・OpenClaw** に即接続できます。
 
 ---
 
 ## ⚡ 30秒ゼロ摩擦スタート
 
-### 1. Claude Code・Cursor・Codex・OpenClaw と連携（ネイティブ MCP）
+### 1. Antigravity・Claude Code・Cursor・Codex・OpenClaw と連携（ネイティブ MCP）
 
 **`uvx` による事前インストール不要の直結**（または `pip install alphasift` 後）で、`14` ツール + `4` リソースの読み取り専用 STDIO MCP サーバーを 5 行の JSON で利用できます（外部通知は送信しません）：
 
@@ -120,10 +131,11 @@ pip install -e .
 
 **API キー不要で今すぐ実行：**
 ```bash
+alphasift ui                                    # ワンクリック 7市場対話型スタジオを起動 (/ui)
 alphasift quickstart                            # 30秒デモ
 alphasift screen dual_low --no-llm              # 中国A株ルールスクリーニング
 alphasift screen global_value --market jp --no-llm   # 日本株バリュー選定
-alphasift serve --host 127.0.0.1 --port 8765    # ローカル Workbench UI (/ui)
+alphasift serve --host 127.0.0.1 --port 8765    # ブラウザ自動起動なしで API/UI 起動
 # または Docker Compose で同一ループバックポート起動：
 docker compose up --build -d
 ```
@@ -137,6 +149,25 @@ alphasift evaluate-strategies --window 5,10,20 --explain
 alphasift daily-report --pack-dir ./data/pack/cn --output-html daily_report.html --push
 ```
 
+<details>
+<summary><strong>1分 LLM プロバイダ設定（DeepSeek・SiliconFlow・DashScope・Ollama 等）</strong></summary>
+
+OpenAI 互換 `/chat/completions` に直接接続します（全テンプレートと `TradingAgents` / `OpenAlice` 連携手順は [docs/integrations.md](docs/integrations.md)）：
+
+```env
+# DeepSeek
+OPENAI_API_KEY=sk-your-deepseek-key
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_MODEL=deepseek/deepseek-chat
+
+# ローカル Ollama（完全オフライン）
+# OPENAI_API_KEY=ollama
+# LLM_BASE_URL=http://127.0.0.1:11434/v1
+# LLM_MODEL=openai/qwen2.5:14b
+```
+
+</details>
+
 ---
 
 ### 3. GitHub Actions で無料定期実行＆Fork 保護
@@ -149,14 +180,16 @@ alphasift daily-report --pack-dir ./data/pack/cn --output-html daily_report.html
 
 ---
 
-## 📊 実証データとシステムアーキテクチャ
+## 📊 実証データ・比較・システムアーキテクチャ
 
-| 比較軸 | 一般スクリーナー (`TradingView` 等) | 個別銘柄 AI (`daily_stock_analysis`) | **AlphaSift** |
-|---|---|---|---|
-| **対象範囲** | 1市場ずつ手動条件絞り込み | 指定済みウォッチリスト深掘り | **7市場全量スクリーニング (`cn/us/hk/jp/kr/tw/in`)** |
-| **再現性と業種分散** | ブラックボックス / 手動設定 | プロンプト主導 | **監査可能 YAML DSL ＋ 8業種 `hard_cap` 直交分散** |
-| **AI ガードレール** | なし | 個別銘柄ナラティブ | **適時開示/資金フロー注入 ＋ 悪材料 `<= 35` 上限** |
-| **事後検証** | なし | 手動振り返り | **公開 `track-record` 台帳 (`next_open` T+5/10/20＆ストップ高除外)** |
+| 比較軸 | 一般スクリーナー (`TradingView` 等) | 個別銘柄議論＆監視 (`TradingAgents` / `OpenAlice` / `go-stock`) | デスクトップ検証 (`OSkhQuant`) | **AlphaSift（上流ファネル＆公開台帳）** |
+|---|---|---|---|---|
+| **対象範囲** | 1市場ずつ手動絞り込み | 指定済み銘柄の深掘り・アラート | ローカル Python バックテスト | **7市場 `5,000+` 銘柄一次抽出 ＋ `alphasift ui`** |
+| **再現性と分散** | ブラックボックス | プロンプト主導 | 自作スクリプト | **12 YAML 戦略 ＋ 8業種ハードキャップ（重複 24.9%→1.8%）** |
+| **AI コスト＆制限** | なし | 全市場へ直接使うとトークン高負荷 | 開示リスクフィルタなし | **ゼロキー L1 抽出 ＋ 悪材料 `<= 35` コード制限** |
+| **事後検証＆連携** | なし | 個別レポート / 執行フレームワーク | オフライン単発検証 | **公開 `next_open` T+5/10/20 台帳 ＋ 14ツール MCP/Skill** |
+
+> 💡 **併用ワークフロー**：まず **AlphaSift** (`--no-llm`) で全市場から業種分散・悪材料なしの Top 5 を抽出し（[docs/integrations.md](docs/integrations.md)）、その銘柄だけを `TradingAgents` や `daily_stock_analysis` に渡して深掘り議論させるのが最も高効率です。
 
 - **直交分散の実測改善**：中国 A株 10 戦略に 8業種ハードキャップ（`max_same_bucket: 1`）を導入した結果、250日パック3時点検証で戦略間の平均重複率は **8.0%–24.9% → 0.9%–1.8%**（最大 **100% → 20%**）、銀行集中度は **22%–31.1% → 4.0%–9.1%** へ低減しました。
 - **250日 `next_open` 実証パターン検出**：`2026-02-05 .. 2026-11-06`（180 営業日・5,218 銘柄、対 CSI 300・同日全 A 等重、全 **9** パターン）において、`active` 昇格には `T+5 標本 >= 200`・往復 `25bp` 控除後の両ベンチマーク比プラス純超過・Bartlett Newey-West HAC `t >= 2.0`・BH-FDR `q <= 0.05`・前後半 (`H1/H2 >= 15d & >= 30`) 同符号プラスを全て満たす必要があります。現在、**`赤三兵押し目確認`**・**`赤三兵`** を含む全 9 パターンは **`experimental` 試験観測** として純超過と検証統計量を開示しており、負期待値パターンは日次カード内で自動折りたたみ表示されます。
@@ -285,7 +318,7 @@ NOTIFY_URLS="pushplus://TOKEN,sct://SENDKEY,bark://api.day.app/KEY,mailto://send
 
 > 本プロジェクトは学習・調査・エンジニアリング検証を目的としており、投資助言や売買推奨を行うものではありません。
 
-[使い方](docs/usage.md) · [設定](docs/configuration.md) · [レジーム実証研究](docs/pattern-regime-research.md) · [エコシステム＆MCP](docs/ecosystem.md) · [デプロイガイド](docs/deployment.md) · [戦略ガイド](docs/strategy-guide.md) · [スコアリング](docs/scoring.md) · [出力スキーマ](docs/result-schema.md) · [リファレンス](docs/reference.md) · [コントリビュート](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [変更履歴](docs/CHANGELOG.md) · [SKILL.md](SKILL.md)
+[使い方](docs/usage.md) · [連携・モデル設定](docs/integrations.md) · [設定](docs/configuration.md) · [レジーム実証研究](docs/pattern-regime-research.md) · [エコシステム＆MCP](docs/ecosystem.md) · [デプロイガイド](docs/deployment.md) · [戦略ガイド](docs/strategy-guide.md) · [スコアリング](docs/scoring.md) · [出力スキーマ](docs/result-schema.md) · [リファレンス](docs/reference.md) · [コントリビュート](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [変更履歴](docs/CHANGELOG.md) · [SKILL.md](SKILL.md)
 
 [Apache License 2.0](LICENSE) の下で公開されています。
 
