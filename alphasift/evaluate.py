@@ -17,6 +17,7 @@ import pandas as pd
 
 from alphasift.config import Config
 from alphasift.daily import fetch_daily_history
+from alphasift.jsonutil import safe_int
 from alphasift.markets import get_market
 from alphasift.models import EvaluationResult, PickEvaluation, ScreenResult
 from alphasift.normalize import normalize_code
@@ -95,12 +96,17 @@ def evaluate_saved_run(
     failed_breakout_val = _safe_finite_float(failed_breakout_pct)
     if failed_breakout_val is None:
         failed_breakout_val = _safe_finite_float(config.evaluation_failed_breakout_pct) or -3.0
+    lookback_default = max(safe_int(config.evaluation_price_path_lookback_days, default=90), 1)
+    lookback_val = max(safe_int(price_path_lookback_days, default=lookback_default), 1)
+    if isinstance(horizon_days, bool):
+        horizon_days = None
     if horizon_days is not None:
-        horizon_days = max(int(horizon_days), 1)
+        horizon_days = max(safe_int(horizon_days, default=1), 1)
         with_price_path = True
         # Cover entry -> today; the window is cut from the post-entry bars.
         elapsed = _elapsed_days(run) or 0
-        price_path_lookback_days = max(int(price_path_lookback_days), elapsed + 10)
+        lookback_val = max(lookback_val, elapsed + 10)
+    price_path_lookback_days = lookback_val
 
     snapshot_source = str(current_snapshot.attrs.get("snapshot_source", ""))
     source_errors = [str(item) for item in current_snapshot.attrs.get("source_errors", [])]
@@ -453,9 +459,31 @@ def evaluate_saved_runs(
     if price_path_lookback_days is None:
         price_path_lookback_days = config.evaluation_price_path_lookback_days
 
+    eff_cost_bps = _safe_finite_float(cost_bps)
+    if eff_cost_bps is None:
+        eff_cost_bps = _safe_finite_float(config.evaluation_cost_bps) or 0.0
+    eff_follow_through = _safe_finite_float(follow_through_pct)
+    if eff_follow_through is None:
+        eff_follow_through = _safe_finite_float(config.evaluation_follow_through_pct) or 3.0
+    eff_failed_breakout = _safe_finite_float(failed_breakout_pct)
+    if eff_failed_breakout is None:
+        eff_failed_breakout = _safe_finite_float(config.evaluation_failed_breakout_pct) or -3.0
+    eff_lookback = max(
+        safe_int(
+            price_path_lookback_days,
+            default=max(safe_int(config.evaluation_price_path_lookback_days, default=90), 1),
+        ),
+        1,
+    )
+    eff_limit = max(safe_int(limit, default=20), 1)
+    if isinstance(horizon_days, bool):
+        horizon_days = None
+    elif horizon_days is not None:
+        horizon_days = max(safe_int(horizon_days, default=1), 1)
+
     run_items = list_saved_runs(
         data_dir=config.data_dir,
-        limit=max(int(limit), 1),
+        limit=eff_limit,
         strategy=strategy,
         market=market,
     )
@@ -473,11 +501,11 @@ def evaluate_saved_runs(
                     str(item["path"]),
                     config=config,
                     current_snapshot=current_snapshot,
-                    cost_bps=cost_bps,
-                    follow_through_pct=follow_through_pct,
-                    failed_breakout_pct=failed_breakout_pct,
+                    cost_bps=eff_cost_bps,
+                    follow_through_pct=eff_follow_through,
+                    failed_breakout_pct=eff_failed_breakout,
                     with_price_path=with_price_path,
-                    price_path_lookback_days=price_path_lookback_days,
+                    price_path_lookback_days=eff_lookback,
                     horizon_days=horizon_days,
                     benchmark_paths=shared_benchmark_paths,
                     entry_mode=entry_mode,
@@ -529,13 +557,13 @@ def evaluate_saved_runs(
         "evaluated_at": now_iso(),
         "snapshot_source": str(current_snapshot.attrs.get("snapshot_source", "")),
         "source_errors": [str(item) for item in current_snapshot.attrs.get("source_errors", [])],
-        "limit": limit,
+        "limit": eff_limit,
         "strategy_filter": strategy or "",
-        "cost_bps": float(cost_bps),
-        "follow_through_pct": float(follow_through_pct),
-        "failed_breakout_pct": float(failed_breakout_pct),
+        "cost_bps": eff_cost_bps,
+        "follow_through_pct": eff_follow_through,
+        "failed_breakout_pct": eff_failed_breakout,
         "with_price_path": bool(with_price_path),
-        "price_path_lookback_days": int(price_path_lookback_days),
+        "price_path_lookback_days": eff_lookback,
         "horizon_days": horizon_days,
         "entry_mode": entry_mode,
         "summary": summary,
@@ -562,18 +590,24 @@ def _validate_entry_mode(entry_mode: str, horizon_days: int | None) -> None:
         raise ValueError("next_open requires a T+N window")
 
 
-def _normalize_price_windows(windows: list[int]) -> list[int]:
-    unique: list[int] = []
+def _normalize_price_windows(windows: object) -> list[int]:
+    if windows is None or isinstance(windows, bool):
+        return []
+    if isinstance(windows, (int, float)):
+        val = _safe_positive_int(windows)
+        return [val] if val > 0 else []
+    if isinstance(windows, str):
+        raw_items: list[object] = [part.strip() for part in windows.split(",") if part.strip()]
+    elif isinstance(windows, (list, tuple, set)):
+        raw_items = list(windows)
+    else:
+        return []
     seen: set[int] = set()
-    for window in windows:
-        value = int(window)
-        if value <= 0:
-            continue
-        if value in seen:
-            continue
-        seen.add(value)
-        unique.append(value)
-    return sorted(unique)
+    for window in raw_items:
+        value = _safe_positive_int(window)
+        if value > 0:
+            seen.add(value)
+    return sorted(seen)
 
 
 def evaluate_saved_runs_by_windows(
@@ -741,7 +775,9 @@ def _fill_missing_quotes(
     except Exception as exc:  # noqa: BLE001 - leave the picks missing, but say why
         errors.append(f"yahoo_quotes for {len(missing)} saved picks: {exc}")
         quotes = pd.DataFrame(columns=["code", "price"])
-    unresolved = sorted(set(missing) - set(quotes["code"]))
+    unresolved = sorted(
+        set(missing) - (set(quotes["code"]) if not quotes.empty and "code" in quotes.columns else set())
+    )
     if unresolved:
         errors.append(f"yahoo_quotes: no price for {','.join(unresolved[:10])}")
     combined = pd.concat([snapshot, quotes], ignore_index=True) if not quotes.empty else snapshot.copy()
@@ -761,10 +797,13 @@ def _saved_pick_codes(run_items: list[dict[str, Any]], config: Config) -> list[s
 
 
 def _snapshot_by_code(snapshot: pd.DataFrame) -> dict[str, float]:
-    if snapshot.empty or "code" not in snapshot.columns or "price" not in snapshot.columns:
+    if snapshot is None or not isinstance(snapshot, pd.DataFrame) or snapshot.empty:
         return {}
+    if "code" not in snapshot.columns or "price" not in snapshot.columns:
+        return {}
+    clean_snapshot = snapshot.loc[:, ~snapshot.columns.duplicated(keep="first")] if snapshot.columns.has_duplicates else snapshot
     result = {}
-    for _, row in snapshot.iterrows():
+    for _, row in clean_snapshot.iterrows():
         price = _safe_positive_float(row.get("price"))
         if price is not None:
             code = _normalize_code(row.get("code", ""))
@@ -776,7 +815,7 @@ def _snapshot_by_code(snapshot: pd.DataFrame) -> dict[str, float]:
 def _normalize_price_path_mapping(
     price_paths: dict[str, pd.DataFrame] | None,
 ) -> dict[str, pd.DataFrame]:
-    if not price_paths:
+    if not isinstance(price_paths, dict):
         return {}
     return {
         _normalize_code(code): path
@@ -823,7 +862,7 @@ def _fetch_price_paths(
     if len(fetch_codes) <= 1:
         fetched_rows = [fetch_one(code) for code in fetch_codes]
     else:
-        worker_limit = min(max(1, int(max_workers)), len(fetch_codes))
+        worker_limit = min(max(1, safe_int(max_workers, default=1)), len(fetch_codes))
         with ThreadPoolExecutor(max_workers=worker_limit) as executor:
             fetched_rows = list(executor.map(fetch_one, fetch_codes))
 
@@ -835,16 +874,32 @@ def _fetch_price_paths(
     return paths, errors
 
 
+def _safe_path(path_like: object) -> Path | None:
+    if path_like is None or isinstance(path_like, bool):
+        return None
+    if isinstance(path_like, Path):
+        return path_like if path_like.parts else None
+    if isinstance(path_like, str):
+        text = path_like.strip()
+        if not text:
+            return None
+        path = Path(text)
+        return path if path.parts else None
+    return None
+
+
 def _daily_history_cache_dir(config: Config) -> Path | None:
-    configured = getattr(config, "daily_history_cache_dir", None)
+    configured = _safe_path(getattr(config, "daily_history_cache_dir", None))
     if configured is not None:
-        return Path(configured)
-    return Path(config.data_dir) / "daily_history"
+        return configured
+    data_dir = _safe_path(getattr(config, "data_dir", None))
+    return (data_dir / "daily_history") if data_dir is not None else None
 
 
 def _daily_history_cache_ttl_seconds(config: Config) -> float:
-    hours = getattr(config, "daily_history_cache_ttl_hours", 24)
-    return max(0.0, float(hours)) * 60 * 60
+    hours = _safe_finite_float(getattr(config, "daily_history_cache_ttl_hours", 24))
+    eff_hours = 24.0 if hours is None else hours
+    return max(0.0, eff_hours) * 60 * 60
 
 
 _EMPTY_PATH_METRICS = {
@@ -2391,8 +2446,13 @@ def _aggregate_by_pick_multi_label(
 def _normalize_labels(value: object) -> list[str]:
     if isinstance(value, str):
         return [item.strip() for item in value.split(",") if item.strip()] or ["none"]
-    if isinstance(value, list):
-        return [str(item).strip() for item in value if str(item).strip()] or ["none"]
+    if isinstance(value, (list, tuple, set)):
+        cleaned = [
+            str(item).strip()
+            for item in value
+            if item is not None and not isinstance(item, bool) and str(item).strip()
+        ]
+        return cleaned or ["none"]
     return ["none"]
 
 

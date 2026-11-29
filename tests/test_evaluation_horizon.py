@@ -534,3 +534,54 @@ def test_cn_benchmark_falls_back_from_tencent_to_sina_with_retries(monkeypatch):
     monkeypatch.setattr(daily_mod, "_fetch_daily_sina", lambda code, *, lookback_days: pd.DataFrame())
     with pytest.raises(RuntimeError, match="tencent.*sina"):
         _fetch_benchmark_path("cn", lookback_days=25)
+
+
+def test_evaluate_guards_scalar_windows_nonfinite_params_cache_dir_and_duplicate_snapshot(tmp_path):
+    import json
+    from alphasift.config import Config
+    from alphasift.evaluate import (
+        _daily_history_cache_dir,
+        _daily_history_cache_ttl_seconds,
+        _normalize_labels,
+        _normalize_price_path_mapping,
+        _normalize_price_windows,
+        _snapshot_by_code,
+        evaluate_saved_runs,
+    )
+
+    assert _normalize_price_windows("5, 10, 5") == [5, 10]
+    assert _normalize_price_windows(5) == [5]
+    assert _normalize_price_windows([True, float("nan"), 10]) == [10]  # type: ignore[list-item]
+
+    assert _normalize_labels([None, True, "突破", " ", "突破"]) == ["突破", "突破"]
+    assert _normalize_price_path_mapping(["bad"]) == {}  # type: ignore[arg-type]
+
+    dup_snap = pd.DataFrame(
+        [[1, "000001", 12.5, 99.0]],
+        columns=["rank", "code", "price", "price"],
+    )
+    assert _snapshot_by_code(dup_snap) == {"000001": 12.5}
+
+    cfg = Config(
+        data_dir=tmp_path,
+        daily_history_cache_dir="   ",  # type: ignore[arg-type]
+        daily_history_cache_ttl_hours=float("nan"),  # type: ignore[arg-type]
+    )
+    assert _daily_history_cache_dir(cfg) == tmp_path / "daily_history"
+    assert _daily_history_cache_ttl_seconds(cfg) == 24.0 * 3600
+
+    payload = evaluate_saved_runs(
+        config=cfg,
+        current_snapshot=dup_snap,
+        limit=True,  # type: ignore[arg-type]
+        cost_bps=float("nan"),
+        follow_through_pct=float("inf"),
+        failed_breakout_pct=float("-inf"),
+        with_price_path=False,
+        price_path_lookback_days=True,  # type: ignore[arg-type]
+        horizon_days=True,  # type: ignore[arg-type]
+    )
+    json.dumps(payload, allow_nan=False)
+    assert payload["cost_bps"] == 0.0
+    assert payload["horizon_days"] is None
+
