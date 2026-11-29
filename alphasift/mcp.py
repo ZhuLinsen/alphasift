@@ -108,6 +108,13 @@ def _require_str(args: dict[str, Any], key: str) -> str:
     return raw.strip()
 
 
+def _validate_safe_strategy_name(name: str) -> str:
+    """Reject path separators or traversal segments in strategy names."""
+    if "/" in name or "\\" in name or ".." in name:
+        raise ValueError(f"Unsafe strategy name: {name!r}")
+    return name
+
+
 def _optional_iso_date(args: dict[str, Any], key: str) -> str | None:
     value = _optional_str(args, key) or None
     if value is not None:
@@ -454,9 +461,7 @@ class MCPServer:
         return {"strategies": items}
 
     def _handle_get_strategy(self, args: dict[str, Any]) -> Any:
-        name = _require_str(args, "name")
-        if "/" in name or "\\" in name or ".." in name:
-            raise ValueError(f"Unsafe strategy name: {name!r}")
+        name = _validate_safe_strategy_name(_require_str(args, "name"))
         catalog = load_all_strategies(self.config.strategies_dir)
         strategy = catalog.get(name)
         if strategy is None:
@@ -464,16 +469,12 @@ class MCPServer:
         return asdict(strategy)
 
     def _handle_compare_strategies(self, args: dict[str, Any]) -> Any:
-        base = _require_str(args, "base")
-        target = _require_str(args, "target")
-        if "/" in base or "\\" in base or ".." in base or "/" in target or "\\" in target or ".." in target:
-            raise ValueError("Unsafe strategy name")
+        base = _validate_safe_strategy_name(_require_str(args, "base"))
+        target = _validate_safe_strategy_name(_require_str(args, "target"))
         return compare_strategies(base, target, self.config.strategies_dir)
 
     def _handle_screen(self, args: dict[str, Any]) -> Any:
-        strategy = _require_str(args, "strategy")
-        if "/" in strategy or "\\" in strategy or ".." in strategy:
-            raise ValueError(f"Unsafe strategy name: {strategy!r}")
+        strategy = _validate_safe_strategy_name(_require_str(args, "strategy"))
         market = (_optional_str(args, "market") or "cn").lower()
         get_market(market)
         raw_max_output = args.get("max_output")
@@ -536,7 +537,7 @@ class MCPServer:
 
     def _handle_scan_patterns(self, args: dict[str, Any]) -> Any:
         patterns = self._validate_pattern_names(args.get("patterns"))
-        trade_date = _optional_str(args, "trade_date") or None
+        trade_date = _optional_iso_date(args, "trade_date")
         include_exp = _optional_bool(args, "include_experimental", False)
         daily_pack = self._load_cn_pack()
         return scan_patterns(
@@ -601,7 +602,8 @@ class MCPServer:
         }
 
     def _handle_overview(self, args: dict[str, Any]) -> Any:
-        strategy = _optional_str(args, "strategy") or None
+        raw_strategy = _optional_str(args, "strategy")
+        strategy = _validate_safe_strategy_name(raw_strategy) if raw_strategy else None
         runs_limit = _clamp_int(args.get("runs_limit"), default=5, minimum=1, maximum=50)
         live = _optional_bool(args, "live_data_check", False)
         return build_overview(
@@ -612,7 +614,8 @@ class MCPServer:
         )
 
     def _handle_doctor_data_sources(self, args: dict[str, Any]) -> Any:
-        strategy = _optional_str(args, "strategy") or None
+        raw_strategy = _optional_str(args, "strategy")
+        strategy = _validate_safe_strategy_name(raw_strategy) if raw_strategy else None
         market = _optional_str(args, "market").lower() or None
         if market:
             get_market(market)
@@ -631,8 +634,11 @@ class MCPServer:
 
     def _handle_list_runs(self, args: dict[str, Any]) -> Any:
         limit = _clamp_int(args.get("limit"), default=20, minimum=1, maximum=100)
-        strategy = _optional_str(args, "strategy") or None
+        raw_strategy = _optional_str(args, "strategy")
+        strategy = _validate_safe_strategy_name(raw_strategy) if raw_strategy else None
         market = _optional_str(args, "market").lower() or None
+        if market:
+            get_market(market)
         return {
             "runs": list_saved_runs(
                 data_dir=self.config.data_dir,

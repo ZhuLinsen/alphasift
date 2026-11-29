@@ -704,3 +704,51 @@ def test_serve_mcp_rejects_non_finite_json_and_exits_cleanly_on_broken_pipe(tmp_
     serve_mcp(cfg, in_stream=ping_in, out_stream=_BrokenOut())
 
 
+def test_mcp_validates_scan_trade_date_list_runs_market_and_safe_strategy_names(tmp_path):
+    from alphasift.mcp import MCPServer
+
+    server = MCPServer(Config(data_dir=tmp_path))
+
+    for bad_date in ("2026/11/28", "2026-99-99"):
+        resp = server.handle_request({
+            "jsonrpc": "2.0",
+            "id": 401,
+            "method": "tools/call",
+            "params": {
+                "name": "alphasift_scan_patterns",
+                "arguments": {"trade_date": bad_date},
+            },
+        })
+        assert resp is not None
+        assert resp["result"]["isError"] is True
+        assert "YYYY-MM-DD" in resp["result"]["content"][0]["text"]
+
+    bad_mkt = server.handle_request({
+        "jsonrpc": "2.0",
+        "id": 402,
+        "method": "tools/call",
+        "params": {
+            "name": "alphasift_list_runs",
+            "arguments": {"market": "mars"},
+        },
+    })
+    assert bad_mkt is not None
+    assert bad_mkt["result"]["isError"] is True
+
+    for tool_name in ("alphasift_list_runs", "alphasift_overview", "alphasift_doctor_data_sources"):
+        for unsafe_name in ("../secret", "dir/name"):
+            resp = server.handle_request({
+                "jsonrpc": "2.0",
+                "id": 403,
+                "method": "tools/call",
+                "params": {
+                    "name": tool_name,
+                    "arguments": {"strategy": unsafe_name},
+                },
+            })
+            assert resp is not None
+            assert resp["result"]["isError"] is True
+            assert "Unsafe strategy name" in resp["result"]["content"][0]["text"]
+
+
+
