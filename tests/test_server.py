@@ -1123,4 +1123,158 @@ def test_api_limits_clamp_bounds_and_apply_to_unfiltered_strategies(tmp_path):
     assert p_cards["cards"][0]["history"]["latest_run_id"] == "run_limit_clamp"
 
 
+def test_api_post_screen_runs_validates_enforces_loopback_and_origin(tmp_path, monkeypatch):
+    import http.client
+    import json
+    import subprocess
+    import threading
+    import sys
+    import alphasift.cli as cli_mod
+    import alphasift.server as server_mod
+    from alphasift.workbench_ui import render_workbench_html
+
+    cfg = _config(tmp_path)
+    seen_calls: list[dict[str, object]] = []
+
+    def _fake_screen(strategy, **kwargs):
+        seen_calls.append({"strategy": strategy, **kwargs})
+        return ScreenResult(
+            strategy=strategy,
+            market=str(kwargs.get("market") or "cn"),
+            run_id="live_ui_run_1",
+            snapshot_count=5120,
+            after_filter_count=42,
+            snapshot_source="sina",
+            picks=[
+                Pick(
+                    rank=1,
+                    code="000001",
+                    name="平安银行",
+                    final_score=86.5,
+                    screen_score=86.5,
+                    industry="银行",
+                    price=11.2,
+                    change_pct=1.45,
+                    ranking_reason="低估值稳定高分",
+                )
+            ],
+        )
+
+    monkeypatch.setattr(server_mod, "screen", _fake_screen)
+
+    st_ok, pl_ok = server_mod.build_screen_post_response(
+        cfg,
+        json.dumps({
+            "market": "cn",
+            "strategy": "dual_low",
+            "max_output": 99,
+            "use_llm": "false",
+            "save_run": True,
+            "llm_context": "  focus on low PE  ",
+        }).encode("utf-8"),
+        allow_screen=True,
+    )
+    assert st_ok == 200
+    assert pl_ok["saved"] is True
+    assert pl_ok["result"]["run_id"] == "live_ui_run_1"
+    assert len(seen_calls) == 1
+    assert seen_calls[0]["max_output"] == 20
+    assert seen_calls[0]["use_llm"] is False
+    assert seen_calls[0]["llm_context"] == "focus on low PE"
+    assert (tmp_path / "runs" / "live_ui_run_1.json").is_file()
+
+    st_disabled, pl_disabled = server_mod.build_screen_post_response(
+        cfg,
+        b'{"market":"cn","strategy":"dual_low"}',
+        allow_screen=False,
+    )
+    assert st_disabled == 403
+    assert pl_disabled["error"] == "screen_disabled"
+
+    st_big, pl_big = server_mod.build_screen_post_response(cfg, b"x" * 40_000, allow_screen=True)
+    assert st_big == 413
+    assert pl_big["error"] == "payload_too_large"
+
+    st_missing_s, pl_missing_s = server_mod.build_screen_post_response(
+        cfg,
+        b'{"market":"cn","strategy":"no_such_strategy"}',
+        allow_screen=True,
+    )
+    assert st_missing_s == 404
+    assert pl_missing_s["error"] == "strategy_not_found"
+
+    st_bad_mkt, pl_bad_mkt = server_mod.build_screen_post_response(
+        cfg,
+        b'{"market":"us","strategy":"dual_low"}',
+        allow_screen=True,
+    )
+    assert st_bad_mkt == 400
+    assert pl_bad_mkt["error"] == "market_not_supported"
+
+    server = server_mod.ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        server_mod._handler_for_config(cfg, allow_screen=True),
+    )
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        payload = json.dumps({"market": "cn", "strategy": "dual_low", "max_output": 3}).encode("utf-8")
+        conn.request(
+            "POST",
+            "/api/screen",
+            body=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Origin": f"http://127.0.0.1:{port}",
+            },
+        )
+        r_ok = conn.getresponse()
+        body_ok = json.loads(r_ok.read().decode("utf-8"))
+        assert r_ok.status == 200
+        assert body_ok["result"]["picks"][0]["code"] == "000001"
+
+        conn.request(
+            "POST",
+            "/api/screen",
+            body=payload,
+            headers={"Content-Type": "application/json", "Origin": "https://evil.example"},
+        )
+        r_origin = conn.getresponse()
+        body_origin = json.loads(r_origin.read().decode("utf-8"))
+        assert r_origin.status == 403
+        assert body_origin["error"] == "forbidden_origin"
+
+        conn.request("POST", "/unknown", body=b"{}")
+        r_404 = conn.getresponse()
+        r_404.read()
+        assert r_404.status == 404
+        conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    serve_calls: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        cli_mod,
+        "serve_api",
+        lambda _cfg, **kw: serve_calls.append(kw),
+    )
+    monkeypatch.setattr(sys, "argv", ["alphasift", "ui", "--port", "9001", "--no-open"])
+    cli_mod.main()
+    assert serve_calls == [{"host": "127.0.0.1", "port": 9001, "open_browser": False}]
+
+    html_text = render_workbench_html()
+    assert "http://" not in html_text and "https://" not in html_text
+    assert "panel-screen" in html_text
+    assert "btn-run-screen" in html_text
+    assert "runLiveScreen" in html_text
+    assert "/api/screen" in html_text
+    script_body = html_text.split("<script>", 1)[1].rsplit("</script>", 1)[0]
+    node = __import__("shutil").which("node")
+    if node:
+        subprocess.run([node, "--check"], input=script_body, text=True, check=True)
+
+
 

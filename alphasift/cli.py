@@ -295,9 +295,15 @@ def main():
     op.add_argument("--explain", action="store_true", help="输出紧凑可读摘要")
 
     # serve
-    svp = sub.add_parser("serve", help="启动只读本地 JSON API，供 UI/agent 消费")
+    svp = sub.add_parser("serve", help="启动本地交互式工作台与只读 JSON API")
     svp.add_argument("--host", default="127.0.0.1", help="监听地址，默认 127.0.0.1")
     svp.add_argument("--port", type=int, default=8765, help="监听端口，默认 8765")
+
+    # ui
+    uip = sub.add_parser("ui", help="一键启动本地交互式量化选股工作台（默认自动打开浏览器）")
+    uip.add_argument("--host", default="127.0.0.1", help="监听地址，默认 127.0.0.1")
+    uip.add_argument("--port", type=int, default=8765, help="监听端口，默认 8765")
+    uip.add_argument("--no-open", action="store_true", help="启动服务但不自动打开浏览器")
 
     # mcp
     sub.add_parser("mcp", help="启动零依赖 STDIO MCP 服务器（供 Claude Code / Cursor / Codex / OpenClaw 调用）")
@@ -809,6 +815,10 @@ def main():
     elif args.command == "serve":
         config = Config.from_env()
         serve_api(config, host=args.host, port=args.port)
+
+    elif args.command == "ui":
+        config = Config.from_env()
+        serve_api(config, host=args.host, port=args.port, open_browser=not args.no_open)
 
     elif args.command == "mcp":
         from alphasift.mcp import serve_mcp

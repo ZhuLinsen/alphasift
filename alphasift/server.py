@@ -6,14 +6,17 @@ from __future__ import annotations
 import base64
 import hashlib
 import html
+import json
 import math
 from dataclasses import asdict
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
+import threading
 from typing import Any
 from urllib.parse import parse_qs, urlparse
+import webbrowser
 
 import pandas as pd
 
@@ -23,22 +26,27 @@ from alphasift.daily_report_html import _safe_detail_url, render_daily_report_ht
 from alphasift.doctor import doctor_data_sources, doctor_radar_readiness
 from alphasift.market_digest import build_markets_digest, load_multi_market_runs
 from alphasift.market_regime import compute_market_regime, compute_market_regime_series
-from alphasift.jsonutil import dumps_strict_json, finite_float
+from alphasift.jsonutil import dumps_strict_json, finite_float, safe_int
 from alphasift.markets import MARKETS, get_market
+from alphasift.normalize import safe_bool, safe_text
 from alphasift.overview import build_overview
 from alphasift.pack import PackError, load_pack, pack_dir
 from alphasift.pattern_replay import load_cn_benchmark, replay_patterns
 from alphasift.patterns import extract_mini_kline_bars, list_patterns, scan_patterns
 from alphasift.performance_history import build_strategy_performance_summary
+from alphasift.pipeline import screen
 from alphasift.report import build_run_report_payload
 from alphasift.result_schema import daily_report_schema, screen_result_schema
 from alphasift.run_history import build_strategy_run_summary
 from alphasift.source_history import build_data_source_history
-from alphasift.store import list_saved_runs, load_screen_result
+from alphasift.store import list_saved_runs, load_screen_result, save_screen_result
 from alphasift.strategy import compare_strategies, list_strategies, match_strategies, strategy_facets
 from alphasift.strategy_cards import build_strategy_cards
 from alphasift.strategy_templates import get_strategy_template, list_strategy_templates
 from alphasift.workbench_ui import render_workbench_html
+
+_MAX_POST_BODY_BYTES = 32_768
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 def build_api_response(
@@ -558,23 +566,132 @@ def _script_src_csp(html_content: str) -> str:
 _WORKBENCH_SCRIPT_CSP = _script_src_csp(render_workbench_html())
 
 
+def _is_loopback_host(host: str) -> bool:
+    return str(host or "").strip().lower() in _LOOPBACK_HOSTS
+
+
+def _is_allowed_local_origin(origin: str) -> bool:
+    text = str(origin or "").strip()
+    if not text:
+        return True
+    parsed = urlparse(text)
+    return parsed.scheme.lower() in {"http", "https"} and (parsed.hostname or "").lower() in _LOOPBACK_HOSTS
+
+
+def build_screen_post_response(
+    config: Config,
+    raw_body: bytes,
+    *,
+    allow_screen: bool = True,
+) -> tuple[int, dict[str, Any]]:
+    """Validate and run an interactive loopback-only screen request for /api/screen."""
+    if not allow_screen:
+        return 403, {
+            "error": "screen_disabled",
+            "message": "Interactive screening is only enabled on loopback hosts (127.0.0.1 / localhost / ::1).",
+        }
+    if len(raw_body) > _MAX_POST_BODY_BYTES:
+        return 413, {
+            "error": "payload_too_large",
+            "message": "Request body exceeds 32 KiB limit.",
+        }
+    try:
+        decoded = raw_body.decode("utf-8") if raw_body else "{}"
+        body = json.loads(decoded or "{}")
+    except (UnicodeDecodeError, ValueError):
+        return 400, {
+            "error": "invalid_json",
+            "message": "Request body must be a valid UTF-8 JSON object.",
+        }
+    if not isinstance(body, dict):
+        return 400, {
+            "error": "invalid_json",
+            "message": "Request body must be a JSON object.",
+        }
+
+    market_raw = safe_text(body.get("market")) or "cn"
+    try:
+        market_spec = get_market(market_raw)
+    except ValueError as exc:
+        return 400, {"error": "invalid_market", "message": str(exc), "market": market_raw}
+
+    strategy_name = safe_text(body.get("strategy"))
+    if not strategy_name:
+        return 400, {"error": "missing_strategy", "message": "Field 'strategy' is required."}
+    strat_info = _find_strategy(config, strategy_name)
+    if strat_info is None:
+        return 404, {
+            "error": "strategy_not_found",
+            "message": f"Strategy '{strategy_name}' not found.",
+            "strategy": strategy_name,
+        }
+
+    scope = [s.lower() for s in (getattr(strat_info, "market_scope", None) or ["cn"])]
+    if market_spec.id not in scope:
+        return 400, {
+            "error": "market_not_supported",
+            "message": (
+                f"Strategy '{strategy_name}' does not support market '{market_spec.id}' "
+                f"(supported: {', '.join(scope)})."
+            ),
+        }
+
+    max_output = max(1, min(safe_int(body.get("max_output"), default=5), 20))
+    use_llm = safe_bool(body.get("use_llm")) is True
+    save_run = safe_bool(body.get("save_run")) is True
+    llm_context = safe_text(body.get("llm_context"), max_len=500) or None
+
+    try:
+        result = screen(
+            strategy_name,
+            market=market_spec.id,
+            max_output=max_output,
+            use_llm=use_llm,
+            llm_context=llm_context,
+            post_analyzers=["scorecard"],
+            config=config,
+        )
+        if save_run:
+            save_screen_result(result, data_dir=config.data_dir)
+    except (ValueError, RuntimeError) as exc:
+        return 400, {"error": "screen_failed", "message": str(exc)}
+
+    return 200, {
+        "schema_version": 1,
+        "saved": save_run,
+        "result": asdict(result),
+    }
+
+
 def serve_api(
     config: Config,
     *,
     host: str = "127.0.0.1",
     port: int = 8765,
+    open_browser: bool = False,
+    allow_screen: bool | None = None,
 ) -> None:
-    """Start the local read-only AlphaSift HTTP API."""
-    handler = _handler_for_config(config)
+    """Start the local AlphaSift HTTP API and Workbench UI."""
+    eff_allow_screen = _is_loopback_host(host) if allow_screen is None else bool(allow_screen)
+    handler = _handler_for_config(config, allow_screen=eff_allow_screen)
     server = ThreadingHTTPServer((host, int(port)), handler)
+    display_host = "127.0.0.1" if host in {"0.0.0.0", ""} else host
+    ui_url = f"http://{display_host}:{int(port)}/ui"
+    timer: threading.Timer | None = None
     try:
-        print(f"AlphaSift API listening on http://{host}:{int(port)}")
+        print(f"AlphaSift Workbench UI listening on {ui_url}")
+        if open_browser:
+            timer = threading.Timer(0.35, webbrowser.open, args=(ui_url,))
+            timer.daemon = True
+            timer.start()
         server.serve_forever()
     finally:
+        if timer is not None:
+            timer.cancel()
         server.server_close()
 
 
-def _handler_for_config(config: Config):
+def _handler_for_config(config: Config, *, allow_screen: bool = True):
     class AlphaSiftApiHandler(BaseHTTPRequestHandler):
         server_version = "AlphaSiftAPI/1"
 
@@ -583,6 +700,44 @@ def _handler_for_config(config: Config):
 
         def do_HEAD(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler.
             self._serve_request(send_body=False)
+
+        def do_POST(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler.
+            parsed = urlparse(self.path)
+            if parsed.path != "/api/screen":
+                self._send_json(404, {"error": "not_found", "path": parsed.path})
+                return
+            if not _is_allowed_local_origin(self.headers.get("Origin", "")):
+                self._send_json(
+                    403,
+                    {"error": "forbidden_origin", "message": "Cross-origin POST requests are not allowed."},
+                )
+                return
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is not None:
+                try:
+                    content_len = int(raw_len)
+                except ValueError:
+                    self._send_json(400, {"error": "invalid_request", "message": "Invalid Content-Length header."})
+                    return
+                if content_len < 0:
+                    self._send_json(400, {"error": "invalid_request", "message": "Negative Content-Length header."})
+                    return
+                if content_len > _MAX_POST_BODY_BYTES:
+                    self._send_json(413, {"error": "payload_too_large", "message": "Request body exceeds 32 KiB limit."})
+                    return
+                raw_body = self.rfile.read(content_len) if content_len > 0 else b"{}"
+            else:
+                raw_body = b"{}"
+            try:
+                status, payload = build_screen_post_response(
+                    config, raw_body, allow_screen=allow_screen
+                )
+                self._send_json(status, payload)
+            except Exception:  # noqa: BLE001 - avoid leaking tracebacks in HTTP responses.
+                self._send_json(
+                    500,
+                    {"error": "internal_error", "message": "Internal server error"},
+                )
 
         def _serve_request(self, *, send_body: bool) -> None:
             parsed = urlparse(self.path)
@@ -699,6 +854,9 @@ def _index_payload() -> dict[str, Any]:
             "/daily-report",
             "/daily-report.html",
             "/markets-digest",
+        ],
+        "post_endpoints": [
+            "/api/screen",
         ],
     }
 

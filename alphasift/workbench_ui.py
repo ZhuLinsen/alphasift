@@ -98,6 +98,8 @@ def render_workbench_html() -> str:
   .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 16px; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
   .toolbar input { flex: 1; min-width: 200px; }
+  .chk-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); white-space: nowrap; }
+  .chk-lbl input { margin: 0; padding: 0; flex: 0 0 auto; min-width: auto; width: 14px; height: 14px; accent-color: var(--accent); }
   .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
@@ -152,7 +154,8 @@ def render_workbench_html() -> str:
 
   <nav class="tabs" id="tab-bar"></nav>
 
-  <section id="panel-overview"></section>
+  <section id="panel-screen"></section>
+  <section id="panel-overview" class="hidden"></section>
   <section id="panel-strategies" class="hidden"></section>
   <section id="panel-patterns" class="hidden"></section>
   <section id="panel-runs" class="hidden"></section>
@@ -169,11 +172,31 @@ def render_workbench_html() -> str:
   const TEXT = {
     en: {
       title: "AlphaSift · Local Quantitative Workbench",
-      sub: "Zero-dependency local UI for strategies, live pattern scans, saved runs & AI readiness",
+      sub: "Interactive 7-market screener, red-flag AI audit, pattern scans & MCP studio",
       btn_report: "Daily Report",
       refresh: "Refresh",
       refreshing: "Refreshing...",
-      tabs: { overview: "Overview", strategies: "Strategies", patterns: "Patterns", runs: "Runs & Picks", digest: "Markets Digest", mcp: "MCP & API" },
+      tabs: { screen: "⚡ Live Screen", overview: "Overview", strategies: "Strategies", patterns: "Patterns", runs: "Runs & Picks", digest: "Markets Digest", mcp: "MCP & API" },
+      scr_title: "Interactive Full-Market Screening Studio",
+      scr_sub: "Scan 5,000+ stocks locally across 7 markets using deterministic YAML rules (0 API keys required) or optional L2 red-flag AI re-ranking.",
+      scr_mkt_lbl: "Market",
+      scr_strat_lbl: "Strategy",
+      scr_top_lbl: "Top N",
+      scr_save_lbl: "Save Run",
+      scr_llm_lbl: "AI Red-Flag Rank (L2)",
+      scr_llm_nokey: "key needed",
+      scr_ctx_ph: "Optional context note (e.g. Watch semiconductor earnings or low-PE banks)...",
+      scr_run_btn: "⚡ Run Live Screen",
+      scr_running: "Screening...",
+      scr_idle_title: "Ready for 1-Click Screening",
+      scr_idle_hint: "Pick any of the 7 markets and a matching strategy above, then click ⚡ Run Live Screen to discover candidates with 8-bucket sector diversity caps and red-flag protection.",
+      scr_kpis: ["Snapshot Universe", "Passed Filters", "Returned Picks", "Track", "Source"],
+      scr_saved_badge: "SAVED TO RUNS",
+      scr_cols: ["#", "Security", "Industry", "Price", "Chg%", "Score", "Risk & Red Flags", "Reason / Summary"],
+      scr_clean: "Clean",
+      scr_empty: "0 candidates matched strict filters in this snapshot.",
+      scr_deg_title: "Source / Pipeline Notes",
+      scr_quick_btn: "⚡ Screen",
       kpi_strats: "Built-in Strategies",
       kpi_pats: "Pattern Catalog",
       kpi_runs: "Saved Runs",
@@ -196,7 +219,7 @@ def render_workbench_html() -> str:
       digest_cols: ["Security", "Strategies", "Avg Score", "Chg%"],
       digest_card_title: "IM Push Card Preview (<1200 chars)",
       copy_card: "Copy IM Card",
-      mcp_title: "STDIO MCP Client Configuration (Claude Code / Cursor / OpenClaw)",
+      mcp_title: "STDIO MCP Client Configuration (Antigravity / Claude Code / Cursor / Codex / OpenClaw)",
       mcp_caps: "14 read-only tools · 4 resources · Zero-dependency STDIO JSON-RPC 2.0 (never spends LLM credits by default)",
       mcp_tools_lbl: "Highlighted Tools",
       mcp_resources_lbl: "Read-only Resources",
@@ -239,11 +262,31 @@ def render_workbench_html() -> str:
     },
     zh: {
       title: "AlphaSift · 本地量化工作台",
-      sub: "零外部依赖本地 Web UI — 策略对比、本地形态扫描、历史归因与就绪自检",
+      sub: "零依赖本地交互式 7 市场选股工作台 — 一键海选、公告排雷、形态扫描与 MCP 接入",
       btn_report: "盘后日报",
       refresh: "刷新数据",
       refreshing: "正在刷新…",
-      tabs: { overview: "总览与自检", strategies: "内置策略", patterns: "形态扫描", runs: "历史运行与持仓暴露", digest: "多市场摘要", mcp: "MCP 与 API" },
+      tabs: { screen: "⚡ 一键选股", overview: "总览与自检", strategies: "内置策略", patterns: "形态扫描", runs: "历史运行与持仓暴露", digest: "多市场摘要", mcp: "MCP 与 API" },
+      scr_title: "交互式全市场选股工作台",
+      scr_sub: "本地直接扫描 A 股 / 美 / 港 / 日 / 韩 / 台 / 印 7 大市场（默认零 API Key 纯规则运行，可选 L2 红线 AI 复核）。",
+      scr_mkt_lbl: "市场",
+      scr_strat_lbl: "策略",
+      scr_top_lbl: "精选数量",
+      scr_save_lbl: "保存到历史",
+      scr_llm_lbl: "启用 AI 复核排雷",
+      scr_llm_nokey: "需配 Key",
+      scr_ctx_ph: "可选补充指令（如：关注低估值金融股回流或高景气半导体）…",
+      scr_run_btn: "⚡ 立即全市场选股",
+      scr_running: "正在选股计算…",
+      scr_idle_title: "点击上方按钮即可本地一键出票",
+      scr_idle_hint: "选择任意市场与对应策略，点击「立即全市场选股」，自动执行 L1 多因子海选、8 行业桶正交分散与红线排雷审计。",
+      scr_kpis: ["快照股票池", "通过初筛", "最终入选", "赛道", "数据源"],
+      scr_saved_badge: "已归档保存",
+      scr_cols: ["#", "标的", "行业", "现价", "涨跌%", "综合分", "风险与排雷", "入选理由 / 摘要"],
+      scr_clean: "暂无预警",
+      scr_empty: "当前快照下暂无同时满足严苛过滤条件的标的。",
+      scr_deg_title: "降级 / 提示说明",
+      scr_quick_btn: "⚡ 选股",
       kpi_strats: "内置 YAML 策略",
       kpi_pats: "形态模板",
       kpi_runs: "已保存运行",
@@ -266,7 +309,7 @@ def render_workbench_html() -> str:
       digest_cols: ["标的", "共振策略", "均分", "涨跌%"],
       digest_card_title: "IM 推送卡片预览（<1200 字）",
       copy_card: "复制卡片",
-      mcp_title: "STDIO MCP 客户端配置 (Claude Code / Cursor / OpenClaw)",
+      mcp_title: "STDIO MCP 客户端配置 (Antigravity / Claude Code / Cursor / Codex / OpenClaw)",
       mcp_caps: "14 个只读工具 · 4 项资源 · 零依赖 STDIO JSON-RPC 2.0（默认零 LLM 消耗）",
       mcp_tools_lbl: "核心工具一览",
       mcp_resources_lbl: "只读资源列表",
@@ -332,7 +375,17 @@ def render_workbench_html() -> str:
   const state = {
     lang: initialLang(),
     theme: initialTheme(),
-    tab: "overview",
+    tab: "screen",
+    screenMarket: "cn",
+    screenStrategy: "",
+    screenMaxOutput: 5,
+    screenUseLlm: false,
+    screenSaveRun: false,
+    screenContext: "",
+    screenRunning: false,
+    screenData: null,
+    screenErr: "",
+    screenReqId: 0,
     overview: null,
     strategies: [],
     markets: [],
@@ -526,7 +579,7 @@ def render_workbench_html() -> str:
       refBtn.setAttribute("aria-busy", state.refreshing ? "true" : "false");
     }
     const tabLabels = t("tabs");
-    const tabIds = ["overview", "strategies", "patterns", "runs", "digest", "mcp"];
+    const tabIds = ["screen", "overview", "strategies", "patterns", "runs", "digest", "mcp"];
     const bar = clear(document.getElementById("tab-bar"));
     for (const id of tabIds) {
       const btn = el("button", { type: "button", class: state.tab === id ? "active" : "", text: tabLabels[id] });
@@ -548,6 +601,284 @@ def render_workbench_html() -> str:
 
   function stratMarkets(s) {
     return Array.isArray(s && s.market_scope) && s.market_scope.length ? s.market_scope : ["cn"];
+  }
+
+  async function postJson(path, body) {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body || {}),
+      cache: "no-store",
+    });
+    const text = await res.text();
+    let payload = null;
+    try { payload = text ? JSON.parse(text) : {}; } catch (_) {}
+    if (!res.ok) {
+      let msg = res.status + " " + path;
+      if (payload && payload.error) msg = payload.error + ": " + (payload.message || msg);
+      throw new Error(msg);
+    }
+    return payload || {};
+  }
+
+  function strategiesForMarket(mkt) {
+    const clean = String(mkt || "cn").toLowerCase();
+    return state.strategies.filter((s) => stratMarkets(s).map((x) => String(x).toLowerCase()).includes(clean));
+  }
+
+  async function runLiveScreen() {
+    const reqId = ++state.screenReqId;
+    const avail = strategiesForMarket(state.screenMarket);
+    let chosen = state.screenStrategy;
+    if (!chosen || (avail.length && !avail.some((s) => s.name === chosen))) {
+      chosen = avail.length ? avail[0].name : (state.screenMarket === "cn" ? "dual_low" : "global_value");
+      state.screenStrategy = chosen;
+    }
+    state.screenRunning = true;
+    state.screenErr = "";
+    renderScreen();
+    try {
+      const data = await postJson("/api/screen", {
+        market: state.screenMarket,
+        strategy: chosen,
+        max_output: state.screenMaxOutput,
+        use_llm: state.screenUseLlm,
+        save_run: state.screenSaveRun,
+        llm_context: state.screenContext,
+      });
+      if (reqId !== state.screenReqId) return;
+      state.screenData = data;
+      if (state.screenSaveRun) {
+        Promise.all([
+          fetchJson("/runs").catch(() => null),
+          fetchJson("/overview").catch(() => null),
+        ]).then(([runsPayload, ovPayload]) => {
+          if (reqId !== state.screenReqId) return;
+          if (runsPayload) state.runs = runsPayload.runs || runsPayload.items || state.runs;
+          if (ovPayload) state.overview = ovPayload;
+          renderOverview();
+          renderRuns();
+        });
+      }
+    } catch (err) {
+      if (reqId !== state.screenReqId) return;
+      state.screenData = null;
+      state.screenErr = String(err.message || err);
+    } finally {
+      if (reqId === state.screenReqId) {
+        state.screenRunning = false;
+        renderScreen();
+      }
+    }
+  }
+
+  function renderScreen() {
+    const root = clear(document.getElementById("panel-screen"));
+    const radLlm = (state.radar && state.radar.llm) || {};
+
+    const ctrlCard = el("div", { class: "card", id: "live-screen-card", style: "margin-bottom:14px;" }, [
+      el("h3", { class: "section-title", text: t("scr_title") }),
+      el("div", { class: "kpi-sub", style: "margin-bottom:10px;", text: t("scr_sub") }),
+    ]);
+
+    const formRow = el("div", { class: "toolbar" });
+    const mktOpts = (state.markets && state.markets.length)
+      ? state.markets.map((m) => [String(m.id || "cn"), String(m.id || "cn").toUpperCase() + (m.name ? " · " + m.name : "")])
+      : [["cn", "CN"], ["us", "US"], ["hk", "HK"], ["jp", "JP"], ["kr", "KR"], ["tw", "TW"], ["in", "IN"]];
+    const mktSel = el("select", { id: "screen-market", "aria-label": t("scr_mkt_lbl") });
+    for (const [val, lbl] of mktOpts) {
+      const opt = el("option", { value: val, text: lbl });
+      if (val === state.screenMarket) opt.selected = true;
+      mktSel.appendChild(opt);
+    }
+
+    const availStrats = strategiesForMarket(state.screenMarket);
+    if (availStrats.length && !availStrats.some((s) => s.name === state.screenStrategy)) {
+      state.screenStrategy = availStrats[0].name;
+    } else if (!state.screenStrategy) {
+      state.screenStrategy = state.screenMarket === "cn" ? "dual_low" : "global_value";
+    }
+    const stratSel = el("select", { id: "screen-strategy", "aria-label": t("scr_strat_lbl") });
+    const stratList = availStrats.length ? availStrats : [{ name: state.screenStrategy, display_name: state.screenStrategy }];
+    for (const s of stratList) {
+      const opt = el("option", {
+        value: s.name,
+        text: s.display_name && s.display_name !== s.name ? (s.display_name + " (" + s.name + ")") : s.name,
+      });
+      if (s.name === state.screenStrategy) opt.selected = true;
+      stratSel.appendChild(opt);
+    }
+
+    const maxSel = el("select", { id: "screen-max", "aria-label": t("scr_top_lbl") });
+    for (const n of [3, 5, 8, 10, 15]) {
+      const opt = el("option", { value: String(n), text: t("scr_top_lbl") + " " + n });
+      if (n === state.screenMaxOutput) opt.selected = true;
+      maxSel.appendChild(opt);
+    }
+
+    const cbSave = el("input", { type: "checkbox", id: "screen-save-run" });
+    cbSave.checked = Boolean(state.screenSaveRun);
+    const saveLbl = el("label", { class: "chk-lbl" }, [cbSave, el("span", { text: t("scr_save_lbl") })]);
+
+    const cbLlm = el("input", { type: "checkbox", id: "screen-use-llm" });
+    cbLlm.checked = Boolean(state.screenUseLlm);
+    const llmText = t("scr_llm_lbl") + (radLlm.configured ? "" : " (" + t("scr_llm_nokey") + ")");
+    const llmLbl = el("label", { class: "chk-lbl" }, [cbLlm, el("span", { text: llmText })]);
+
+    const runBtn = el("button", {
+      type: "button",
+      id: "btn-run-screen",
+      class: "active",
+      text: state.screenRunning ? t("scr_running") : t("scr_run_btn"),
+    });
+    runBtn.disabled = state.screenRunning;
+    runBtn.setAttribute("aria-busy", state.screenRunning ? "true" : "false");
+
+    mktSel.addEventListener("change", function () {
+      state.screenMarket = mktSel.value;
+      const nextList = strategiesForMarket(state.screenMarket);
+      if (nextList.length && !nextList.some((s) => s.name === state.screenStrategy)) {
+        state.screenStrategy = nextList[0].name;
+      }
+      renderScreen();
+    });
+    stratSel.addEventListener("change", function () { state.screenStrategy = stratSel.value; });
+    maxSel.addEventListener("change", function () { state.screenMaxOutput = Number(maxSel.value) || 5; });
+    cbSave.addEventListener("change", function () { state.screenSaveRun = cbSave.checked; });
+    cbLlm.addEventListener("change", function () { state.screenUseLlm = cbLlm.checked; });
+    runBtn.addEventListener("click", runLiveScreen);
+
+    formRow.appendChild(mktSel);
+    formRow.appendChild(stratSel);
+    formRow.appendChild(maxSel);
+    formRow.appendChild(saveLbl);
+    formRow.appendChild(llmLbl);
+    formRow.appendChild(runBtn);
+
+    const ctxInput = el("input", {
+      type: "text",
+      id: "screen-context",
+      placeholder: t("scr_ctx_ph"),
+      value: state.screenContext,
+    });
+    ctxInput.addEventListener("input", function () { state.screenContext = ctxInput.value; });
+    const ctxRow = el("div", { class: "toolbar", style: "margin-bottom:0;" }, [ctxInput]);
+
+    ctrlCard.appendChild(formRow);
+    ctrlCard.appendChild(ctxRow);
+    root.appendChild(ctrlCard);
+
+    const outBox = el("div", { id: "screen-result-box" });
+    if (state.screenErr) {
+      outBox.appendChild(el("div", { class: "card bad", text: t("err_prefix") + state.screenErr }));
+      root.appendChild(outBox);
+      return;
+    }
+
+    const payload = state.screenData;
+    const res = payload && payload.result;
+    if (!res) {
+      outBox.appendChild(el("div", { class: "card" }, [
+        el("h4", { class: "section-title", text: t("scr_idle_title") }),
+        el("div", { class: "kpi-sub", text: t("scr_idle_hint") }),
+      ]));
+      root.appendChild(outBox);
+      return;
+    }
+
+    const picks = Array.isArray(res.picks) ? res.picks : [];
+    const kpiLabels = t("scr_kpis");
+    const kpiGrid = el("div", { class: "kpi-grid" }, [
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: kpiLabels[0] }),
+        el("div", { class: "kpi-val", text: String(nonNegInt(res.snapshot_count, 0)) }),
+        el("div", { class: "kpi-sub", text: String(res.market || state.screenMarket).toUpperCase() + " · " + String(res.strategy || "") }),
+      ]),
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: kpiLabels[1] }),
+        el("div", { class: "kpi-val", text: String(nonNegInt(res.after_filter_count, 0)) }),
+        el("div", { class: "kpi-sub", text: String(res.run_id || "-") }),
+      ]),
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: kpiLabels[2] }),
+        el("div", { class: "kpi-val", text: String(picks.length) }),
+        el("div", { class: "kpi-sub", text: payload.saved ? t("scr_saved_badge") : "ephemeral" }),
+      ]),
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: kpiLabels[3] }),
+        el("div", { class: "kpi-val", text: String(res.track || (res.llm_ranked ? "ai" : "rules")).toUpperCase() }),
+        el("div", { class: "kpi-sub", text: String(res.snapshot_source || "-") }),
+      ]),
+    ]);
+    outBox.appendChild(kpiGrid);
+
+    const degList = Array.isArray(res.degradation) ? res.degradation : [];
+    if (degList.length) {
+      const degCard = el("div", { class: "card", style: "margin-bottom:14px;" }, [
+        el("div", { class: "kpi-label", text: t("scr_deg_title") }),
+      ]);
+      for (const msg of degList.slice(0, 6)) {
+        degCard.appendChild(el("div", { class: "kpi-sub", text: "• " + String(msg) }));
+      }
+      outBox.appendChild(degCard);
+    }
+
+    const resCard = el("div", { class: "card" });
+    const btnCopyRes = el("button", { type: "button", class: "mini-btn", text: t("copy_json") });
+    btnCopyRes.addEventListener("click", function () {
+      copyText(JSON.stringify(res, null, 2), btnCopyRes, t("copy_json"));
+    });
+    resCard.appendChild(el("div", { class: "card-head-row" }, [
+      el("h3", { class: "section-title", text: String(res.strategy || "") + " (" + String(res.market || "").toUpperCase() + ")" }),
+      btnCopyRes,
+    ]));
+
+    if (!picks.length) {
+      resCard.appendChild(el("div", { class: "empty", text: t("scr_empty") }));
+    } else {
+      const wrap = el("div", { class: "table-wrap" });
+      const tbl = el("table");
+      const cols = t("scr_cols");
+      tbl.appendChild(el("thead", null, el("tr", null, cols.map((c, idx) => el("th", { class: (idx === 0 || (idx >= 3 && idx <= 5)) ? "mono" : "", text: c })))));
+      const tbody = el("tbody");
+      for (const p of picks) {
+        const pxNum = finiteNum(p.price);
+        const chgNum = finiteNum(p.change_pct);
+        const chgCls = chgNum !== null ? ("mono " + (chgNum >= 0 ? "chg-up" : "chg-down")) : "mono";
+        const chgTxt = chgNum !== null ? ((chgNum > 0 ? "+" : "") + chgNum.toFixed(2) + "%") : "-";
+        const fScore = finiteNum(p.final_score);
+        const lScore = finiteNum(p.llm_score);
+        const scoreCell = [el("span", { class: "mono", text: fScore !== null ? fScore.toFixed(1) : "-" })];
+        if (lScore !== null) scoreCell.push(el("div", { class: "kpi-sub mono", text: "LLM " + lScore.toFixed(1) }));
+        const flags = Array.isArray(p.risk_flags) ? p.risk_flags.filter(Boolean) : [];
+        const rLevel = String(p.risk_level || "").toLowerCase();
+        const isBadFlag = flags.includes("red_flag_capped") || rLevel === "high";
+        const riskCell = flags.length
+          ? flags.slice(0, 3).map((fl) => makeBadge(String(fl), isBadFlag ? "bad" : "warn"))
+          : [makeBadge(t("scr_clean"), "ok")];
+        const reasonTxt = String(p.ranking_reason || p.llm_thesis || p.risk_summary || "-");
+        tbody.appendChild(el("tr", null, [
+          el("td", { class: "mono", text: String(nonNegInt(p.rank, 0)) }),
+          el("td", null, [el("strong", { text: String(p.name || p.code || "") }), el("div", { class: "kpi-sub mono", text: String(p.code || "") })]),
+          el("td", { text: String(p.industry || "-") }),
+          el("td", { class: "mono", text: pxNum !== null ? pxNum.toFixed(2) : "-" }),
+          el("td", { class: chgCls, text: chgTxt }),
+          el("td", null, scoreCell),
+          el("td", null, riskCell),
+          el("td", { class: "kpi-sub", text: reasonTxt.length > 72 ? reasonTxt.slice(0, 69) + "..." : reasonTxt }),
+        ]));
+      }
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+      resCard.appendChild(wrap);
+    }
+
+    resCard.appendChild(el("details", { class: "raw-toggle" }, [
+      el("summary", { text: t("raw_json") }),
+      el("pre", { text: JSON.stringify(res, null, 2) }),
+    ]));
+    outBox.appendChild(resCard);
+    root.appendChild(outBox);
   }
 
   function renderOverview() {
@@ -757,6 +1088,13 @@ def render_workbench_html() -> str:
         const mkts = stratMarkets(s);
         const holding = (s.style && s.style.holding_period) || "-";
         const cliCmd = "alphasift screen " + String(s.name || "") + " --market " + String(mkts[0] || "cn") + " --no-llm --explain";
+        const scrBtn = el("button", { type: "button", class: "mini-btn active", style: "margin-right:4px;", text: t("scr_quick_btn") });
+        scrBtn.addEventListener("click", function () {
+          state.screenMarket = String(mkts[0] || "cn").toLowerCase();
+          state.screenStrategy = String(s.name || "");
+          state.tab = "screen";
+          renderAll();
+        });
         const cliBtn = el("button", { type: "button", class: "mini-btn", text: t("copy_cli"), title: cliCmd });
         cliBtn.addEventListener("click", function () { copyText(cliCmd, cliBtn, t("copy_cli")); });
         tbody.appendChild(el("tr", null, [
@@ -767,7 +1105,7 @@ def render_workbench_html() -> str:
           el("td", { class: "mono", text: String(holding) }),
           el("td", null, makeBadge(s.requires_daily_features ? t("yes_lbl") : t("no_lbl"), s.requires_daily_features ? "warn" : "ok")),
           el("td", null, (s.tags || []).slice(0, 4).map((tg) => makeBadge(String(tg)))),
-          el("td", null, cliBtn),
+          el("td", null, [scrBtn, cliBtn]),
         ]));
       }
       table.appendChild(thead);
@@ -1349,6 +1687,7 @@ def render_workbench_html() -> str:
 
   function renderAll() {
     renderHeaderAndTabs();
+    renderScreen();
     renderOverview();
     renderStrategies();
     renderPatterns();
