@@ -58,3 +58,17 @@ def test_snapshot_yahoo_num_and_int_env_reject_bad_values(monkeypatch):
     assert _int_env("ALPHASIFT_YAHOO_MAX_ROWS", 4000) == 4000
     monkeypatch.setenv("ALPHASIFT_YAHOO_MAX_ROWS", "0")
     assert _int_env("ALPHASIFT_YAHOO_MAX_ROWS", 4000) == 1
+
+
+def test_source_guard_rejects_numpy_bool_and_nonpositive_default(monkeypatch):
+    import numpy as np
+
+    with pytest.raises(ValueError, match="bool"):
+        call_with_timeout(lambda: 1, timeout_sec=np.bool_(True), label="np_bool")  # type: ignore[arg-type]
+
+    monkeypatch.delenv("ALPHASIFT_UNSET_TIMEOUT_TEST", raising=False)
+    monkeypatch.delenv("ALPHASIFT_SOURCE_CALL_TIMEOUT_SEC", raising=False)
+    assert parse_source_timeout_seconds("ALPHASIFT_UNSET_TIMEOUT_TEST", default=float("nan")) is None
+    assert parse_source_timeout_seconds("ALPHASIFT_UNSET_TIMEOUT_TEST", default=-1.0) is None
+    with pytest.raises(ValueError, match="bool"):
+        parse_source_timeout_seconds("ALPHASIFT_UNSET_TIMEOUT_TEST", default=True)  # type: ignore[arg-type]

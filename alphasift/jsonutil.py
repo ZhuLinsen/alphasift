@@ -12,9 +12,13 @@ import tempfile
 from typing import Any
 
 
+def _is_bool_like(value: object) -> bool:
+    return isinstance(value, bool) or type(value).__name__ in {"bool", "bool_"}
+
+
 def finite_float(value: object) -> float | None:
     """Coerce non-boolean numeric value to finite float, returning None otherwise."""
-    if value is None or isinstance(value, bool):
+    if value is None or _is_bool_like(value):
         return None
     try:
         num = float(value)  # type: ignore[arg-type]
@@ -25,7 +29,7 @@ def finite_float(value: object) -> float | None:
 
 def safe_int(value: object, *, default: int = 0) -> int:
     """Coerce numeric value to int without crashing on NaN, Inf, bool, or invalid strings."""
-    if value is None or isinstance(value, bool):
+    if value is None or _is_bool_like(value):
         return default
     if isinstance(value, float) and not math.isfinite(value):
         return default
@@ -44,7 +48,7 @@ def json_safe(obj: Any) -> Any:
         return obj if math.isfinite(obj) else None
     if isinstance(obj, str):
         return obj
-    if type(obj).__name__ == "NaTType":
+    if type(obj).__name__ in {"NaTType", "NAType"}:
         return None
     if isinstance(obj, (date, datetime)):
         return obj.isoformat()
@@ -68,7 +72,7 @@ def json_safe(obj: Any) -> Any:
             pass
     if isinstance(obj, dict):
         return {str(k): json_safe(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple, set)):
+    if isinstance(obj, (list, tuple, set, frozenset)):
         return [json_safe(v) for v in obj]
     return str(obj)
 
@@ -85,6 +89,8 @@ def atomic_write_text(
     encoding: str = "utf-8",
 ) -> Path:
     """Write text atomically via a same-directory temp file and os.replace."""
+    if isinstance(path, bool) or not isinstance(path, (str, Path)) or not str(path).strip():
+        raise ValueError(f"Invalid target path: {path!r}")
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     mode = target.stat().st_mode & 0o777 if target.exists() else 0o644

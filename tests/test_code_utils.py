@@ -236,3 +236,22 @@ def test_normalize_helpers_guard_bool_nat_nonfinite_and_bounds():
 
     assert safe_string_list((" alpha ", None, float("nan"), pd.NaT, "beta")) == ["alpha", "beta"]
     assert safe_string_list("alpha") == []
+
+
+def test_jsonutil_guards_numpy_bool_pd_na_frozenset_and_blank_atomic_path():
+    import numpy as np
+    import pandas as pd
+    import pytest
+    from alphasift.jsonutil import atomic_write_text, dumps_strict_json, finite_float, json_safe, safe_int
+
+    assert finite_float(np.bool_(True)) is None
+    assert safe_int(np.bool_(True), default=7) == 7
+
+    cleaned = json_safe({"na": pd.NA, "nat": pd.NaT, "fs": frozenset(["a"])})
+    assert cleaned == {"na": None, "nat": None, "fs": ["a"]}
+    serialized = dumps_strict_json({"na": pd.NA, "nat": pd.NaT, "fs": frozenset(["a"])})
+    assert '"na": null' in serialized and '"nat": null' in serialized
+
+    for bad_path in ("", "   ", True):
+        with pytest.raises(ValueError, match="Invalid target path"):
+            atomic_write_text(bad_path, "x")  # type: ignore[arg-type]

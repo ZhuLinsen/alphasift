@@ -61,3 +61,20 @@ def test_history_summaries_order_strategies_by_real_time_not_string(tmp_path):
     payload = build_strategy_run_summary(data_dir=tmp_path)
 
     assert [item["strategy"] for item in payload["strategies"]] == ["global_value", "dual_low"]
+
+
+def test_parse_timestamp_handles_datetime_objects_and_rejects_bool_and_nat():
+    from datetime import datetime
+    import numpy as np
+    import pandas as pd
+
+    naive_dt = datetime(2026, 4, 1, 10, 0)
+    parsed_naive = parse_timestamp(naive_dt)
+    assert parsed_naive is not None and parsed_naive.tzinfo is not None
+
+    ts = pd.Timestamp("2026-04-02T02:00:00Z")
+    parsed_ts = parse_timestamp(ts)
+    assert parsed_ts is not None and parsed_ts.utcoffset().total_seconds() == 0
+
+    for bad in (True, False, np.bool_(True), pd.NaT, pd.NA):
+        assert parse_timestamp(bad) is None

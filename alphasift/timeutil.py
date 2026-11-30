@@ -22,14 +22,29 @@ def now_iso() -> str:
 
 
 def parse_timestamp(value: object) -> datetime | None:
-    """Parse an ISO timestamp into an aware datetime; naive values are local time."""
-    text = str(value or "").strip()
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"  # Python 3.10 fromisoformat rejects Z
-    try:
-        parsed = datetime.fromisoformat(text)
-    except (TypeError, ValueError):
+    """Parse an ISO timestamp or datetime into an aware datetime; naive values are local time."""
+    if (
+        value is None
+        or isinstance(value, bool)
+        or type(value).__name__ in {"NaTType", "NAType", "bool", "bool_"}
+    ):
         return None
+    if isinstance(value, datetime):
+        parsed = (
+            value.to_pydatetime()
+            if callable(getattr(value, "to_pydatetime", None))
+            else value
+        )
+    else:
+        text = str(value).strip()
+        if not text:
+            return None
+        if text.endswith(("Z", "z")):
+            text = text[:-1] + "+00:00"  # Python 3.10 fromisoformat rejects Z
+        try:
+            parsed = datetime.fromisoformat(text)
+        except (TypeError, ValueError):
+            return None
     if parsed.tzinfo is None:
         try:
             parsed = parsed.astimezone()
