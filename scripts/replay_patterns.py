@@ -8,8 +8,27 @@ from pathlib import Path
 
 from alphasift.config import Config
 from alphasift.jsonutil import atomic_write_strict_json, atomic_write_text
-from alphasift.pack import load_pack, pack_dir
+from alphasift.pack import PackError, load_pack, pack_dir
 from alphasift.pattern_replay import load_cn_benchmark, render_replay_markdown, replay_patterns
+
+
+def _clean_path(raw: object) -> Path | None:
+    if raw is None or isinstance(raw, bool):
+        return None
+    text = str(raw).strip()
+    return Path(text).expanduser() if text else None
+
+
+def _split_csv_values(values: list[str] | str | None) -> list[str] | None:
+    if values is None or isinstance(values, bool):
+        return None
+    raw_items = [values] if isinstance(values, str) else list(values)
+    cleaned: list[str] = []
+    for item in raw_items:
+        if item is None or isinstance(item, bool):
+            continue
+        cleaned.extend(part.strip() for part in str(item).split(",") if part.strip())
+    return list(dict.fromkeys(cleaned)) or None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,34 +59,34 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     config = Config.from_env()
-    directory = Path(args.pack_dir).expanduser() if args.pack_dir else pack_dir(config)
-    pack = load_pack(directory)
-    bench = load_cn_benchmark(
-        Path(args.benchmark_csv).expanduser() if args.benchmark_csv else None,
-        lookback_days=max(len(pack.dates) + 40, 320),
-    )
-    report = replay_patterns(
-        pack,
-        patterns=args.pattern,
-        benchmark_df=bench,
-        warmup_days=args.warmup_days,
-        cost_bps=args.cost_bps,
-        allowed_regimes=[
-            s.strip() for s in (args.allowed_regimes or "").split(",") if s.strip()
-        ]
-        or None,
-        excluded_regimes=[
-            s.strip() for s in (args.exclude_regimes or "").split(",") if s.strip()
-        ]
-        or None,
-        max_overhead_pct=args.max_overhead_pct,
-    )
+    directory = _clean_path(args.pack_dir) or pack_dir(config)
+    bench_csv = _clean_path(args.benchmark_csv)
+    try:
+        pack = load_pack(directory)
+        bench = load_cn_benchmark(
+            bench_csv,
+            lookback_days=max(len(pack.dates) + 40, 320),
+        )
+        report = replay_patterns(
+            pack,
+            patterns=_split_csv_values(args.pattern),
+            benchmark_df=bench,
+            warmup_days=args.warmup_days,
+            cost_bps=args.cost_bps,
+            allowed_regimes=_split_csv_values(args.allowed_regimes),
+            excluded_regimes=_split_csv_values(args.exclude_regimes),
+            max_overhead_pct=args.max_overhead_pct,
+        )
+    except (PackError, OSError, ValueError) as exc:
+        parser.error(str(exc))
     md = render_replay_markdown(report)
 
-    if args.output_json:
-        atomic_write_strict_json(args.output_json, report, indent=2, trailing_newline=True)
-    if args.output_md:
-        atomic_write_text(args.output_md, md)
+    out_json = _clean_path(args.output_json)
+    out_md = _clean_path(args.output_md)
+    if out_json is not None:
+        atomic_write_strict_json(out_json, report, indent=2, trailing_newline=True)
+    if out_md is not None:
+        atomic_write_text(out_md, md)
 
     print(md)
     return 0

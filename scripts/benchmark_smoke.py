@@ -22,7 +22,7 @@ from alphasift import daily as daily_mod  # noqa: E402
 from alphasift.config import Config  # noqa: E402
 from alphasift.doctor import doctor_data_sources  # noqa: E402
 from alphasift.filter import apply_hard_filters, hard_filter_waterfall  # noqa: E402
-from alphasift.jsonutil import dumps_strict_json  # noqa: E402
+from alphasift.jsonutil import dumps_strict_json, safe_int  # noqa: E402
 from alphasift.models import HardFilterConfig, Pick, ScreeningConfig  # noqa: E402
 from alphasift.risk import summarize_portfolio_exposure  # noqa: E402
 from alphasift.scorer import compute_screen_scores  # noqa: E402
@@ -71,7 +71,7 @@ def _sample_daily_df() -> pd.DataFrame:
 def run_benchmark(*, rows: int = 5000) -> dict[str, object]:
     """Run deterministic offline timings for CLI doctor, waterfall, scoring, exposure, and daily cache."""
     cfg = Config()
-    df = _synthetic_snapshot(max(50, int(rows)))
+    df = _synthetic_snapshot(max(50, safe_int(rows, default=5000)))
     filters = HardFilterConfig(
         pe_ttm_max=60.0,
         pb_max=6.0,

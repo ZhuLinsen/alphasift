@@ -1003,3 +1003,28 @@ def test_pack_guards_bool_params_scalar_codes_and_rtol(tmp_path):
     with pytest.raises(pack.PackError, match="days"):
         pack.update(tmp_path / "p3", days=True)  # type: ignore[arg-type]
 
+
+def test_build_script_guards_blank_dir_nonpositive_days_and_codes_limit(tmp_path, monkeypatch, capsys):
+    seen = []
+
+    def fake_update(directory, **kwargs):
+        seen.append((directory, kwargs))
+        return {"market": "cn"}
+
+    monkeypatch.setattr(pack, "update", fake_update)
+    monkeypatch.setattr(sys, "argv", [
+        "build_pack.py", "update", "--dir", "   ", "--days", "15", "--trade-date", "  ",
+    ])
+    build_pack.main()
+    assert seen == [(None, {"days": 15, "trade_date": None, "source": "auto"})]
+    assert json.loads(capsys.readouterr().out) == {"market": "cn"}
+
+    for bad_argv in (
+        ["build_pack.py", "update", "--days", "0"],
+        ["build_pack.py", "backfill", "--codes-limit", "-1"],
+    ):
+        monkeypatch.setattr(sys, "argv", bad_argv)
+        with pytest.raises(SystemExit) as exc_info:
+            build_pack.main()
+        assert exc_info.value.code == 2
+

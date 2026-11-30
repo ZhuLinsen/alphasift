@@ -30,13 +30,20 @@ def main() -> None:
             help="History source: baostock, yfinance, daily (Sina+Tencent) or auto",
         )
     args = parser.parse_args()
+    target_dir = args.dir if (args.dir is not None and str(args.dir).strip()) else None
+    if args.days is not None and args.days <= 0:
+        parser.error("--days must be a positive integer")
+    codes_limit = getattr(args, "codes_limit", None)
+    if codes_limit is not None and codes_limit <= 0:
+        parser.error("--codes-limit must be a positive integer")
+    trade_date = (args.trade_date or "").strip() or None
     try:
         if args.command == "backfill":
             manifest = pack.backfill(
-                args.dir, days=args.days, codes_limit=args.codes_limit, trade_date=args.trade_date, source=args.source,
+                target_dir, days=args.days, codes_limit=codes_limit, trade_date=trade_date, source=args.source,
             )
         else:
-            manifest = pack.update(args.dir, days=args.days, trade_date=args.trade_date, source=args.source)
+            manifest = pack.update(target_dir, days=args.days, trade_date=trade_date, source=args.source)
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
     print(dumps_strict_json(manifest, indent=2))

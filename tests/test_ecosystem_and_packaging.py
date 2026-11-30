@@ -167,3 +167,14 @@ def test_server_json_and_readme_zh_cn_quickstart_contract():
         encoding="utf-8"
     )
 
+
+def test_benchmark_smoke_guards_bool_and_nonfinite_rows():
+    from scripts.benchmark_smoke import run_benchmark
+
+    res = run_benchmark(rows=True)  # type: ignore[arg-type]
+    assert res["rows"] == 5000
+    res_nan = run_benchmark(rows=float("nan"))  # type: ignore[arg-type]
+    assert res_nan["rows"] == 5000
+    res_small = run_benchmark(rows=10)
+    assert res_small["rows"] == 50
+

@@ -1422,6 +1422,37 @@ def test_pattern_replay_guards_scalar_patterns_horizons_bool_bh_duplicate_benchm
     assert "# A 股形态 250 日 next_open 回放报告" in md
 
 
+def test_replay_patterns_script_guards_blank_paths_csv_patterns_and_pack_errors(tmp_path, monkeypatch):
+    import scripts.replay_patterns as replay_script
+
+    dates = _dates(80)
+    pack = _make_ohlcv_pack({"600000": _flat_bars(80)}, dates=dates)
+    pdir = tmp_path / "pack"
+    save_pack(pdir, pack)
+
+    bench_calls = []
+
+    def fake_load_benchmark(csv_path=None, *, lookback_days=320):
+        bench_calls.append(csv_path)
+        return pd.DataFrame()
+
+    monkeypatch.setattr(replay_script, "load_cn_benchmark", fake_load_benchmark)
+
+    rc = replay_script.main([
+        "--pack-dir", str(pdir),
+        "--benchmark-csv", "   ",
+        "--pattern", "single_yang_hold, single_yang_hold",
+        "--output-json", "   ",
+        "--output-md", "   ",
+    ])
+    assert rc == 0
+    assert bench_calls == [None]
+
+    with pytest.raises(SystemExit) as exc_info:
+        replay_script.main(["--pack-dir", str(tmp_path / "missing_pack")])
+    assert exc_info.value.code == 2
+
+
 
 
 
