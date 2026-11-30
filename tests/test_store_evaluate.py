@@ -1181,3 +1181,51 @@ def test_store_rejects_unsafe_run_ids_lowercases_markets_and_normalizes_lists(tm
     assert ev.source_errors == ["err_a"]
     assert ev.degradation == []
     assert ev.missing_codes == ["00700"]
+
+
+def test_store_guards_bool_control_run_ids_string_meta_flags_and_stat_error(monkeypatch, tmp_path):
+    import json
+    from pathlib import Path
+    import pytest
+    from alphasift.models import Pick, ScreenResult
+    from alphasift.store import _safe_mtime, list_saved_runs, resolve_run_path, save_screen_result
+
+    for bad_id in (True, "bad\x00id", "bad\nid"):
+        with pytest.raises(ValueError, match="Invalid run_id"):
+            save_screen_result(
+                ScreenResult(strategy="dual_low", market="cn", run_id=bad_id),  # type: ignore[arg-type]
+                data_dir=tmp_path,
+            )
+
+    for bad_ref in (True, None):
+        with pytest.raises(FileNotFoundError):
+            resolve_run_path(bad_ref, data_dir=tmp_path)  # type: ignore[arg-type]
+
+    saved = save_screen_result(
+        ScreenResult(
+            strategy=" dual_low ",
+            market="cn",
+            run_id="meta_clean_1",
+            llm_ranked="false",  # type: ignore[arg-type]
+            daily_enriched="false",  # type: ignore[arg-type]
+            picks=[Pick(rank=1, code="000001", name="平安银行", final_score=80.0, screen_score=80.0)],
+        ),
+        data_dir=tmp_path,
+    )
+    meta = json.loads(saved.with_suffix(".json.meta").read_text(encoding="utf-8"))
+    assert meta["strategy"] == "dual_low"
+    assert meta["llm_ranked"] is False
+    assert meta["daily_enriched"] is False
+
+    assert _safe_mtime(tmp_path / "missing_run.json") == -1.0
+    orig_stat = Path.stat
+
+    def broken_stat(self: Path, *args, **kwargs):
+        if self.name.endswith(".json"):
+            raise OSError("unlinked during scan")
+        return orig_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", broken_stat)
+    listed = list_saved_runs(data_dir=tmp_path, limit=10, strategy="dual_low")
+    assert len(listed) == 1
+    assert listed[0]["run_id"] == "meta_clean_1"

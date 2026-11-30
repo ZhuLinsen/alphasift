@@ -23,8 +23,17 @@ _RUN_DEGRADATION_SAMPLE_LIMIT = 8
 
 
 def _safe_run_id_for_path(run_id: object) -> str:
+    if isinstance(run_id, bool):
+        raise ValueError(f"Invalid run_id for persistence: {run_id!r}")
     clean = safe_text(run_id)
-    if not clean or "/" in clean or "\\" in clean or clean in {".", ".."} or ".." in Path(clean).parts:
+    if (
+        not clean
+        or any(ord(ch) < 32 for ch in clean)
+        or "/" in clean
+        or "\\" in clean
+        or clean in {".", ".."}
+        or ".." in Path(clean).parts
+    ):
         raise ValueError(f"Invalid run_id for persistence: {run_id!r}")
     return clean
 
@@ -112,7 +121,7 @@ def list_saved_runs(
     strategy_filter = safe_text(strategy)
     market_filter = safe_text(market).lower()
     items = []
-    for path in sorted(runs_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+    for path in sorted(runs_dir.glob("*.json"), key=_safe_mtime, reverse=True):
         metadata = _read_run_metadata(path)
         if metadata is None:
             continue
@@ -126,31 +135,39 @@ def list_saved_runs(
     return items
 
 
+def _safe_mtime(path: Path) -> float:
+    try:
+        return float(path.stat().st_mtime)
+    except OSError:
+        return -1.0
+
+
 def _write_screen_result_metadata(result: ScreenResult, output_path: Path) -> None:
     metadata_path = _run_metadata_path(output_path)
     source_errors = _string_list(result.source_errors)
     degradation = _string_list(result.degradation)
     post_analyzers = _string_list(result.post_analyzers)
+    picks = result.picks if isinstance(result.picks, list) else []
     metadata = {
         "schema_version": 3,
-        "run_id": result.run_id or output_path.stem,
-        "strategy": result.strategy,
+        "run_id": safe_text(result.run_id) or output_path.stem,
+        "strategy": safe_text(result.strategy),
         "market": (safe_text(result.market) or "cn").lower(),
-        "strategy_version": result.strategy_version,
-        "strategy_category": result.strategy_category,
-        "created_at": result.created_at,
-        "picks": len(result.picks),
-        "snapshot_count": result.snapshot_count,
-        "after_filter_count": result.after_filter_count,
-        "snapshot_source": result.snapshot_source,
+        "strategy_version": safe_text(result.strategy_version),
+        "strategy_category": safe_text(result.strategy_category),
+        "created_at": safe_text(result.created_at),
+        "picks": len(picks),
+        "snapshot_count": _non_neg_int(result.snapshot_count),
+        "after_filter_count": _non_neg_int(result.after_filter_count),
+        "snapshot_source": safe_text(result.snapshot_source),
         "source_error_count": len(source_errors),
         "source_errors": source_errors[:_RUN_SOURCE_ERROR_SAMPLE_LIMIT],
         "degradation_count": len(degradation),
         "degradation": degradation[:_RUN_DEGRADATION_SAMPLE_LIMIT],
-        "llm_ranked": bool(result.llm_ranked),
-        "llm_coverage": result.llm_coverage,
-        "daily_enriched": bool(result.daily_enriched),
-        "daily_enrich_count": result.daily_enrich_count,
+        "llm_ranked": safe_bool(result.llm_ranked) is True,
+        "llm_coverage": finite_float(result.llm_coverage),
+        "daily_enriched": safe_bool(result.daily_enriched) is True,
+        "daily_enrich_count": _non_neg_int(result.daily_enrich_count),
         "daily_source_counts": _int_count_dict(result.daily_source_counts),
         "daily_quality_flag_counts": _int_count_dict(result.daily_quality_flag_counts),
         "post_analyzers": post_analyzers,
@@ -251,11 +268,13 @@ def _string_list(value: object) -> list[str]:
 
 
 def resolve_run_path(run_ref: str | Path, *, data_dir: Path) -> Path:
+    if run_ref is None or isinstance(run_ref, bool):
+        raise FileNotFoundError(f"Saved run not found: {run_ref}")
     if isinstance(run_ref, Path):
         if run_ref.is_file():
             return run_ref
         raise FileNotFoundError(f"Saved run not found: {run_ref}")
-    raw = str(run_ref).strip()
+    raw = safe_text(run_ref)
     if not raw:
         raise FileNotFoundError(f"Saved run not found: {run_ref}")
     is_bare = "/" not in raw and "\\" not in raw and raw not in {".", ".."}
@@ -266,8 +285,6 @@ def resolve_run_path(run_ref: str | Path, *, data_dir: Path) -> Path:
     path = Path(raw)
     if path.is_file():
         return path
-    if is_bare and candidate.is_file():
-        return candidate
     raise FileNotFoundError(f"Saved run not found: {run_ref}")
 
 

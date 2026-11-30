@@ -305,3 +305,67 @@ def test_post_analysis_dedupes_analyzer_list_validates_http_url_and_sanitizes_js
     assert candidate["final_score"] is None
     assert candidate["volume_ratio"] is None
     assert candidate["factor_scores"]["value"] is None
+
+
+def test_post_analysis_validates_external_url_host_and_scopes_updates_to_max_picks(monkeypatch):
+    for bad_url in (
+        "http://",
+        "https://example.test/rank\nX-Injected: 1",
+        "http://[::1",
+        True,
+    ):
+        with pytest.raises(ValueError):
+            run_post_analyzers(
+                [Pick(rank=1, code="000001", name="平安银行", final_score=70.0, screen_score=70.0)],
+                analyzer_names=["external_http"],
+                run_id="run_bad_ext_url",
+                config=Config(llm_api_key="", post_analyzer_url=bad_url),  # type: ignore[arg-type]
+            )
+
+    with pytest.raises(ValueError, match="DSA_API_URL"):
+        run_post_analyzers(
+            [Pick(rank=1, code="000001", name="平安银行", final_score=70.0, screen_score=70.0)],
+            analyzer_names=["dsa"],
+            run_id="run_blank_dsa_url",
+            config=Config(llm_api_key="", dsa_api_url="   "),
+        )
+
+    class _MutateSkippedResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "ranked": [
+                    {"code": "000001", "score_delta": 1.5, "summary": "ok", "tags": ["top"]},
+                    {
+                        "code": "600519",
+                        "score_delta": 99.0,
+                        "summary": "should_not_apply",
+                        "risk_flags": ["forged_flag"],
+                    },
+                ]
+            }
+
+    monkeypatch.setattr("alphasift.post_analysis.requests.post", lambda *_args, **_kwargs: _MutateSkippedResponse())
+
+    picks = [
+        Pick(rank=1, code="000001", name="平安银行", final_score=70.0, screen_score=70.0),
+        Pick(rank=2, code="600519", name="贵州茅台", final_score=80.0, screen_score=80.0),
+    ]
+    out, deg = run_post_analyzers(
+        picks,
+        analyzer_names=["external_http"],
+        run_id="run_scope",
+        config=Config(llm_api_key="", post_analyzer_url="http://example.test/rank"),
+        max_picks=1,
+    )
+    assert deg == []
+    by_code = {p.code: p for p in out}
+    assert by_code["000001"].final_score == 71.5
+    assert by_code["000001"].post_analysis_status["external_http"] == "completed"
+    # Skipped pick must not have final_score or risk_flags mutated by out-of-scope server items
+    assert by_code["600519"].final_score == 80.0
+    assert by_code["600519"].risk_flags == []
+    assert by_code["600519"].post_analysis_status["external_http"] == "skipped"
+    assert by_code["600519"].post_analysis_score_deltas["external_http"] == 0.0

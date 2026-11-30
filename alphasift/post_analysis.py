@@ -8,6 +8,7 @@ external HTTP scoring tool without making DSA part of the core selection path.
 from __future__ import annotations
 
 from dataclasses import asdict
+from urllib.parse import urlsplit
 
 import requests
 
@@ -187,7 +188,7 @@ def _run_dsa_analyzer(
     config: Config,
     max_picks: int,
 ) -> tuple[list[Pick], list[str]]:
-    if not config.dsa_api_url:
+    if isinstance(config.dsa_api_url, bool) or not safe_text(config.dsa_api_url):
         raise ValueError("post analyzer 'dsa' requested but DSA_API_URL is not configured")
 
     before_scores = {pick.code: _finite_or_default(pick.final_score, 0.0) for pick in picks}
@@ -246,6 +247,23 @@ def _run_scorecard_analyzer(
     return picks, []
 
 
+def _validated_analyzer_url(raw_url: object) -> str:
+    if isinstance(raw_url, bool):
+        raise ValueError("post analyzer 'external_http' requested but POST_ANALYZER_URL is not configured")
+    analyzer_url = safe_text(raw_url)
+    if not analyzer_url:
+        raise ValueError("post analyzer 'external_http' requested but POST_ANALYZER_URL is not configured")
+    if any(ch.isspace() or ord(ch) < 32 for ch in analyzer_url):
+        raise ValueError("POST_ANALYZER_URL must start with http:// or https:// and contain a valid host")
+    try:
+        parsed = urlsplit(analyzer_url)
+    except ValueError as exc:
+        raise ValueError("POST_ANALYZER_URL must start with http:// or https:// and contain a valid host") from exc
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("POST_ANALYZER_URL must start with http:// or https:// and contain a valid host")
+    return analyzer_url
+
+
 def _run_external_http_analyzer(
     picks: list[Pick],
     *,
@@ -253,18 +271,15 @@ def _run_external_http_analyzer(
     config: Config,
     max_picks: int,
 ) -> tuple[list[Pick], list[str]]:
-    analyzer_url = safe_text(config.post_analyzer_url)
-    if not analyzer_url:
-        raise ValueError("post analyzer 'external_http' requested but POST_ANALYZER_URL is not configured")
-    if not analyzer_url.lower().startswith(("http://", "https://")):
-        raise ValueError("POST_ANALYZER_URL must start with http:// or https://")
+    analyzer_url = _validated_analyzer_url(config.post_analyzer_url)
 
     if max_picks <= 0:
         for pick in picks:
             _record_post_result(pick, "external_http", status="skipped", summary="", score_delta=0.0)
         return picks, []
 
-    candidates = [asdict(pick) for pick in picks[:max_picks]]
+    target_picks = picks[:max_picks]
+    candidates = [asdict(pick) for pick in target_picks]
     response = requests.post(
         analyzer_url,
         json=json_safe({"run_id": run_id, "candidates": candidates}),
@@ -281,7 +296,7 @@ def _run_external_http_analyzer(
     if not isinstance(items, list):
         raise ValueError("external_http analyzer response must be a list or contain ranked=list")
 
-    by_code = {code: pick for pick in picks if (code := _normalize_code(pick.code))}
+    by_code = {code: pick for pick in target_picks if (code := _normalize_code(pick.code))}
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -303,7 +318,7 @@ def _run_external_http_analyzer(
             status="completed",
             summary=summary,
             score_delta=delta,
-            payload=item,
+            payload=json_safe(item),
             risk_flags=risk_flags,
             tags=tags,
         )
