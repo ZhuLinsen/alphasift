@@ -542,3 +542,55 @@ assert(!distSvg.includes("NaN") && !distSvg.includes("Infinity") && !distSvg.inc
 """
     proc = subprocess.run([node, "-e", harness], input=js_src, capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
+
+
+def test_track_record_page_guards_bool_flags_invalid_dates_and_safe_rel_paths() -> None:
+    import re
+    import shutil
+    import subprocess
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+
+    html = (Path(__file__).resolve().parents[1] / "scripts" / "track_record_page.html").read_text(encoding="utf-8")
+    scripts = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, flags=re.DOTALL)
+    assert scripts
+    js_src = scripts[-1]
+
+    harness = """
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+const src = fs.readFileSync(0, "utf8");
+const start = src.indexOf("function finiteNum");
+const end = src.indexOf("function syncThemeBtn");
+assert(start !== -1 && end > start);
+new vm.Script(src);  // validate full page script syntax
+const ctx = {
+  state: { lang: "en" },
+  DIST_BUCKETS: [],
+  t: (k) => k,
+  esc: (s) => String(s),
+};
+const api = vm.runInNewContext(
+  src.slice(start, end) + "\\n;({ asBoolFlag, safeRelSitePath, localTime });",
+  ctx
+);
+assert.strictEqual(api.asBoolFlag(false), false);
+assert.strictEqual(api.asBoolFlag("false"), false);
+assert.strictEqual(api.asBoolFlag("no"), false);
+assert.strictEqual(api.asBoolFlag("0"), false);
+assert.strictEqual(api.asBoolFlag("true"), true);
+assert.strictEqual(api.asBoolFlag(1), true);
+assert.strictEqual(api.safeRelSitePath("site/manifest.sha256"), "site/manifest.sha256");
+assert.strictEqual(api.safeRelSitePath("javascript:alert(1)"), null);
+assert.strictEqual(api.safeRelSitePath("site/../secret"), null);
+assert.strictEqual(api.safeRelSitePath("/site/manifest.sha256"), null);
+assert.strictEqual(api.localTime(true), "–");
+assert.strictEqual(api.localTime("not-a-date"), "–");
+assert.notStrictEqual(api.localTime("2026-11-30T15:00:00Z"), "–");
+"""
+    proc = subprocess.run([node, "-e", harness], input=js_src, capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr + proc.stdout

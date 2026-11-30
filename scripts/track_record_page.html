@@ -2012,6 +2012,24 @@ function nonNegInt(v, fallback = 0) {
   return n === null ? fallback : Math.max(0, Math.trunc(n));
 }
 
+function asBoolFlag(v) {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return Number.isFinite(v) && v === 1;
+  if (typeof v === "string") {
+    const norm = v.trim().toLowerCase();
+    if (["true", "1", "yes", "on"].includes(norm)) return true;
+    if (["false", "0", "no", "off", ""].includes(norm)) return false;
+  }
+  return false;
+}
+
+function safeRelSitePath(v) {
+  if (typeof v !== "string") return null;
+  const cleaned = v.trim();
+  if (!cleaned || cleaned.startsWith("/") || cleaned.includes("..")) return null;
+  return /^site\/[A-Za-z0-9._/-]+$/.test(cleaned) ? cleaned : null;
+}
+
 function pct(v, digits = 2) {
   const n = finiteNum(v);
   if (n === null) return '<span class="dim">–</span>';
@@ -2031,9 +2049,11 @@ const num = (v, d = 2) => {
   return n === null ? '<span class="dim">–</span>' : n.toFixed(d);
 };
 const localTime = (iso) => {
-  if (!iso) return "–";
+  if (!iso || typeof iso === "boolean") return "–";
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "–";
   const loc = state.lang === "en" ? "en-US" : state.lang === "ja" ? "ja-JP" : "zh-CN";
-  return new Date(iso).toLocaleString(loc, { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return dt.toLocaleString(loc, { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 };
 
 const ICO_SUN = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
@@ -2238,10 +2258,10 @@ function initTrendDensity() {
 }
 
 function fillMarkets(el, key, onChange, withAll = false) {
-  const markets = (state.summary.markets || []).map((m) => m.id);
+  const markets = (state.summary.markets || []).filter((m) => m && m.id).map((m) => String(m.id));
   state[key] = withAll ? "all" : (markets[0] || null);
   el.innerHTML = (withAll ? [`<option value="all">${esc(t("all_markets"))}</option>`] : [])
-    .concat(markets.map((m) => `<option value="${m}">${esc(mname(m))}</option>`))
+    .concat(markets.map((m) => `<option value="${esc(m)}">${esc(mname(m))}</option>`))
     .join("");
   el.addEventListener("change", () => {
     state[key] = el.value;
@@ -2251,25 +2271,27 @@ function fillMarkets(el, key, onChange, withAll = false) {
 }
 
 function renderMarketSelectorsLanguage() {
-  const markets = (state.summary.markets || []).map((m) => m.id);
+  const markets = (state.summary.markets || []).filter((m) => m && m.id).map((m) => String(m.id));
   [["market-trend", false, "trendMarket"], ["market-latest", false, "latestMarket"]].forEach(([id, withAll, key]) => {
     const el = $(id);
     if (!el) return;
     const cur = state[key] || (withAll ? "all" : markets[0]);
     el.innerHTML = (withAll ? [`<option value="all">${esc(t("all_markets"))}</option>`] : [])
-      .concat(markets.map((m) => `<option value="${m}">${esc(mname(m))}</option>`))
+      .concat(markets.map((m) => `<option value="${esc(m)}">${esc(mname(m))}</option>`))
       .join("");
     if (cur) el.value = cur;
   });
   const pills = $("market-score-pills");
   if (pills) {
     const all = [{ id: "all", label: t("all_markets") }].concat(markets.map((m) => ({ id: m, label: mname(m) })));
-    pills.innerHTML = all.map((p) => `<button type="button" class="pill-tab" data-m="${p.id}" aria-pressed="${p.id === state.scoreMarket}">${esc(p.label)}</button>`).join("");
+    if (!all.some((p) => p.id === state.scoreMarket)) state.scoreMarket = "all";
+    pills.innerHTML = all.map((p) => `<button type="button" class="pill-tab" data-m="${esc(p.id)}" aria-pressed="${p.id === state.scoreMarket}">${esc(p.label)}</button>`).join("");
   }
   const daySel = $("day");
-  if (daySel && state.summary.days) {
-    const curDay = state.currentDay || ((state.summary.days[0] || {}).date || "");
-    daySel.innerHTML = (state.summary.days || []).map((d) => `<option value="${d.date}">${esc(t("day_opt", { d: d.date, n: d.runs }))}</option>`).join("");
+  if (daySel && Array.isArray(state.summary.days)) {
+    const validDays = state.summary.days.filter((d) => d && d.date);
+    const curDay = state.currentDay || ((validDays[0] || {}).date || "");
+    daySel.innerHTML = validDays.map((d) => `<option value="${esc(d.date)}">${esc(t("day_opt", { d: d.date, n: nonNegInt(d.runs, 0) }))}</option>`).join("");
     if (curDay) daySel.value = curDay;
   }
 }
@@ -2425,25 +2447,30 @@ function renderReturnDistSvg(dist) {
 
 function renderMetaAndKpis() {
   const s = state.summary;
+  const safeRunCount = nonNegInt(s.run_count, 0);
+  const safeDaysLen = Array.isArray(s.days) ? s.days.length : 0;
   const chips = [
     `${t("meta_updated")} ${localTime(s.generated_at)}`,
-    t("meta_runs_fmt", { n: s.run_count }),
-    t("meta_days_fmt", { n: (s.days || []).length }),
+    t("meta_runs_fmt", { n: safeRunCount }),
+    t("meta_days_fmt", { n: safeDaysLen }),
     t("meta_switch_fmt", { d: s.entry_mode_switch_date || "2026-11-21" }),
   ];
   const html = chips.map((c) => `<span class="chip">${esc(c)}</span>`);
   let totalOk = 0, totalRuns = 0, totalFailures = 0;
   for (const [session, info] of Object.entries(s.sessions || {})) {
-    const failures = info.failures || [];
+    if (!info || typeof info !== "object") continue;
+    const failures = Array.isArray(info.failures) ? info.failures.filter((f) => f && typeof f === "object") : [];
     const bad = failures.length > 0;
-    const skipped = info.skipped || 0;
-    totalOk += nonNegInt(info.ok, 0);
-    totalRuns += nonNegInt(info.total, 0);
+    const skipped = nonNegInt(info.skipped, 0);
+    const okCnt = nonNegInt(info.ok, 0);
+    const totCnt = nonNegInt(info.total, 0);
+    totalOk += okCnt;
+    totalRuns += totCnt;
     totalFailures += failures.length;
-    const title = failures.map((f) => `${f.market} ${f.strategy}: ${f.status} ${f.error || ""}`).join("\n");
-    const statusText = skipped && info.total === 0
+    const title = failures.map((f) => `${f.market || ""} ${f.strategy || ""}: ${f.status || ""} ${f.error || ""}`).join("\n");
+    const statusText = skipped && totCnt === 0
       ? t("meta_skipped_fmt", { n: skipped })
-      : `${info.ok}/${info.total}${skipped ? ` · ${t("meta_skipped_fmt", { n: skipped })}` : ""}`;
+      : `${okCnt}/${totCnt}${skipped ? ` · ${t("meta_skipped_fmt", { n: skipped })}` : ""}`;
     html.push(`<span class="chip${bad ? " bad" : " ok"}" title="${esc(title)}">${esc(sesname(session))} ${esc(statusText)}</span>`);
   }
   $("meta").innerHTML = html.join("");
@@ -2456,7 +2483,7 @@ function renderMetaAndKpis() {
 
   const rep = state.report || s.latest_report || {};
   const patLatest = (state.patterns && state.patterns.latest) || {};
-  const isStale = Boolean(rep.pack_is_stale || patLatest.pack_is_stale);
+  const isStale = asBoolFlag(rep.pack_is_stale) || asBoolFlag(patLatest.pack_is_stale);
   const banner = $("stale-banner");
   if (isStale) {
     const packDate = rep.pack_trade_date || patLatest.pack_trade_date || "–";
@@ -2500,10 +2527,10 @@ function renderMetaAndKpis() {
     const artRep = art.report || {};
     const patDate = (patLatest && patLatest.trade_date) || artPat.trade_date || "";
     const patOk = Boolean(patDate);
-    const patStale = Boolean(patOk && (artPat.pack_is_stale || patLatest.pack_is_stale || (latestCnDate && patDate < latestCnDate)));
+    const patStale = Boolean(patOk && (asBoolFlag(artPat.pack_is_stale) || asBoolFlag(patLatest.pack_is_stale) || (latestCnDate && patDate < latestCnDate)));
     const repDate = (rep && rep.trade_date) || artRep.trade_date || "";
     const repOk = Boolean(state.reportReady || repDate);
-    const repStale = Boolean(repOk && (artRep.pack_is_stale || rep.pack_is_stale || (latestCnDate && repDate && repDate < latestCnDate)));
+    const repStale = Boolean(repOk && (asBoolFlag(artRep.pack_is_stale) || asBoolFlag(rep.pack_is_stale) || (latestCnDate && repDate && repDate < latestCnDate)));
     const patVal = !patOk ? t("hl_pat_pend") : patStale ? t("hl_stale_suffix", { d: patDate }) : t("hl_pat_ok", { d: patDate });
     const repVal = !repOk ? t("hl_rep_pend") : repStale ? t("hl_stale_suffix", { d: repDate }) : t("hl_rep_ok", { d: repDate || "ready" });
     const patTip = patStale
@@ -2513,7 +2540,7 @@ function renderMetaAndKpis() {
       ? (rep.stale_reason || artRep.reason || (latestCnDate && repDate ? `${repDate} < ${latestCnDate}` : "stale"))
       : (artRep.reason || "");
     const items = [
-      { cls: totalFailures ? "pend" : "ok", lbl: t("hl_rules_lbl"), val: t("hl_rules_ok", { d: (s.days || []).length, r: s.run_count }), tip: "" },
+      { cls: totalFailures ? "pend" : "ok", lbl: t("hl_rules_lbl"), val: t("hl_rules_ok", { d: safeDaysLen, r: safeRunCount }), tip: "" },
       { cls: aiCnt > 0 ? "ok" : "pend", lbl: t("hl_ai_lbl"), val: aiCnt > 0 ? t("hl_ai_ok", { n: aiCnt }) : t("hl_ai_pend"), tip: "" },
       { cls: patOk && !patStale ? "ok" : "pend", lbl: t("hl_pat_lbl"), val: patVal, tip: patTip },
       { cls: repOk && !repStale ? "ok" : "pend", lbl: t("hl_rep_lbl"), val: repVal, tip: repTip },
@@ -2522,8 +2549,9 @@ function renderMetaAndKpis() {
   }
   const mLink = $("footer-manifest-link");
   if (mLink) {
-    if (s.integrity && s.integrity.manifest_path) {
-      mLink.href = s.integrity.manifest_path;
+    const safeManifest = s.integrity && safeRelSitePath(s.integrity.manifest_path);
+    if (safeManifest) {
+      mLink.href = safeManifest;
       mLink.textContent = `${t("footer_manifest")} (${String(s.integrity.runs_sha256 || "").slice(0, 8)})`;
       mLink.style.display = "";
     } else {
@@ -2535,7 +2563,7 @@ function renderMetaAndKpis() {
     ? `<div class="kpi-cell">
          <div class="kpi-label"><span>${esc(t("kpi1_lbl"))}</span><span class="badge active">${esc(mname(bestT5.market))}</span></div>
          <div class="kpi-val">${pct(bestT5.windows["5"].average_excess_return_pct)}</div>
-         <div class="kpi-foot">${t("kpi1_foot", { strat: sname(bestT5.strategy), beat: rate(bestT5.windows["5"].beat_rate), n: bestT5.windows["5"].evaluated })}</div>
+         <div class="kpi-foot">${t("kpi1_foot", { strat: sname(bestT5.strategy), beat: rate(bestT5.windows["5"].beat_rate), n: nonNegInt(bestT5.windows["5"].evaluated, 0) })}</div>
        </div>`
     : t5Rows.length > 0
       ? `<div class="kpi-cell"><div class="kpi-label"><span>${esc(t("kpi1_lbl"))}</span><span class="badge pending">&lt;${MIN_SAMPLE}</span></div><div class="kpi-val dim">${esc(t("kpi1_low_n_val", { min: MIN_SAMPLE }))}</div><div class="kpi-foot">${esc(t("kpi1_low_n_foot", { max: maxEval, min: MIN_SAMPLE }))}</div></div>`
@@ -2544,7 +2572,7 @@ function renderMetaAndKpis() {
   const kpi2 = `<div class="kpi-cell">
     <div class="kpi-label"><span>${esc(t("kpi2_lbl"))}</span><span class="badge">${esc(t("kpi2_badge", { n: t5Rows.length }))}</span></div>
     <div class="kpi-val">${pct(avgEx)}</div>
-    <div class="kpi-foot">${esc(t("kpi2_foot", { eval: evalTot, runs: s.run_count }))}</div>
+    <div class="kpi-foot">${esc(t("kpi2_foot", { eval: evalTot, runs: safeRunCount }))}</div>
   </div>`;
 
   const reg = patLatest.market_regime || rep.market_regime || ((s.pattern_board || {}).latest || {}).market_regime || null;
@@ -2863,9 +2891,10 @@ function renderCnHero() {
 
 function initScoreMarketPills() {
   const wrap = $("market-score-pills");
-  const markets = state.summary.markets || [];
-  const pills = [{ id: "all", label: t("all_markets") }].concat(markets.map((m) => ({ id: m.id, label: mname(m.id) })));
-  wrap.innerHTML = pills.map((p) => `<button type="button" class="pill-tab" data-m="${p.id}" aria-pressed="${p.id === state.scoreMarket}">${esc(p.label)}</button>`).join("");
+  const markets = (state.summary.markets || []).filter((m) => m && m.id);
+  const pills = [{ id: "all", label: t("all_markets") }].concat(markets.map((m) => ({ id: String(m.id), label: mname(m.id) })));
+  if (!pills.some((p) => p.id === state.scoreMarket)) state.scoreMarket = "all";
+  wrap.innerHTML = pills.map((p) => `<button type="button" class="pill-tab" data-m="${esc(p.id)}" aria-pressed="${p.id === state.scoreMarket}">${esc(p.label)}</button>`).join("");
   wrap.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     const m = btn && btn.dataset && btn.dataset.m;
@@ -3908,9 +3937,9 @@ async function init() {
     return;
   }
   const art = (state.summary && state.summary.artifacts) || null;
-  const needPat = !art || !art.patterns || art.patterns.exists;
-  const needRep = !art || !art.report || art.report.exists;
-  const needRepHtml = !art || !art.daily_report_html || art.daily_report_html.exists;
+  const needPat = !art || !art.patterns || (art.patterns.exists !== undefined ? asBoolFlag(art.patterns.exists) : true);
+  const needRep = !art || !art.report || (art.report.exists !== undefined ? asBoolFlag(art.report.exists) : true);
+  const needRepHtml = !art || !art.daily_report_html || (art.daily_report_html.exists !== undefined ? asBoolFlag(art.daily_report_html.exists) : true);
   const [patOutcome, repOutcome, repHtmlOutcome] = await Promise.allSettled([
     needPat ? fetch("site/patterns.json", { cache: "no-cache" }) : Promise.resolve(null),
     needRep ? fetch("site/report.json", { cache: "no-cache" }) : Promise.resolve(null),
@@ -3950,8 +3979,9 @@ async function init() {
   document.querySelectorAll('.nav-center a[href^="#"], .mobile-nav a[href^="#"]').forEach((a) => {
     a.addEventListener("click", () => openRadarAccordionsForHash(a.getAttribute("href")));
   });
-  const days = (state.summary.days || []).map((d) => d.date);
-  $("day").innerHTML = days.map((d) => `<option value="${d}">${esc(t("day_opt", { d, n: state.summary.days.find((x) => x.date === d).runs }))}</option>`).join("");
+  const validDays = (state.summary.days || []).filter((d) => d && typeof d.date === "string" && d.date);
+  const days = validDays.map((d) => d.date);
+  $("day").innerHTML = validDays.map((d) => `<option value="${esc(d.date)}">${esc(t("day_opt", { d: d.date, n: nonNegInt(d.runs, 0) }))}</option>`).join("");
   $("day").addEventListener("change", (e) => renderDay(e.target.value));
   renderDay(days[0] || "");
 }
