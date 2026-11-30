@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "object": "MarketDigest",
-  "trade_date": "2026-11-27",
+  "trade_date": "2026-11-30",
   "market": "us",
   "markets": [
     "us"
   ],
   "detail_url": "",
-  "generated_at": "2026-11-27T22:34:46.598804+00:00",
+  "generated_at": "2026-11-30T22:34:49.378632+00:00",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
     "blue_chip_income": "蓝筹收益质量",
@@ -27,135 +27,36 @@
       "market": "us",
       "market_name": "美股",
       "benchmark": "S&P 500 (SPY)",
-      "trade_date": "2026-11-27",
+      "trade_date": "2026-11-30",
       "strategy_count": 2,
       "strategies": [
         {
-          "run_id": "8bcf6ae035a0",
+          "run_id": "b4cf00cd388b",
           "strategy": "global_value",
           "display_name": "全球低估值",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-11-27T22:34:41.495958+00:00",
+          "created_at": "2026-11-30T22:34:43.099956+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "CTVA",
-              "name": "Corteva, Inc.",
-              "industry": "Basic Materials",
-              "price": 8.26,
-              "pe_ratio": 6.4,
-              "pb_ratio": 0.54,
-              "market_cap_yi": 55.1,
-              "final_score": 79.32,
-              "screen_score": 76.92,
-              "change_pct": 0.36,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "流动性+估值因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 2,
-              "code": "GDS",
-              "name": "GDS Holdings Limited",
+              "code": "FIS",
+              "name": "Fidelity National Information Services, Inc.",
               "industry": "Technology",
-              "price": 13.49,
-              "pe_ratio": 7.7,
-              "pb_ratio": 0.6,
-              "market_cap_yi": 27.0,
-              "final_score": 78.82,
-              "screen_score": 75.22,
-              "change_pct": -2.25,
+              "price": 27.6,
+              "pe_ratio": 4.1,
+              "pb_ratio": 0.88,
+              "market_cap_yi": 142.3,
+              "final_score": 80.53,
+              "screen_score": 76.93,
+              "change_pct": -2.16,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "超跌反转+流动性因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 3,
-              "code": "RUN",
-              "name": "Sunrun Inc.",
-              "industry": "Technology",
-              "price": 6.97,
-              "pe_ratio": 3.5,
-              "pb_ratio": 0.46,
-              "market_cap_yi": 16.9,
-              "final_score": 76.65,
-              "screen_score": 74.25,
-              "change_pct": 1.01,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "估值+活跃度因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 4,
-              "code": "ZIM",
-              "name": "ZIM Integrated Shipping Services Ltd.",
-              "industry": "Industrials",
-              "price": 30.62,
-              "pe_ratio": 4.4,
-              "pb_ratio": 0.79,
-              "market_cap_yi": 36.9,
-              "final_score": 76.58,
-              "screen_score": 74.18,
-              "change_pct": -0.84,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "估值+低波稳健因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 5,
-              "code": "CMCSA",
-              "name": "Comcast Corporation",
-              "industry": "Communication Services",
-              "price": 26.08,
-              "pe_ratio": 8.3,
-              "pb_ratio": 1.0,
-              "market_cap_yi": 926.1,
-              "final_score": 73.54,
-              "screen_score": 73.54,
-              "change_pct": 1.36,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
-              "announcement_risk_flags": []
-            }
-          ]
-        },
-        {
-          "run_id": "8e898863b040",
-          "strategy": "us_momentum_quality",
-          "display_name": "US Momentum Quality",
-          "market": "us",
-          "track": "rules",
-          "llm_ranked": false,
-          "llm_market_view": "",
-          "created_at": "2026-11-27T22:34:41.588498+00:00",
-          "pick_count": 5,
-          "degradation": [],
-          "picks": [
-            {
-              "rank": 1,
-              "code": "B",
-              "name": "Barrick Mining Corporation",
-              "industry": "Basic Materials",
-              "price": 36.54,
-              "pe_ratio": 9.3,
-              "pb_ratio": 2.16,
-              "market_cap_yi": 595.1,
-              "final_score": 81.39,
-              "screen_score": 79.59,
-              "change_pct": 5.85,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "流动性+活跃度因子靠前",
               "announcement_risk_flags": []
             },
             {
@@ -163,13 +64,13 @@
               "code": "PBR-A",
               "name": "Petróleo Brasileiro S.A. - Petrobras",
               "industry": "Energy",
-              "price": 14.99,
-              "pe_ratio": 3.6,
+              "price": 14.98,
+              "pe_ratio": 3.5,
               "pb_ratio": 0.96,
-              "market_cap_yi": 1026.3,
-              "final_score": 80.06,
-              "screen_score": 78.26,
-              "change_pct": 5.64,
+              "market_cap_yi": 1025.6,
+              "final_score": 77.86,
+              "screen_score": 75.46,
+              "change_pct": -0.07,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "市值规模+估值因子靠前",
@@ -177,33 +78,33 @@
             },
             {
               "rank": 3,
-              "code": "PBR",
-              "name": "Petróleo Brasileiro S.A. - Petrobras",
-              "industry": "Energy",
-              "price": 16.84,
-              "pe_ratio": 4.0,
-              "pb_ratio": 1.08,
-              "market_cap_yi": 1085.2,
-              "final_score": 79.19,
-              "screen_score": 77.39,
-              "change_pct": 4.92,
+              "code": "KSS",
+              "name": "Kohl's Corporation",
+              "industry": "Consumer Cyclical",
+              "price": 27.73,
+              "pe_ratio": 6.0,
+              "pb_ratio": 0.72,
+              "market_cap_yi": 31.4,
+              "final_score": 77.21,
+              "screen_score": 74.81,
+              "change_pct": -0.14,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "市值规模+流动性因子靠前",
+              "ranking_reason": "估值+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "QCOM",
-              "name": "QUALCOMM Incorporated",
-              "industry": "Technology",
-              "price": 179.27,
-              "pe_ratio": 14.1,
-              "pb_ratio": 6.32,
-              "market_cap_yi": 1918.2,
-              "final_score": 77.42,
-              "screen_score": 75.62,
-              "change_pct": 6.29,
+              "code": "CMCSA",
+              "name": "Comcast Corporation",
+              "industry": "Communication Services",
+              "price": 25.6,
+              "pe_ratio": 8.0,
+              "pb_ratio": 0.98,
+              "market_cap_yi": 909.1,
+              "final_score": 76.87,
+              "screen_score": 75.67,
+              "change_pct": -1.84,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+市值规模因子靠前",
@@ -211,19 +112,118 @@
             },
             {
               "rank": 5,
-              "code": "NU",
-              "name": "Nu Holdings Ltd.",
+              "code": "PBR",
+              "name": "Petróleo Brasileiro S.A. - Petrobras",
+              "industry": "Energy",
+              "price": 16.77,
+              "pe_ratio": 4.0,
+              "pb_ratio": 1.08,
+              "market_cap_yi": 1080.7,
+              "final_score": 75.42,
+              "screen_score": 75.42,
+              "change_pct": -0.42,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "市值规模+流动性因子靠前",
+              "announcement_risk_flags": []
+            }
+          ]
+        },
+        {
+          "run_id": "81940d2b4bcf",
+          "strategy": "us_momentum_quality",
+          "display_name": "US Momentum Quality",
+          "market": "us",
+          "track": "rules",
+          "llm_ranked": false,
+          "llm_market_view": "",
+          "created_at": "2026-11-30T22:34:43.155582+00:00",
+          "pick_count": 5,
+          "degradation": [],
+          "picks": [
+            {
+              "rank": 1,
+              "code": "C",
+              "name": "Citigroup Inc.",
               "industry": "Financial Services",
-              "price": 12.91,
-              "pe_ratio": 16.1,
-              "pb_ratio": 4.36,
-              "market_cap_yi": 624.7,
-              "final_score": 76.16,
-              "screen_score": 76.16,
-              "change_pct": 4.45,
+              "price": 117.12,
+              "pe_ratio": 11.2,
+              "pb_ratio": 1.01,
+              "market_cap_yi": 1938.6,
+              "final_score": 81.37,
+              "screen_score": 78.97,
+              "change_pct": 1.32,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "流动性+市值规模因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
+              "rank": 2,
+              "code": "DIS",
+              "name": "The Walt Disney Company",
+              "industry": "Communication Services",
+              "price": 128.59,
+              "pe_ratio": 22.6,
+              "pb_ratio": 2.0,
+              "market_cap_yi": 2196.4,
+              "final_score": 78.8,
+              "screen_score": 78.8,
+              "change_pct": 1.06,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "流动性+市值规模因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
+              "rank": 3,
+              "code": "HON",
+              "name": "Honeywell International Inc.",
+              "industry": "Industrials",
+              "price": 228.18,
+              "pe_ratio": 11.1,
+              "pb_ratio": 3.23,
+              "market_cap_yi": 724.1,
+              "final_score": 76.89,
+              "screen_score": 76.89,
+              "change_pct": -0.13,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
+              "rank": 4,
+              "code": "VLO",
+              "name": "Valero Energy Corporation",
+              "industry": "Energy",
+              "price": 339.65,
+              "pe_ratio": 7.7,
+              "pb_ratio": 3.39,
+              "market_cap_yi": 947.2,
+              "final_score": 76.89,
+              "screen_score": 76.89,
+              "change_pct": 3.11,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "流动性+市值规模因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
+              "rank": 5,
+              "code": "EOG",
+              "name": "EOG Resources, Inc.",
+              "industry": "Energy",
+              "price": 151.52,
+              "pe_ratio": 9.8,
+              "pb_ratio": 2.38,
+              "market_cap_yi": 785.6,
+              "final_score": 76.8,
+              "screen_score": 76.8,
+              "change_pct": 1.9,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "流动性+市值规模因子靠前",
               "announcement_risk_flags": []
             }
           ]
@@ -231,9 +231,9 @@
       ],
       "top_picks": [
         {
-          "code": "B",
-          "name": "Barrick Mining Corporation",
-          "industry": "Basic Materials",
+          "code": "C",
+          "name": "Citigroup Inc.",
+          "industry": "Financial Services",
           "strategy_count": 1,
           "strategies": [
             "us_momentum_quality"
@@ -241,12 +241,48 @@
           "strategy_display_names": [
             "US Momentum Quality"
           ],
-          "avg_final_score": 81.39,
-          "price": 36.54,
-          "pe_ratio": 9.3,
-          "pb_ratio": 2.16,
-          "change_pct": 5.85,
-          "ranking_reason": "流动性+活跃度因子靠前"
+          "avg_final_score": 81.37,
+          "price": 117.12,
+          "pe_ratio": 11.2,
+          "pb_ratio": 1.01,
+          "change_pct": 1.32,
+          "ranking_reason": "流动性+市值规模因子靠前"
+        },
+        {
+          "code": "FIS",
+          "name": "Fidelity National Information Services, Inc.",
+          "industry": "Technology",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 80.53,
+          "price": 27.6,
+          "pe_ratio": 4.1,
+          "pb_ratio": 0.88,
+          "change_pct": -2.16,
+          "ranking_reason": "超跌反转+流动性因子靠前"
+        },
+        {
+          "code": "DIS",
+          "name": "The Walt Disney Company",
+          "industry": "Communication Services",
+          "strategy_count": 1,
+          "strategies": [
+            "us_momentum_quality"
+          ],
+          "strategy_display_names": [
+            "US Momentum Quality"
+          ],
+          "avg_final_score": 78.8,
+          "price": 128.59,
+          "pe_ratio": 22.6,
+          "pb_ratio": 2.0,
+          "change_pct": 1.06,
+          "ranking_reason": "流动性+市值规模因子靠前"
         },
         {
           "code": "PBR-A",
@@ -254,22 +290,22 @@
           "industry": "Energy",
           "strategy_count": 1,
           "strategies": [
-            "us_momentum_quality"
+            "global_value"
           ],
           "strategy_display_names": [
-            "US Momentum Quality"
+            "全球低估值"
           ],
-          "avg_final_score": 80.06,
-          "price": 14.99,
-          "pe_ratio": 3.6,
+          "avg_final_score": 77.86,
+          "price": 14.98,
+          "pe_ratio": 3.5,
           "pb_ratio": 0.96,
-          "change_pct": 5.64,
+          "change_pct": -0.07,
           "ranking_reason": "市值规模+估值因子靠前"
         },
         {
-          "code": "CTVA",
-          "name": "Corteva, Inc.",
-          "industry": "Basic Materials",
+          "code": "KSS",
+          "name": "Kohl's Corporation",
+          "industry": "Consumer Cyclical",
           "strategy_count": 1,
           "strategies": [
             "global_value"
@@ -277,17 +313,17 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 79.32,
-          "price": 8.26,
-          "pe_ratio": 6.4,
-          "pb_ratio": 0.54,
-          "change_pct": 0.36,
-          "ranking_reason": "流动性+估值因子靠前"
+          "avg_final_score": 77.21,
+          "price": 27.73,
+          "pe_ratio": 6.0,
+          "pb_ratio": 0.72,
+          "change_pct": -0.14,
+          "ranking_reason": "估值+流动性因子靠前"
         },
         {
-          "code": "PBR",
-          "name": "Petróleo Brasileiro S.A. - Petrobras",
-          "industry": "Energy",
+          "code": "HON",
+          "name": "Honeywell International Inc.",
+          "industry": "Industrials",
           "strategy_count": 1,
           "strategies": [
             "us_momentum_quality"
@@ -295,48 +331,12 @@
           "strategy_display_names": [
             "US Momentum Quality"
           ],
-          "avg_final_score": 79.19,
-          "price": 16.84,
-          "pe_ratio": 4.0,
-          "pb_ratio": 1.08,
-          "change_pct": 4.92,
-          "ranking_reason": "市值规模+流动性因子靠前"
-        },
-        {
-          "code": "GDS",
-          "name": "GDS Holdings Limited",
-          "industry": "Technology",
-          "strategy_count": 1,
-          "strategies": [
-            "global_value"
-          ],
-          "strategy_display_names": [
-            "全球低估值"
-          ],
-          "avg_final_score": 78.82,
-          "price": 13.49,
-          "pe_ratio": 7.7,
-          "pb_ratio": 0.6,
-          "change_pct": -2.25,
-          "ranking_reason": "超跌反转+流动性因子靠前"
-        },
-        {
-          "code": "QCOM",
-          "name": "QUALCOMM Incorporated",
-          "industry": "Technology",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 77.42,
-          "price": 179.27,
-          "pe_ratio": 14.1,
-          "pb_ratio": 6.32,
-          "change_pct": 6.29,
-          "ranking_reason": "流动性+市值规模因子靠前"
+          "avg_final_score": 76.89,
+          "price": 228.18,
+          "pe_ratio": 11.1,
+          "pb_ratio": 3.23,
+          "change_pct": -0.13,
+          "ranking_reason": "流动性+活跃度因子靠前"
         }
       ]
     }
@@ -347,6 +347,6 @@
     "errors": []
   },
   "degradation": [],
-  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-11-27)｜美股**\n- **美股**（2 组策略 · 2026-11-27）：B Barrick (81.4分)、PBR-A Petróleo(80.1分)、CTVA Corteva,(79.3分)\n注：量化形态观测与回测基准，非投资建议。",
-  "im_card_chars": 149
+  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-11-30)｜美股**\n- **美股**（2 组策略 · 2026-11-30）：C Citigrou(81.4分)、FIS Fidelity(80.5分)、DIS The Walt(78.8分)\n注：量化形态观测与回测基准，非投资建议。",
+  "im_card_chars": 146
 }
