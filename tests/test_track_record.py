@@ -630,3 +630,83 @@ def test_track_record_page_mobile_nav_covers_all_sections():
     assert mobile_links == desktop_links
     assert ".mobile-nav { display: flex; }" in html
     assert '.mobile-nav a[href^="#"]' in html
+
+
+def test_track_record_guards_malformed_runs_reports_logs_sitemap_feed_and_unknown_markets(tmp_path: Path) -> None:
+    runs_dir = tmp_path / "data" / "runs"
+    logs_dir = tmp_path / "data" / "logs"
+    pats_dir = tmp_path / "data" / "patterns"
+    site_dir = tmp_path / "site"
+    for d in (runs_dir, logs_dir, pats_dir, site_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    (runs_dir / "bad_pick.json").write_text(
+        json.dumps(
+            {
+                "run_id": "2026-11-30_custom_trend",
+                "market": "custom_mkt",
+                "strategy": "trend_leader",
+                "llm_ranked": "false",
+                "created_at": "2026-11-30T15:30:00+08:00",
+                "degradation": "timeout",
+                "picks": [
+                    {
+                        "rank": 1,
+                        "code": "000001",
+                        "name": "平安",
+                        "industry": "银行",
+                        "price": float("nan"),
+                        "final_score": True,
+                        "ranking_reason": True,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (site_dir / "evaluation.json").write_text("[]", encoding="utf-8")
+    (logs_dir / "2026-11-30-asia.json").write_text("[]", encoding="utf-8")
+    (pats_dir / "2026-11-30.json").write_text(
+        json.dumps({"trade_date": "2026-11-30", "market_regime": [], "counts_by_pattern": []}),
+        encoding="utf-8",
+    )
+    (pats_dir / "replay.json").write_text(json.dumps({"patterns": "bad"}), encoding="utf-8")
+    (site_dir / "report.json").write_text(
+        json.dumps(
+            {
+                "object": "DailyReport",
+                "trade_date": "2026-11-30",
+                "pack_is_stale": "false",
+                "announcement_risks": {
+                    "checked_count": 1,
+                    "flagged_items": [{"code": "000001", "name": "平安", "negative_event_flags": "减持"}],
+                },
+                "market_news": {"items": [], "candidate_news": []},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = track_record.load_runs(tmp_path)
+    assert len(loaded) == 1
+    assert loaded[0]["llm_ranked"] is False
+    assert loaded[0]["degradation"] == 1
+    assert loaded[0]["degradation_notes"] == ["timeout"]
+    assert loaded[0]["picks"][0]["final_score"] is None
+    assert "ranking_reason" not in loaded[0]["picks"][0]
+
+    summary = track_record.build_site(tmp_path)
+    assert summary["markets"] == [{"id": "custom_mkt", "name": "CUSTOM_MKT", "benchmark": ""}]
+    assert summary["latest_report"]["pack_is_stale"] is False
+    assert summary["latest_report"]["announcement_risks"]["flagged_items"][0]["negative_event_flags"] == ["减持"]
+
+    assert track_record._resolve_dashboard_url(True) == "https://alphasift.zhulinsen.tech/"  # type: ignore[arg-type]
+    assert track_record._resolve_dashboard_url("javascript:alert(1)") == "https://alphasift.zhulinsen.tech/"
+    sm = track_record.render_sitemap_xml({"days": ["bad"], "artifacts": {"daily_report_html": {"exists": "false"}}})
+    assert "daily_report.html" not in sm
+    atom = track_record.render_atom_feed(
+        {"scorecard": ["bad"], "days": [{"date": "2026-11-30", "runs": -3}], "latest": {"cn": ["bad"]}, "strategy_names": []},  # type: ignore[dict-item]
+        max_entries=True,  # type: ignore[arg-type]
+    )
+    assert "<feed" in atom
+    assert "# AlphaSift track record" in track_record.render_readme(None)  # type: ignore[arg-type]

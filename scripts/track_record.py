@@ -41,6 +41,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from alphasift.jsonutil import atomic_write_strict_json, atomic_write_text, finite_float, safe_int  # noqa: E402
+from alphasift.normalize import safe_bool, safe_text  # noqa: E402
 
 SESSIONS = {"asia": ["cn", "hk", "jp", "kr", "tw", "in"], "us": ["us"]}
 WINDOWS = [5, 10, 20]
@@ -54,6 +55,48 @@ RECENT_DAYS_IN_SUMMARY = 30
 NEXT_OPEN_SWITCH_DATE = os.getenv("ALPHASIFT_NEXT_OPEN_SWITCH_DATE", "2026-11-21")
 MIN_PAIRED_AI_DAYS = 10
 PICK_FIELDS = ("rank", "code", "name", "industry", "price", "pe_ratio", "pb_ratio", "final_score")
+_FLOAT_PICK_FIELDS = frozenset({"price", "pe_ratio", "pb_ratio", "final_score"})
+
+
+def _clean_text(value: object, *, max_len: int | None = None) -> str:
+    if isinstance(value, bool):
+        return ""
+    return safe_text(value, max_len=max_len)
+
+
+def _coerce_bool(value: object, *, default: bool = False) -> bool:
+    parsed = safe_bool(value)
+    return default if parsed is None else parsed
+
+
+def _non_neg_int(value: object, *, default: int = 0) -> int:
+    return max(safe_int(value, default=default), 0)
+
+
+def _as_dict(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_dict_list(value: object) -> list[dict[str, Any]]:
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+        return [item for item in value if isinstance(item, dict)]
+    return []
+
+
+def _coerce_str_list(value: object) -> list[str]:
+    if value is None or isinstance(value, (bool, bytes, bytearray, dict)):
+        return []
+    if isinstance(value, str):
+        text = _clean_text(value)
+        return [text] if text else []
+    if isinstance(value, (Sequence, set, frozenset)):
+        out: list[str] = []
+        for item in value:
+            text = _clean_text(item)
+            if text:
+                out.append(text)
+        return out
+    return []
 
 
 # --------------------------------------------------------------------------- screen
@@ -915,33 +958,42 @@ def load_runs(track: Path) -> list[dict[str, Any]]:
     runs = []
     for path in (track / "data" / "runs").glob("*.json"):
         data = _read_json(path)
-        if not isinstance(data, dict) or not data.get("run_id"):
+        if not isinstance(data, dict) or not _clean_text(data.get("run_id")):
             continue
-        market = data.get("market") or "cn"
+        market = _clean_text(data.get("market")).lower() or "cn"
+        is_llm = _coerce_bool(data.get("llm_ranked"), default=False)
+        deg_notes = _coerce_str_list(data.get("degradation"))
+        created_at = _clean_text(data.get("created_at"))
         runs.append({
             "path": str(path),
-            "run_id": data["run_id"],
+            "run_id": _clean_text(data["run_id"]),
             "market": market,
-            "strategy": data.get("strategy", ""),
-            "track": str(data.get("track") or ("ai" if data.get("llm_ranked") else "rules")),
-            "llm_ranked": bool(data.get("llm_ranked", False)),
-            "strategy_version": data.get("strategy_version", ""),
-            "created_at": data.get("created_at", ""),
-            "date": session_date(market, data.get("created_at", "")),
+            "strategy": _clean_text(data.get("strategy")),
+            "track": _clean_text(data.get("track")) or ("ai" if is_llm else "rules"),
+            "llm_ranked": is_llm,
+            "strategy_version": _clean_text(data.get("strategy_version")),
+            "created_at": created_at,
+            "date": session_date(market, created_at),
             "snapshot_count": data.get("snapshot_count"),
             "after_filter_count": data.get("after_filter_count"),
-            "snapshot_source": data.get("snapshot_source", ""),
-            "degradation": len(data.get("degradation") or []),
-            "degradation_notes": [str(item)[:140] for item in (data.get("degradation") or [])[:4] if str(item).strip()],
+            "snapshot_source": _clean_text(data.get("snapshot_source")),
+            "degradation": len(deg_notes),
+            "degradation_notes": [item[:140] for item in deg_notes[:4]],
             "picks": [
                 {
                     **{
-                        key: _round(pick.get(key)) if isinstance(pick.get(key), float) else pick.get(key)
+                        key: _round(pick.get(key))
+                        if (key in _FLOAT_PICK_FIELDS or isinstance(pick.get(key), float))
+                        else pick.get(key)
                         for key in PICK_FIELDS
                     },
-                    **({"ranking_reason": str(pick["ranking_reason"])} if pick.get("ranking_reason") else {}),
+                    **(
+                        {"ranking_reason": reason}
+                        if (reason := _clean_text(pick.get("ranking_reason")))
+                        else {}
+                    ),
                 }
-                for pick in data.get("picks", []) if isinstance(pick, dict)
+                for pick in _as_dict_list(data.get("picks"))
             ],
         })
     return sorted(runs, key=lambda run: run["created_at"])
@@ -955,84 +1007,89 @@ def session_date(market: str, created_at: str) -> str:
     created = parse_timestamp(created_at)
     if created is None:
         return created_at[:10]
-    settled = latest_settled_close(market, created)
-    if settled is not None:
-        return settled[0].isoformat()
-    return created.astimezone(ZoneInfo(get_market(market).timezone)).date().isoformat()
+    try:
+        settled = latest_settled_close(market, created)
+        if settled is not None:
+            return settled[0].isoformat()
+        return created.astimezone(ZoneInfo(get_market(market).timezone)).date().isoformat()
+    except (KeyError, ValueError):
+        return created.date().isoformat()
 
 
 def _load_latest_report_summary(path: Path) -> dict[str, Any] | None:
     data = _read_json(path)
     if not isinstance(data, dict) or data.get("object") != "DailyReport":
         return None
-    ann = data.get("announcement_risks") or {}
+    ann = _as_dict(data.get("announcement_risks"))
     flagged = [
         {
-            "code": item.get("code"),
-            "name": item.get("name"),
-            "negative_event_flags": list(item.get("negative_event_flags") or []),
-            "announcement_summary": item.get("announcement_summary", ""),
+            "code": _clean_text(item.get("code")) or item.get("code"),
+            "name": _clean_text(item.get("name")) or item.get("name"),
+            "negative_event_flags": _coerce_str_list(item.get("negative_event_flags")),
+            "announcement_summary": _clean_text(item.get("announcement_summary")),
         }
-        for item in (ann.get("flagged_items") or [])
+        for item in _as_dict_list(ann.get("flagged_items"))
     ]
-    syn = data.get("cross_strategy_synthesis") if isinstance(data.get("cross_strategy_synthesis"), dict) else {}
+    syn = _as_dict(data.get("cross_strategy_synthesis"))
     compact_syn = (
         {
-            "consensus_picks": list((syn.get("consensus_picks") or [])[:5]),
-            "sector_concentration": list((syn.get("sector_concentration") or [])[:5]),
-            "resonance_count": len(syn.get("strategy_pattern_resonance") or []),
+            "consensus_picks": _as_dict_list(syn.get("consensus_picks"))[:5],
+            "sector_concentration": _as_dict_list(syn.get("sector_concentration"))[:5],
+            "resonance_count": len(_as_dict_list(syn.get("strategy_pattern_resonance"))),
         }
         if syn
         else None
     )
     ai_brief = data.get("ai_brief") if isinstance(data.get("ai_brief"), dict) else None
-    raw_news = data.get("market_news") if isinstance(data.get("market_news"), dict) else {}
+    raw_news = _as_dict(data.get("market_news"))
+    raw_cand_news = _as_dict(raw_news.get("candidate_news"))
+    news_items_list = _as_dict_list(raw_news.get("items"))
     compact_news = (
         {
             "items": [
                 {
-                    "title": str(it.get("title") or "")[:140],
-                    "source": str(it.get("source") or ""),
-                    "time": str(it.get("time") or ""),
-                    "url": str(it.get("url") or ""),
+                    "title": _clean_text(it.get("title"), max_len=140),
+                    "source": _clean_text(it.get("source")),
+                    "time": _clean_text(it.get("time")),
+                    "url": _clean_text(it.get("url")),
                 }
-                for it in (raw_news.get("items") or [])[:5]
-                if isinstance(it, dict) and str(it.get("title") or "").strip()
+                for it in news_items_list[:5]
+                if _clean_text(it.get("title"))
             ],
-            "sources": [str(s) for s in (raw_news.get("sources") or [])[:4] if str(s).strip()],
+            "sources": _coerce_str_list(raw_news.get("sources"))[:4],
             "candidate_news": {
                 str(code): [
                     {
-                        "title": str(n.get("title") or "")[:120],
-                        "source": str(n.get("source") or ""),
-                        "date": str(n.get("date") or ""),
+                        "title": _clean_text(n.get("title"), max_len=120),
+                        "source": _clean_text(n.get("source")),
+                        "date": _clean_text(n.get("date")),
                     }
-                    for n in (items or [])[:2]
-                    if isinstance(n, dict) and str(n.get("title") or "").strip()
+                    for n in _as_dict_list(items)[:2]
+                    if _clean_text(n.get("title"))
                 ]
-                for code, items in list((raw_news.get("candidate_news") or {}).items())[:8]
+                for code, items in list(raw_cand_news.items())[:8]
             },
         }
-        if (raw_news.get("items") or raw_news.get("candidate_news"))
+        if (news_items_list or raw_cand_news)
         else None
     )
     return {
         "trade_date": data.get("trade_date"),
         "pack_trade_date": data.get("pack_trade_date"),
         "expected_trade_date": data.get("expected_trade_date"),
-        "pack_is_stale": bool(data.get("pack_is_stale", False)),
+        "pack_is_stale": _coerce_bool(data.get("pack_is_stale"), default=False),
         "stale_reason": data.get("stale_reason"),
-        "ai_highlights": list(data.get("ai_highlights") or []),
+        "ai_highlights": _as_dict_list(data.get("ai_highlights")),
         "cross_strategy_synthesis": compact_syn,
         "ai_brief": ai_brief,
         "market_news": compact_news,
         "announcement_risks": {
-            "checked_count": max(safe_int(ann.get("checked_count"), default=0), 0),
+            "checked_count": _non_neg_int(ann.get("checked_count"), default=0),
             "flagged_count": len(flagged),
             "flagged_items": flagged,
-            "errors": list(ann.get("errors") or []),
+            "errors": _coerce_str_list(ann.get("errors")),
         },
-        "degradation": list(data.get("degradation") or []),
+        "degradation": _coerce_str_list(data.get("degradation")),
     }
 
 
@@ -1043,17 +1100,19 @@ def build_site(track: Path) -> dict[str, Any]:
     site = track / "site"
     (site / "days").mkdir(parents=True, exist_ok=True)
     runs = load_runs(track)
-    eval_payload = _read_json(site / "evaluation.json") or {}
-    evaluation = eval_payload.get("runs", {})
-    switch_date = eval_payload.get("entry_mode_switch_date") or NEXT_OPEN_SWITCH_DATE
+    eval_payload = _as_dict(_read_json(site / "evaluation.json"))
+    evaluation = _as_dict(eval_payload.get("runs"))
+    switch_date = _clean_text(eval_payload.get("entry_mode_switch_date")) or NEXT_OPEN_SWITCH_DATE
     names = {info.name: info.display_name for info in list_strategies()}
 
     for run in runs:
-        windows = (evaluation.get(run["run_id"]) or {}).get("windows", {})
-        run["evaluation"] = {w: _run_window_summary(item) for w, item in windows.items()}
+        windows = _as_dict(_as_dict(evaluation.get(run["run_id"])).get("windows"))
+        run["evaluation"] = {w: _run_window_summary(_as_dict(item)) for w, item in windows.items()}
         for pick in run["picks"]:
             pick["evaluation"] = {
-                w: item.get("picks", {}).get(pick["code"]) for w, item in windows.items() if "picks" in item
+                w: _as_dict(item).get("picks", {}).get(pick["code"])
+                for w, item in windows.items()
+                if isinstance(item, dict) and isinstance(item.get("picks"), dict)
             }
 
     by_day: dict[str, list[dict[str, Any]]] = {}
@@ -1063,22 +1122,26 @@ def build_site(track: Path) -> dict[str, Any]:
         payload = {"date": day, "runs": [{k: v for k, v in run.items() if k != "path"} for run in day_runs]}
         atomic_write_strict_json(site / "days" / f"{day}.json", payload, indent=None)
 
-    markets = sorted({run["market"] for run in runs}, key=lambda m: list(SESSIONS["asia"] + SESSIONS["us"]).index(m))
+    known_order = list(SESSIONS["asia"] + SESSIONS["us"])
+    markets = sorted(
+        {run["market"] for run in runs},
+        key=lambda m: known_order.index(m) if m in known_order else len(known_order),
+    )
     sc = scorecard(runs, evaluation)
     tc = track_comparison(runs, evaluation)
     pb = _build_pattern_board(track)
     if pb is not None:
         atomic_write_strict_json(site / "patterns.json", pb, indent=None)
-        latest_pat = pb["latest"]
+        latest_pat = _as_dict(pb.get("latest"))
         pb_summary: dict[str, Any] | None = {
             "latest": {
                 "trade_date": latest_pat.get("trade_date"),
                 "pack_trade_date": latest_pat.get("pack_trade_date"),
                 "expected_trade_date": latest_pat.get("expected_trade_date"),
-                "pack_is_stale": bool(latest_pat.get("pack_is_stale", False)),
+                "pack_is_stale": _coerce_bool(latest_pat.get("pack_is_stale"), default=False),
                 "stale_reason": latest_pat.get("stale_reason"),
                 "market_regime": latest_pat.get("market_regime"),
-                "counts_by_pattern": latest_pat.get("counts_by_pattern", {}),
+                "counts_by_pattern": _as_dict(latest_pat.get("counts_by_pattern")),
             },
             "history": pb["history"],
             "has_replay": pb.get("replay") is not None,
@@ -1119,13 +1182,14 @@ def build_site(track: Path) -> dict[str, Any]:
         "files": integrity_files,
         "manifest_path": "site/manifest.sha256",
     }
+    latest_pat_dict = _as_dict(pb.get("latest")) if pb else {}
     artifacts = {
         "patterns": {
             "exists": pb is not None,
             "path": "site/patterns.json",
-            "trade_date": pb["latest"].get("trade_date") if pb else None,
-            "expected_trade_date": pb["latest"].get("expected_trade_date") if pb else None,
-            "pack_is_stale": bool(pb["latest"].get("pack_is_stale", False)) if pb else False,
+            "trade_date": latest_pat_dict.get("trade_date") if pb else None,
+            "expected_trade_date": latest_pat_dict.get("expected_trade_date") if pb else None,
+            "pack_is_stale": _coerce_bool(latest_pat_dict.get("pack_is_stale"), default=False) if pb else False,
             "has_replay": bool(pb and pb.get("replay")),
             "reason": None if pb is not None else "cn_daily_pack_unavailable",
         },
@@ -1134,7 +1198,7 @@ def build_site(track: Path) -> dict[str, Any]:
             "path": "site/report.json",
             "trade_date": latest_report.get("trade_date") if latest_report else None,
             "expected_trade_date": latest_report.get("expected_trade_date") if latest_report else None,
-            "pack_is_stale": bool(latest_report.get("pack_is_stale", False)) if latest_report else False,
+            "pack_is_stale": _coerce_bool(latest_report.get("pack_is_stale"), default=False) if latest_report else False,
             "reason": None if report_file.is_file() else "cn_daily_pack_unavailable",
         },
         "daily_report_html": {
@@ -1142,18 +1206,23 @@ def build_site(track: Path) -> dict[str, Any]:
             "path": "site/daily_report.html",
             "trade_date": latest_report.get("trade_date") if latest_report else None,
             "expected_trade_date": latest_report.get("expected_trade_date") if latest_report else None,
-            "pack_is_stale": bool(latest_report.get("pack_is_stale", False)) if latest_report else False,
+            "pack_is_stale": _coerce_bool(latest_report.get("pack_is_stale"), default=False) if latest_report else False,
             "reason": None if report_html_file.is_file() else "cn_daily_pack_unavailable",
         },
     }
+    def _market_meta(mkt: str) -> dict[str, str]:
+        try:
+            spec = get_market(mkt)
+            return {"id": mkt, "name": spec.name, "benchmark": spec.benchmark_name}
+        except (KeyError, ValueError):
+            return {"id": mkt, "name": mkt.upper(), "benchmark": ""}
+
     summary = {
         "generated_at": _now(),
         "windows": WINDOWS,
         "entry_mode_switch_date": switch_date,
         "strategy_names": names,
-        "markets": [
-            {"id": m, "name": get_market(m).name, "benchmark": get_market(m).benchmark_name} for m in markets
-        ],
+        "markets": [_market_meta(m) for m in markets],
         "sessions": _latest_logs(track),
         "scorecard": sc,
         "track_comparison": tc,
@@ -1490,7 +1559,7 @@ def _build_pattern_board(track: Path) -> dict[str, Any] | None:
         if not isinstance(data, dict) or not data.get("trade_date"):
             continue
         latest_payload = data
-        reg = data.get("market_regime") or {}
+        reg = _as_dict(data.get("market_regime"))
         history.append({
             "trade_date": data.get("trade_date"),
             "regime_stage": reg.get("regime_stage"),
@@ -1499,7 +1568,7 @@ def _build_pattern_board(track: Path) -> dict[str, Any] | None:
             "non_st_limit_up_count": reg.get("non_st_limit_up_count"),
             "non_st_limit_down_count": reg.get("non_st_limit_down_count"),
             "max_consecutive_limit_up": reg.get("max_consecutive_limit_up"),
-            "counts_by_pattern": data.get("counts_by_pattern", {}),
+            "counts_by_pattern": _as_dict(data.get("counts_by_pattern")),
         })
     if latest_payload is None:
         return None
@@ -1533,7 +1602,7 @@ def _build_pattern_board(track: Path) -> dict[str, Any] | None:
                     "by_overhead_supply": item.get("by_overhead_supply"),
                     "walk_forward_regime_audit": item.get("walk_forward_regime_audit"),
                 }
-                for item in (replay.get("patterns") or [])
+                for item in _as_dict_list(replay.get("patterns"))
             ],
         }
     return {
@@ -1581,8 +1650,10 @@ def _latest_logs(track: Path) -> dict[str, Any]:
     for session in SESSIONS:
         logs = sorted((track / "data" / "logs").glob(f"*-{session}.json"))
         if logs:
-            log = _read_json(logs[-1]) or {}
-            entries = log.get("entries", [])
+            log = _as_dict(_read_json(logs[-1]))
+            if not log:
+                continue
+            entries = _as_dict_list(log.get("entries"))
             skipped = sum(1 for e in entries if e.get("status") in SKIPPED_STATUSES)
             out[session] = {
                 "finished_at": log.get("finished_at"),
@@ -1598,8 +1669,9 @@ def _latest_logs(track: Path) -> dict[str, Any]:
 
 
 def render_readme(summary: dict[str, Any]) -> str:
-    names = summary["strategy_names"]
-    switch_d = summary.get("entry_mode_switch_date") or NEXT_OPEN_SWITCH_DATE
+    sum_obj = _as_dict(summary)
+    names = _as_dict(sum_obj.get("strategy_names"))
+    switch_d = _clean_text(sum_obj.get("entry_mode_switch_date")) or NEXT_OPEN_SWITCH_DATE
     lines = [
         "# AlphaSift track record",
         "",
@@ -1610,7 +1682,7 @@ def render_readme(summary: dict[str, Any]) -> str:
         "",
         "**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: "
         "[ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · "
-        f"Updated {summary['generated_at']} · {summary['run_count']} saved runs",
+        f"Updated {_clean_text(sum_obj.get('generated_at')) or '-'} · {_non_neg_int(sum_obj.get('run_count'))} saved runs",
         "",
         f"> For research only, not investment advice. From {switch_d}, entry uses `next_open` "
         "(explicitly tracking one-price limit-up untradable blocks); legacy pre-switch runs used signal-day `close`. "
@@ -1621,22 +1693,28 @@ def render_readme(summary: dict[str, Any]) -> str:
         "| Market | Strategy | Runs | T+5 n | T+5 excess | T+5 beat | T+20 n | T+20 excess | T+20 beat |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for row in summary["scorecard"]:
-        w5, w20 = row["windows"]["5"], row["windows"]["20"]
-        track_suffix = " [AI]" if row.get("track") == "ai" else ""
+    for row in _as_dict_list(sum_obj.get("scorecard")):
+        windows = _as_dict(row.get("windows"))
+        w5, w20 = _as_dict(windows.get("5")), _as_dict(windows.get("20"))
+        track_suffix = " [AI]" if _clean_text(row.get("track")) == "ai" else ""
+        strat_key = _clean_text(row.get("strategy"))
         lines.append(
-            f"| {row['market']} | {names.get(row['strategy'], row['strategy'])}{track_suffix} | {row['runs']} "
-            f"| {w5['matched']} | {_pct(w5['average_excess_return_pct'])} | {_rate(w5['beat_rate'])} "
-            f"| {w20['matched']} | {_pct(w20['average_excess_return_pct'])} | {_rate(w20['beat_rate'])} |"
+            f"| {_clean_text(row.get('market'))} | {_clean_text(names.get(strat_key)) or strat_key}{track_suffix} | {_non_neg_int(row.get('runs'))} "
+            f"| {_non_neg_int(w5.get('matched'))} | {_pct(w5.get('average_excess_return_pct'))} | {_rate(w5.get('beat_rate'))} "
+            f"| {_non_neg_int(w20.get('matched'))} | {_pct(w20.get('average_excess_return_pct'))} | {_rate(w20.get('beat_rate'))} |"
         )
     lines += ["", "## Latest session", ""]
-    for session, info in summary["sessions"].items():
-        skipped_note = f" ({info['skipped']} skipped)" if info.get("skipped") else ""
+    for session, raw_info in _as_dict(sum_obj.get("sessions")).items():
+        info = _as_dict(raw_info)
+        if not info:
+            continue
+        skipped_cnt = _non_neg_int(info.get("skipped"))
+        skipped_note = f" ({skipped_cnt} skipped)" if skipped_cnt else ""
         lines.append(
-            f"- **{session}** finished {info['finished_at']}: {info['ok']}/{info['total']} strategies ok{skipped_note}"
+            f"- **{session}** finished {info.get('finished_at')}: {_non_neg_int(info.get('ok'))}/{_non_neg_int(info.get('total'))} strategies ok{skipped_note}"
         )
-        for failure in info["failures"]:
-            lines.append(f"  - {failure['market']} {failure['strategy']}: {failure['status']} {failure.get('error', '')}")
+        for failure in _as_dict_list(info.get("failures")):
+            lines.append(f"  - {failure.get('market', '')} {failure.get('strategy', '')}: {failure.get('status', '')} {failure.get('error', '')}")
     lines += ["", "Raw runs: [`data/runs/`](data/runs) · derived site data: [`site/`](site)", ""]
     return "\n".join(lines)
 
@@ -1646,10 +1724,11 @@ def _atom_escape_attr(value: str) -> str:
 
 
 def _resolve_dashboard_url(dashboard_url: str | None = None) -> str:
-    base = (
-        str(dashboard_url or os.getenv("ALPHASIFT_DASHBOARD_URL") or "https://alphasift.zhulinsen.tech/").strip()
-        or "https://alphasift.zhulinsen.tech/"
-    )
+    default_url = "https://alphasift.zhulinsen.tech/"
+    raw = dashboard_url if dashboard_url is not None else os.getenv("ALPHASIFT_DASHBOARD_URL")
+    base = _clean_text(raw)
+    if not base or not base.lower().startswith(("http://", "https://")):
+        base = default_url
     if not base.endswith("/"):
         base += "/"
     return base
@@ -1663,17 +1742,18 @@ def render_robots_txt(*, dashboard_url: str | None = None) -> str:
 
 def render_sitemap_xml(summary: dict[str, Any], *, dashboard_url: str | None = None) -> str:
     """Render a minimal sitemap.xml covering the live dashboard, printable report, and Atom feed."""
+    sum_obj = _as_dict(summary)
     base = _resolve_dashboard_url(dashboard_url)
-    days = summary.get("days") or []
-    latest_day = str(days[0].get("date") or "").strip() if days and isinstance(days[0], dict) else ""
-    fallback_date = latest_day or str(summary.get("generated_at") or _now())[:10]
+    days = _as_dict_list(sum_obj.get("days"))
+    latest_day = _clean_text(days[0].get("date")) if days else ""
+    fallback_date = latest_day or _clean_text(sum_obj.get("generated_at") or _now())[:10]
 
     urls: list[tuple[str, str, str, str]] = [
         (base, fallback_date, "daily", "1.0"),
     ]
-    report_html_art = ((summary.get("artifacts") or {}).get("daily_report_html") or {})
-    if report_html_art.get("exists"):
-        rep_date = str(report_html_art.get("trade_date") or "").strip() or fallback_date
+    report_html_art = _as_dict(_as_dict(sum_obj.get("artifacts")).get("daily_report_html"))
+    if _coerce_bool(report_html_art.get("exists"), default=False):
+        rep_date = _clean_text(report_html_art.get("trade_date")) or fallback_date
         urls.append((f"{base}site/daily_report.html", rep_date, "daily", "0.8"))
     urls.append((f"{base}site/feed.xml", fallback_date, "daily", "0.6"))
 
@@ -1704,47 +1784,51 @@ def render_atom_feed(
     max_entries: int = 14,
 ) -> str:
     """Render an Atom 1.0 RSS feed (zero external dependencies) for static Pages subscriptions."""
+    sum_obj = _as_dict(summary)
     base = _resolve_dashboard_url(dashboard_url)
     feed_url = f"{base}site/feed.xml"
     report_url = f"{base}site/daily_report.html"
-    updated = str(summary.get("generated_at") or _now())
+    updated = _clean_text(sum_obj.get("generated_at")) or _now()
+    strategy_names = _as_dict(sum_obj.get("strategy_names"))
 
-    sc = summary.get("scorecard") or []
+    sc = _as_dict_list(sum_obj.get("scorecard"))
     t5_leaders = [
         r
         for r in sc
-        if finite_float(((r.get("windows") or {}).get("5") or {}).get("average_excess_return_pct")) is not None
+        if finite_float(_as_dict(_as_dict(r.get("windows")).get("5")).get("average_excess_return_pct")) is not None
     ]
     t5_leaders.sort(
-        key=lambda r: finite_float(((r.get("windows") or {}).get("5") or {}).get("average_excess_return_pct")) or 0.0,
+        key=lambda r: finite_float(_as_dict(_as_dict(r.get("windows")).get("5")).get("average_excess_return_pct")) or 0.0,
         reverse=True,
     )
     leader_line = ""
     if t5_leaders:
         top = t5_leaders[0]
-        w5 = top["windows"]["5"]
-        s_name = (summary.get("strategy_names") or {}).get(top.get("strategy"), top.get("strategy"))
+        w5 = _as_dict(_as_dict(top.get("windows")).get("5"))
+        top_strat = _clean_text(top.get("strategy"))
+        s_name = _clean_text(strategy_names.get(top_strat)) or top_strat
         ex = finite_float(w5.get("average_excess_return_pct")) or 0.0
         beat = finite_float(w5.get("beat_rate"))
         beat_txt = f", beat {round(beat * 100)}%" if beat is not None else ""
-        ev_cnt = max(safe_int(w5.get("evaluated"), default=0), 0)
+        ev_cnt = _non_neg_int(w5.get("evaluated"), default=0)
         leader_line = (
-            f"T+5 leader ({top.get('market', '').upper()}): "
+            f"T+5 leader ({_clean_text(top.get('market')).upper()}): "
             f"{s_name} ({ex:+.2f}% excess, n={ev_cnt}{beat_txt})."
         )
 
-    latest_rep = summary.get("latest_report") or {}
-    brief_headline = str(((latest_rep.get("ai_brief") or {}).get("headline") or "")).strip()
-    rep_date = str(latest_rep.get("trade_date") or "").strip()
+    latest_rep = _as_dict(sum_obj.get("latest_report"))
+    brief_headline = _clean_text(_as_dict(latest_rep.get("ai_brief")).get("headline"))
+    rep_date = _clean_text(latest_rep.get("trade_date"))
 
-    days = (summary.get("days") or [])[: max(1, safe_int(max_entries, default=14))]
+    entries_limit = 14 if isinstance(max_entries, bool) else max(1, _non_neg_int(max_entries, default=14))
+    days = _as_dict_list(sum_obj.get("days"))[:entries_limit]
     entries_xml: list[str] = []
-    latest_by_mkt = summary.get("latest") or {}
+    latest_by_mkt = _as_dict(sum_obj.get("latest"))
     for idx, day_info in enumerate(days):
-        day = str(day_info.get("date") or "").strip()
+        day = _clean_text(day_info.get("date"))
         if not day:
             continue
-        run_cnt = max(safe_int(day_info.get("runs"), default=0), 0)
+        run_cnt = _non_neg_int(day_info.get("runs"), default=0)
         entry_updated = updated if idx == 0 else f"{day}T18:30:00+08:00"
         title_bits = [f"AlphaSift · {day}", f"{run_cnt} runs"]
         summary_bits = [f"{run_cnt} strategy runs recorded on {day}."]
@@ -1753,22 +1837,22 @@ def render_atom_feed(
         if rep_date == day and brief_headline:
             summary_bits.append(f"CN brief: {brief_headline}")
         mkt_highlights: list[str] = []
-        if idx == 0 and isinstance(latest_by_mkt, dict):
+        if idx == 0 and latest_by_mkt:
             for mkt, m_runs in latest_by_mkt.items():
-                if not m_runs:
+                m_runs_list = _as_dict_list(m_runs)
+                if not m_runs_list:
                     continue
-                first_run = m_runs[0]
-                if first_run.get("date") == day:
+                first_run = m_runs_list[0]
+                if _clean_text(first_run.get("date")) == day:
                     picks = ", ".join(
-                        f"{p.get('code')} {p.get('name')}"
-                        for p in (first_run.get("picks") or [])[:3]
+                        f"{_clean_text(p.get('code'))} {_clean_text(p.get('name'))}".strip()
+                        for p in _as_dict_list(first_run.get("picks"))[:3]
+                        if _clean_text(p.get("code")) or _clean_text(p.get("name"))
                     )
                     if picks:
-                        s_lbl = (summary.get("strategy_names") or {}).get(
-                            first_run.get("strategy"),
-                            first_run.get("strategy"),
-                        )
-                        mkt_highlights.append(f"<li><b>{_xml_escape(str(mkt).upper())}</b> ({_xml_escape(str(s_lbl))}): {_xml_escape(picks)}</li>")
+                        strat_key = _clean_text(first_run.get("strategy"))
+                        s_lbl = _clean_text(strategy_names.get(strat_key)) or strat_key
+                        mkt_highlights.append(f"<li><b>{_xml_escape(str(mkt).upper())}</b> ({_xml_escape(s_lbl)}): {_xml_escape(picks)}</li>")
 
         entry_summary = " ".join(summary_bits)
         content_html = f"<p>{_xml_escape(entry_summary)}</p>"
