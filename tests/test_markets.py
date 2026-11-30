@@ -538,3 +538,41 @@ def test_market_registry_and_suffix_guard_non_str_and_blank_heads():
     assert has_foreign_yahoo_suffix(" 0700.hk ") is True
     for bad_code in ("   .HK", ".HK", None, 123, True, float("nan")):
         assert has_foreign_yahoo_suffix(bad_code) is False  # type: ignore[arg-type]
+
+
+def test_snapshot_yahoo_guards_nonpositive_env_max_rows_and_bool_duplicate_closes(monkeypatch):
+    from alphasift.snapshot_yahoo import _DEFAULT_MAX_ROWS, _int_env, fetch_yahoo_quotes, fetch_yahoo_snapshot
+
+    for bad_env in ("true", "false", "not-an-int"):
+        monkeypatch.setenv("ALPHASIFT_YAHOO_MAX_ROWS", bad_env)
+        assert _int_env("ALPHASIFT_YAHOO_MAX_ROWS", _DEFAULT_MAX_ROWS) == _DEFAULT_MAX_ROWS
+
+    # Boolean max_rows must fall back to ALPHASIFT_YAHOO_MAX_ROWS rather than truncating to 1 row
+    def fake_screen(query, size=250, offset=0, **_kwargs):
+        if offset == 0:
+            return {
+                "total": 2,
+                "quotes": [
+                    _quote("0700.HK", 3e12, regularMarketPrice=320.0),
+                    _quote("9988.HK", 2e12, regularMarketPrice=85.0),
+                ],
+            }
+        return {"total": 2, "quotes": []}
+
+    monkeypatch.setenv("ALPHASIFT_YAHOO_MAX_ROWS", "10")
+    df_bool = fetch_yahoo_snapshot("hk", max_rows=True, screen=fake_screen)  # type: ignore[arg-type]
+    assert len(df_bool) == 2
+
+    # fetch_yahoo_quotes must ignore boolean Close cells and handle duplicate Close columns safely
+    bool_df = pd.DataFrame({"Close": [True, False]})
+    assert fetch_yahoo_quotes(["0700.HK"], download=lambda *a, **k: bool_df).empty
+
+    dup_close_df = pd.concat(
+        [
+            pd.DataFrame({"Close": [315.0, True]}),
+            pd.DataFrame({"Close": [999.0, 999.0]}),
+        ],
+        axis=1,
+    )
+    dup_quotes = fetch_yahoo_quotes(["0700.HK"], download=lambda *a, **k: dup_close_df)
+    assert dup_quotes.to_dict("records") == [{"code": "0700.HK", "price": 315.0}]

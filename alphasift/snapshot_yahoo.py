@@ -34,6 +34,7 @@ import re
 import time
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 
 from alphasift.jsonutil import finite_float, safe_int
@@ -348,10 +349,7 @@ def _int_env(name: str, default: int) -> int:
     raw = os.getenv(name, "").strip()
     if not raw:
         return default
-    try:
-        return max(1, int(raw))
-    except ValueError:
-        return default
+    return max(1, safe_int(raw, default=default))
 
 
 def _normalize_quote_symbols(symbols: object) -> list[str]:
@@ -405,9 +403,20 @@ def fetch_yahoo_quotes(symbols: list[str] | str, *, download=None) -> pd.DataFra
             frame = _extract_quote_frame(data, symbol)
             if frame is None or "Close" not in frame.columns:
                 continue
+            raw_close = frame["Close"]
+            if isinstance(raw_close, pd.DataFrame):
+                raw_close = raw_close.iloc[:, 0]
+            if pd.api.types.is_bool_dtype(raw_close):
+                continue
+            cleaned_close = (
+                raw_close.mask(raw_close.map(lambda v: isinstance(v, (bool, np.bool_))))
+                if raw_close.dtype == object
+                else raw_close
+            )
             close = (
-                pd.to_numeric(frame["Close"], errors="coerce")
-                .replace([float("inf"), float("-inf")], pd.NA)
+                pd.to_numeric(cleaned_close, errors="coerce")
+                .astype("float64")
+                .replace([float("inf"), float("-inf")], float("nan"))
                 .dropna()
             )
             close = close[close > 0]

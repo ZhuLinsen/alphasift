@@ -978,3 +978,63 @@ def test_snapshot_guards_scalar_sources_bool_blank_paths_nonfinite_prices_and_ma
     em_df = _fetch_em_datacenter()
     assert em_df["code"].tolist() == ["000001"]
 
+
+def test_snapshot_us_guards_universe_price_ticker_multiindex_bool_closes_and_dup_cols(monkeypatch):
+    import sys
+    import types
+    from alphasift.snapshot_us import fetch_daily_history_yfinance, fetch_us_snapshot, fetch_us_universe
+
+    monkeypatch.setenv("ALPHASIFT_US_TICKERS", " aapl, N/A, -, AAPL, msft ")
+    assert fetch_us_universe(" env ") == ["AAPL", "MSFT"]
+    assert fetch_us_universe(None) == ["AAPL", "MSFT"]  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Unknown US universe source"):
+        fetch_us_universe(True)  # type: ignore[arg-type]
+
+    # Multi-ticker download with (Price, Ticker) MultiIndex and boolean Close row
+    multi_df = pd.DataFrame(
+        {
+            ("Close", "AAPL"): [100.0, 102.0, True],
+            ("Volume", "AAPL"): [500_000, 600_000, 700_000],
+            ("Close", "MSFT"): [True, True, False],
+            ("Volume", "MSFT"): [100_000, 100_000, 100_000],
+        },
+        index=pd.date_range("2026-05-18", periods=3),
+    )
+    multi_df.columns = pd.MultiIndex.from_tuples(multi_df.columns, names=["Price", "Ticker"])
+
+    class FakeTicker:
+        def __init__(self, ticker):
+            self.fast_info = types.SimpleNamespace(market_cap=1e11, shares=1e9)
+            self.info = {"trailingPE": 25.0, "priceToBook": 5.0, "industry": "Tech", "shortName": ticker}
+
+    fake_yf = types.ModuleType("yfinance")
+    fake_yf.download = lambda *args, **kwargs: multi_df
+    fake_yf.Ticker = FakeTicker
+    monkeypatch.setitem(sys.modules, "yfinance", fake_yf)
+
+    snap = fetch_us_snapshot(["AAPL", "MSFT"])
+    assert list(snap["code"]) == ["AAPL"]
+    # True in last Close slot must be filtered out rather than yielding price=1.0
+    assert float(snap.iloc[0]["price"]) == 102.0
+
+    # Duplicate Close columns + bool Close row + whitespace ticker in fetch_daily_history_yfinance
+    dup_hist = pd.concat(
+        [
+            pd.DataFrame(
+                {"Open": [10.0, 11.0], "High": [10.5, 11.5], "Low": [9.5, 10.5], "Close": [10.0, True], "Volume": [100, 200]},
+                index=pd.date_range("2026-05-18", periods=2),
+            ),
+            pd.DataFrame({"Close": [999.0, 999.0]}, index=pd.date_range("2026-05-18", periods=2)),
+        ],
+        axis=1,
+    )
+    seen_downloads: list[object] = []
+    fake_yf.download = lambda ticker, *args, **kwargs: seen_downloads.append(ticker) or dup_hist
+    daily_df = fetch_daily_history_yfinance(" aapl ")
+    assert seen_downloads == ["AAPL"]
+    assert list(daily_df["收盘"]) == [10.0]
+
+    for bad_ticker in ("", "N/A", True):
+        with pytest.raises(RuntimeError, match="Invalid US ticker"):
+            fetch_daily_history_yfinance(bad_ticker)  # type: ignore[arg-type]
+

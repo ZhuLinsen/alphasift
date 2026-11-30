@@ -13,6 +13,7 @@ import logging
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime
+import numpy as np
 import pandas as pd
 
 from alphasift.jsonutil import finite_float, safe_int
@@ -41,7 +42,9 @@ def fetch_us_universe(source: str = "auto") -> list[str]:
         default — hardcoded top-50 US large-caps
         auto    — try sp500 → env → default
     """
-    src = source.lower()
+    if isinstance(source, bool):
+        raise ValueError(f"Unknown US universe source: {source}")
+    src = safe_text(source).lower() or "auto"
     if src == "auto":
         for s in ("sp500", "env", "default"):
             try:
@@ -56,10 +59,10 @@ def fetch_us_universe(source: str = "auto") -> list[str]:
     if src == "sp500":
         return _fetch_sp500_tickers()
     elif src == "env":
-        raw = os.getenv("ALPHASIFT_US_TICKERS", "").strip()
-        if not raw:
+        cleaned = _normalize_tickers(os.getenv("ALPHASIFT_US_TICKERS", ""))
+        if not cleaned:
             raise ValueError("ALPHASIFT_US_TICKERS not set")
-        return [t.strip() for t in raw.split(",") if t.strip()]
+        return cleaned
     elif src == "default":
         return list(_DEFAULT_US_UNIVERSE)
     else:
@@ -75,6 +78,8 @@ def _fetch_sp500_tickers() -> list[str]:
 
 
 def _clean_label(value: object) -> str:
+    if isinstance(value, bool):
+        return ""
     text = safe_text(value)
     return "" if text.lower() in {"n/a", "-"} else text
 
@@ -86,8 +91,31 @@ def _normalize_tickers(tickers: object) -> list[str]:
         raw_items = list(tickers)
     else:
         return []
-    cleaned = [safe_text(item).upper() for item in raw_items]
+    cleaned = [_clean_label(item).upper() for item in raw_items]
     return list(dict.fromkeys(item for item in cleaned if item))
+
+
+def _dedupe_columns(frame: pd.DataFrame) -> pd.DataFrame:
+    if frame.columns.has_duplicates:
+        return frame.loc[:, ~frame.columns.duplicated(keep="first")].copy()
+    return frame
+
+
+def _finite_series(raw: pd.Series | pd.DataFrame) -> pd.Series:
+    """Coerce Series to finite float64, scrubbing bool/np.bool_ and +/-Inf to NaN."""
+    series = raw.iloc[:, 0] if isinstance(raw, pd.DataFrame) else raw
+    if pd.api.types.is_bool_dtype(series):
+        return pd.Series(float("nan"), index=series.index, dtype="float64")
+    cleaned = (
+        series.mask(series.map(lambda v: isinstance(v, (bool, np.bool_))))
+        if series.dtype == object
+        else series
+    )
+    return (
+        pd.to_numeric(cleaned, errors="coerce")
+        .astype("float64")
+        .replace([float("inf"), float("-inf")], float("nan"))
+    )
 
 
 def _flatten_single_ticker_columns(frame: pd.DataFrame) -> pd.DataFrame:
@@ -97,7 +125,19 @@ def _flatten_single_ticker_columns(frame: pd.DataFrame) -> pd.DataFrame:
             out.columns = out.columns.droplevel("Ticker")
         elif out.columns.nlevels > 1:
             out.columns = out.columns.droplevel(1)
-    return out
+    return _dedupe_columns(out)
+
+
+def _extract_ticker_history(data: pd.DataFrame, ticker: str, *, single: bool) -> pd.DataFrame | None:
+    if single:
+        return _flatten_single_ticker_columns(data)
+    if not isinstance(data.columns, pd.MultiIndex):
+        return None
+    if ticker in data.columns.get_level_values(0):
+        return _dedupe_columns(data[ticker].copy())
+    if data.columns.nlevels > 1 and ticker in data.columns.get_level_values(1):
+        return _dedupe_columns(data.xs(ticker, level=1, axis=1).copy())
+    return None
 
 
 def fetch_us_snapshot(
@@ -143,19 +183,11 @@ def fetch_us_snapshot(
 
     def _process_ticker(ticker: str) -> tuple[dict, str] | None:
         try:
-            if len(tickers) == 1:
-                hist = _flatten_single_ticker_columns(data)
-            else:
-                if not isinstance(data.columns, pd.MultiIndex) or ticker not in data.columns.get_level_values(0):
-                    return None
-                hist = data[ticker].copy()
-            if hist.empty or "Close" not in hist.columns:
+            hist = _extract_ticker_history(data, ticker, single=(len(tickers) == 1))
+            if hist is None or hist.empty or "Close" not in hist.columns:
                 return None
 
-            close_vals = pd.to_numeric(hist["Close"], errors="coerce").replace(
-                [float("inf"), float("-inf")],
-                pd.NA,
-            )
+            close_vals = _finite_series(hist["Close"])
             hist = hist[close_vals.notna() & (close_vals > 0)]
             if len(hist) < 2:
                 return None
@@ -186,11 +218,7 @@ def fetch_us_snapshot(
             if "Volume" in hist.columns:
                 raw_vol = finite_float(latest["Volume"])
                 volume = raw_vol if (raw_vol is not None and raw_vol >= 0) else 0.0
-                vol_series = (
-                    pd.to_numeric(hist["Volume"], errors="coerce")
-                    .replace([float("inf"), float("-inf")], pd.NA)
-                    .dropna()
-                )
+                vol_series = _finite_series(hist["Volume"]).dropna()
                 vol_series = vol_series[vol_series >= 0]
                 vol_20d = finite_float(vol_series.tail(20).mean()) or 0.0
                 vol_10d = finite_float(vol_series.tail(10).mean()) or 0.0
@@ -332,20 +360,23 @@ def fetch_daily_history_yfinance(
     """
     import yfinance as yf
 
+    clean_ticker = _clean_label(ticker).upper()
+    if not clean_ticker:
+        raise RuntimeError(f"Invalid US ticker: {ticker!r}")
     days = max(1, safe_int(lookback_days, default=120))
     # yfinance's end is exclusive: ask through tomorrow (UTC) so a session
     # that has already closed is included. Callers drop in-progress bars.
     end = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None) + pd.Timedelta(days=2)
     start = end - pd.Timedelta(days=max(days * 2, 180))
     hist = yf.download(
-        ticker,
+        clean_ticker,
         start=start.strftime("%Y-%m-%d"),
         end=end.strftime("%Y-%m-%d"),
         auto_adjust=True,
         progress=False,
     )
     if hist is None or hist.empty:
-        raise RuntimeError(f"yfinance daily history empty for {ticker}")
+        raise RuntimeError(f"yfinance daily history empty for {clean_ticker}")
 
     hist = _flatten_single_ticker_columns(hist)
 
@@ -356,14 +387,11 @@ def fetch_daily_history_yfinance(
     })
     for col in ("开盘", "最高", "最低", "收盘", "成交量"):
         if col in hist.columns:
-            hist[col] = pd.to_numeric(hist[col], errors="coerce").replace(
-                [float("inf"), float("-inf")],
-                pd.NA,
-            )
+            hist[col] = _finite_series(hist[col])
     if "收盘" in hist.columns:
         hist = hist[hist["收盘"].notna() & (hist["收盘"] > 0)].copy()
         if hist.empty:
-            raise RuntimeError(f"yfinance daily history has no positive finite closes for {ticker}")
+            raise RuntimeError(f"yfinance daily history has no positive finite closes for {clean_ticker}")
     hist.index.name = "日期"
     hist = hist.reset_index()
     return hist
