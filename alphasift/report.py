@@ -16,7 +16,7 @@ from alphasift.jsonutil import (
     safe_int,
 )
 from alphasift.models import EvaluationResult, Pick, PickEvaluation, ScreenResult
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 
 RUN_REPORT_SCHEMA_VERSION = 1
 
@@ -45,7 +45,8 @@ def build_run_report_payload(
 
 def render_run_report_markdown(payload: dict[str, Any]) -> str:
     """Render a run report payload as Markdown."""
-    run = payload.get("run", {}) or {}
+    raw_run = payload.get("run") if isinstance(payload, dict) else {}
+    run = raw_run if isinstance(raw_run, dict) else {}
     lines = [
         "# AlphaSift Run Report",
         "",
@@ -53,19 +54,23 @@ def render_run_report_markdown(payload: dict[str, Any]) -> str:
         f"- strategy: {_fmt(run.get('strategy'))} v{_fmt(run.get('strategy_version'))}",
         f"- market: {_fmt(run.get('market'))}",
         f"- created_at: {_fmt(run.get('created_at'))}",
-        f"- generated_at: {_fmt(payload.get('generated_at'))}",
+        f"- generated_at: {_fmt(payload.get('generated_at') if isinstance(payload, dict) else None)}",
         "",
         "## Summary",
         "",
         "| Metric | Value | Status |",
         "|---|---:|---|",
     ]
-    for card in payload.get("summary_cards", []) or []:
+    raw_cards = payload.get("summary_cards") if isinstance(payload, dict) else []
+    for card in (raw_cards if isinstance(raw_cards, list) else []):
+        if not isinstance(card, dict):
+            continue
         lines.append(
             f"| {_md(card.get('label'))} | {_md(card.get('value'))} | {_md(card.get('status'))} |"
         )
 
-    source = payload.get("source_health", {}) or {}
+    raw_source = payload.get("source_health") if isinstance(payload, dict) else {}
+    source = raw_source if isinstance(raw_source, dict) else {}
     lines.extend([
         "",
         "## Source Health",
@@ -88,7 +93,10 @@ def render_run_report_markdown(payload: dict[str, Any]) -> str:
         "| # | Code | Name | Final | Screen | Risk | Industry | Notes |",
         "|---:|---|---|---:|---:|---|---|---|",
     ])
-    for pick in payload.get("top_picks", []) or []:
+    raw_picks = payload.get("top_picks") if isinstance(payload, dict) else []
+    for pick in (raw_picks if isinstance(raw_picks, list) else []):
+        if not isinstance(pick, dict):
+            continue
         notes = _pick_notes(pick)
         lines.append(
             "| "
@@ -97,7 +105,7 @@ def render_run_report_markdown(payload: dict[str, Any]) -> str:
             f"{_md(pick.get('risk_level'))} | {_md(pick.get('industry'))} | {_md(notes)} |"
         )
 
-    evaluation = payload.get("evaluation")
+    evaluation = payload.get("evaluation") if isinstance(payload, dict) else None
     if isinstance(evaluation, dict):
         lines.extend(_render_evaluation_markdown(evaluation))
     return "\n".join(lines).rstrip() + "\n"
@@ -126,7 +134,7 @@ def _run_summary(result: ScreenResult) -> dict[str, Any]:
         "snapshot_count": _non_neg_int(result.snapshot_count),
         "after_filter_count": _non_neg_int(result.after_filter_count),
         "pick_count": len(_clean_list(result.picks)),
-        "llm_ranked": bool(result.llm_ranked),
+        "llm_ranked": safe_bool(result.llm_ranked) is True,
         "llm_coverage": finite_float(result.llm_coverage),
         "post_analyzers": _clean_str_list(result.post_analyzers),
         "saved_path": result.saved_path,
@@ -140,13 +148,15 @@ def _summary_cards(
     snapshot_count = _non_neg_int(result.snapshot_count)
     after_filter_count = _non_neg_int(result.after_filter_count)
     pick_count = len(_clean_list(result.picks))
+    llm_ranked = safe_bool(result.llm_ranked) is True
+    daily_enriched = safe_bool(result.daily_enriched) is True
     degradation_items = _clean_str_list(result.degradation)
     cards = [
         _card("Snapshot Rows", snapshot_count, _positive_status(snapshot_count)),
         _card("After Filter", after_filter_count, _positive_status(after_filter_count)),
         _card("Picks", pick_count, _positive_status(pick_count)),
-        _card("LLM Ranked", bool(result.llm_ranked), "ok" if result.llm_ranked else "skipped"),
-        _card("Daily Enriched", bool(result.daily_enriched), "ok" if result.daily_enriched else "skipped"),
+        _card("LLM Ranked", llm_ranked, "ok" if llm_ranked else "skipped"),
+        _card("Daily Enriched", daily_enriched, "ok" if daily_enriched else "skipped"),
         _card(
             "Degradation",
             len(degradation_items),
@@ -170,7 +180,7 @@ def _source_health_summary(result: ScreenResult) -> dict[str, Any]:
         "snapshot_source": result.snapshot_source,
         "source_errors": _clean_str_list(result.source_errors),
         "degradation": _clean_str_list(result.degradation),
-        "daily_enriched": bool(result.daily_enriched),
+        "daily_enriched": safe_bool(result.daily_enriched) is True,
         "daily_enrich_count": _non_neg_int(result.daily_enrich_count),
         "post_analyzers": _clean_str_list(result.post_analyzers),
         "portfolio_concentration_notes": _clean_str_list(result.portfolio_concentration_notes),
@@ -306,10 +316,11 @@ def _render_evaluation_markdown(evaluation: dict[str, Any]) -> list[str]:
         f"- win_rate: {_fmt(evaluation.get('win_rate'))}",
         f"- missing_count: {_fmt(evaluation.get('missing_count'))}",
     ]
-    next_open = evaluation.get("entry_mode") == "next_open"
-    if evaluation.get("horizon_days") is not None:
+    next_open = safe_text(evaluation.get("entry_mode")).lower() == "next_open"
+    horizon_days = _opt_int(evaluation.get("horizon_days"))
+    if horizon_days is not None and horizon_days > 0:
         lines.extend([
-            f"- window: T+{evaluation['horizon_days']}",
+            f"- window: T+{horizon_days}",
             f"- entry_mode: {_fmt(evaluation.get('entry_mode'))}",
             f"- pending_count: {_fmt(evaluation.get('pending_count'))}",
         ])
@@ -325,7 +336,10 @@ def _render_evaluation_markdown(evaluation: dict[str, Any]) -> list[str]:
         + (" Path status | Tradability flags |" if next_open else ""),
         "|---:|---|---|---:|---|---|---:|---:|" + ("---|---|" if next_open else ""),
     ])
-    for pick in evaluation.get("picks", []) or []:
+    raw_picks = evaluation.get("picks")
+    for pick in (raw_picks if isinstance(raw_picks, list) else []):
+        if not isinstance(pick, dict):
+            continue
         tflags = _clean_str_list(pick.get("tradability_flags"))
         lines.append(
             "| "

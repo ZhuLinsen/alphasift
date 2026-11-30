@@ -19,6 +19,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeout
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -65,6 +66,8 @@ def enrich_kr_valuation(
             return fetch_naver_valuation(code, session=session)
 
     result = df.copy()
+    if result.columns.has_duplicates:
+        result = result.loc[:, ~result.columns.duplicated(keep="first")].copy()
     for column in ("pe_ratio", "pb_ratio"):
         if column not in result.columns:
             result[column] = float("nan")
@@ -73,7 +76,7 @@ def enrich_kr_valuation(
             if pd.api.types.is_bool_dtype(raw_col):
                 result[column] = float("nan")
             else:
-                non_bool = ~raw_col.map(lambda v: isinstance(v, bool))
+                non_bool = ~raw_col.map(lambda v: isinstance(v, (bool, np.bool_)))
                 nums = pd.to_numeric(raw_col.where(non_bool), errors="coerce").astype("float64")
                 result[column] = nums.replace([float("inf"), float("-inf")], float("nan"))
     missing = result["pe_ratio"].isna() | result["pb_ratio"].isna()
@@ -116,15 +119,23 @@ def enrich_kr_valuation(
         if session is not None:
             session.close()
 
+    code_pos = int(result.columns.get_loc("code"))
+    col_positions = {
+        column: int(result.columns.get_loc(column))
+        for column in ("pe_ratio", "pb_ratio")
+    }
     filled = 0
-    for idx in result.index[missing]:
-        item = values.get(safe_text(result.at[idx, "code"]))
+    for pos, is_missing in enumerate(missing.tolist()):
+        if not is_missing:
+            continue
+        item = values.get(safe_text(result.iat[pos, code_pos]))
         if not item:
             continue
         for column, key in (("pe_ratio", "per"), ("pb_ratio", "pbr")):
             val = item.get(key)
-            if pd.isna(result.at[idx, column]) and val is not None:
-                result.at[idx, column] = val
+            col_pos = col_positions[column]
+            if pd.isna(result.iat[pos, col_pos]) and val is not None:
+                result.iat[pos, col_pos] = val
                 filled += 1
 
     # Coverage counts listings that got a usable ratio, not HTTP successes:
@@ -164,7 +175,11 @@ def fetch_naver_valuation(code: str, *, session: requests.Session | None = None)
     infos = payload.get("totalInfos") if isinstance(payload, dict) else None
     if not isinstance(infos, list):
         raise ValueError(f"unexpected Naver payload: {str(payload)[:80]}")
-    by_code = {str(item.get("code")): item.get("value") for item in infos if isinstance(item, dict)}
+    by_code = {
+        safe_text(item.get("code")).lower(): item.get("value")
+        for item in infos
+        if isinstance(item, dict) and safe_text(item.get("code"))
+    }
     return {"per": parse_naver_number(by_code.get("per")), "pbr": parse_naver_number(by_code.get("pbr"))}
 
 
@@ -183,5 +198,9 @@ def parse_naver_number(value: object) -> float | None:
 
 
 def _naver_code(symbol: object) -> str:
+    if isinstance(symbol, bool):
+        return ""
     head = safe_text(symbol).split(".", 1)[0].strip().upper()
-    return "" if head.lower() in {"n/a", "-"} else head
+    if head.lower() in {"n/a", "-"}:
+        return ""
+    return head if re.fullmatch(r"[A-Z0-9]+", head) else ""

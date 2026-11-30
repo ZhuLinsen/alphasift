@@ -348,3 +348,62 @@ def test_kr_valuation_dedupes_codes_skips_na_and_refetches_inf():
         fetch_naver_valuation("")
     with pytest.raises(ValueError):
         fetch_naver_valuation(".KS")
+
+
+def test_kr_valuation_guards_duplicate_columns_nonunique_index_np_bool_and_unsafe_codes():
+    import numpy as np
+    from alphasift.valuation_kr import fetch_naver_valuation
+
+    # Duplicate columns ("code", "pe_ratio", "pb_ratio"), non-unique index [0, 0], and np.bool_ cell
+    dup_df = pd.concat(
+        [
+            pd.DataFrame(
+                {
+                    "code": ["005930.KS", "000660.KS"],
+                    "pe_ratio": [None, None],
+                    "pb_ratio": [np.bool_(True), None],
+                },
+                index=[0, 0],
+            ),
+            pd.DataFrame(
+                {"code": ["999999.KS", "888888.KS"], "pe_ratio": [99.0, 99.0], "pb_ratio": [9.9, 9.9]},
+                index=[0, 0],
+            ),
+        ],
+        axis=1,
+    )
+    fetched: list[str] = []
+    out, errors = enrich_kr_valuation(
+        dup_df,
+        fetch=lambda c: fetched.append(c) or {"per": 12.0, "pbr": 1.5},
+    )
+    assert fetched == ["005930", "000660"]
+    assert errors == []
+    assert out.attrs["valuation_coverage"] == 1.0
+    assert list(out["pe_ratio"]) == [12.0, 12.0]
+    assert list(out["pb_ratio"]) == [1.5, 1.5]
+
+    for bad_code in (True, "../evil", "005930?x=1", "005930/bar"):
+        with pytest.raises(ValueError, match="invalid Naver stock code"):
+            fetch_naver_valuation(bad_code)  # type: ignore[arg-type]
+
+    class _MockSession:
+        def get(self, url, **_kwargs):
+            assert url.endswith("/005930/integration")
+
+            class _Resp:
+                def raise_for_status(self):
+                    return None
+
+                def json(self):
+                    return {
+                        "totalInfos": [
+                            {"code": " PER ", "value": "10.5배"},
+                            {"code": "PBR", "value": "1.25배"},
+                        ]
+                    }
+
+            return _Resp()
+
+    parsed = fetch_naver_valuation(" 005930.KS ", session=_MockSession())  # type: ignore[arg-type]
+    assert parsed == {"per": 10.5, "pbr": 1.25}

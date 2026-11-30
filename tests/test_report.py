@@ -330,3 +330,31 @@ def test_report_guards_malformed_containers_bare_strings_and_markdown_sanitizati
     assert "nan" not in md.lower()
     assert "inf" not in md.lower()
 
+
+def test_report_guards_string_bool_flags_non_dict_entries_and_invalid_horizon_markdown():
+    run = _sample_run()
+    run.llm_ranked = "false"  # type: ignore[assignment]
+    run.daily_enriched = "0"  # type: ignore[assignment]
+
+    payload = build_run_report_payload(run, max_picks=5)
+    assert payload["run"]["llm_ranked"] is False
+    assert payload["source_health"]["daily_enriched"] is False
+    cards = {c["label"]: c for c in payload["summary_cards"]}
+    assert cards["LLM Ranked"] == {"label": "LLM Ranked", "value": False, "status": "skipped"}
+    assert cards["Daily Enriched"] == {"label": "Daily Enriched", "value": False, "status": "skipped"}
+
+    md = render_run_report_markdown({
+        "run": "bad-not-dict",
+        "summary_cards": ["bad-card", {"label": "OK", "value": 1, "status": "ok"}],
+        "source_health": "bad-not-dict",
+        "top_picks": ["bad-pick"],
+        "evaluation": {
+            "horizon_days": float("nan"),
+            "entry_mode": "next_open",
+            "picks": ["bad-eval-pick"],
+        },
+    })
+    assert "| OK | 1 | ok |" in md
+    assert "T+nan" not in md
+    assert "T+True" not in md
+
