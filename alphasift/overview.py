@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any
 
@@ -16,7 +15,7 @@ from alphasift.run_history import build_strategy_run_summary
 from alphasift.source_history import build_data_source_history
 from alphasift.store import list_saved_runs
 from alphasift.strategy import list_strategies, match_strategies, strategy_facets_from_infos
-from alphasift.strategy_cards import build_strategy_cards_from_parts
+from alphasift.strategy_cards import build_strategy_cards_from_parts, strategy_cards_to_jsonable
 
 
 def build_overview(
@@ -80,7 +79,7 @@ def build_overview(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "strategy_count": len(strategies),
-            "daily_strategy_count": sum(1 for item in strategies if item.requires_daily_features),
+            "daily_strategy_count": sum(1 for item in strategies if safe_bool(item.requires_daily_features) is True),
             "data_source_status": doctor.get("status"),
             "strategy_match_count": len(strategy_matches),
             "recent_run_count": len(recent_runs),
@@ -139,7 +138,7 @@ def _has_match_criteria(criteria: dict[str, Any]) -> bool:
             "tags",
             "category",
         )
-    ) or criteria.get("daily_required") is not None or bool(criteria.get("strict"))
+    ) or criteria.get("daily_required") is not None or safe_bool(criteria.get("strict")) is True
 
 
 def _snapshot_quality(doctor: dict[str, Any]) -> Any:
@@ -272,6 +271,6 @@ def _performance_actions(performance_summary: dict[str, object], *, has_recent_r
     return _clean_strings(summary.get("next_actions"))
 
 
-def overview_to_jsonable(payload: dict[str, Any]) -> dict[str, Any]:
-    """Normalize dataclass-like values if callers extend this payload later."""
-    return asdict(payload) if hasattr(payload, "__dataclass_fields__") else payload
+def overview_to_jsonable(payload: Any) -> Any:
+    """Normalize dataclass and non-finite JSON values before serialization."""
+    return strategy_cards_to_jsonable(payload)

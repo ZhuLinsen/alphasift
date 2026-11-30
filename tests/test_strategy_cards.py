@@ -299,3 +299,58 @@ def test_strategy_cards_guards_malformed_containers_string_regimes_and_elapsed_d
     assert card["performance"]["recent_evaluations"] == []
     assert card["history"]["recent_runs"] == []
     json.loads(dumps_strict_json(payload), parse_constant=lambda c: (_ for _ in ()).throw(AssertionError(c)))
+
+
+def test_strategy_cards_normalizes_whitespace_filter_negative_counts_and_jsonable(tmp_path):
+    from alphasift.models import StrategyInfo
+    from alphasift.strategy_cards import build_strategy_cards_from_parts, strategy_cards_to_jsonable
+
+    trimmed = build_strategy_cards(_config(tmp_path), strategy_name=" blue_chip_income ", live_data_check="false")  # type: ignore[arg-type]
+    assert trimmed["strategy_filter"] == "blue_chip_income"
+    assert [c["name"] for c in trimmed["cards"]] == ["blue_chip_income"]
+    assert trimmed["cards"][0]["readiness"]["live_data_check"] is False
+
+    blank = build_strategy_cards(_config(tmp_path), strategy_name="  NA  ")
+    assert blank["strategy_filter"] == ""
+    assert len(blank["cards"]) >= 10
+
+    strat = StrategyInfo(
+        name="custom_neg",
+        display_name=float("nan"),  # type: ignore[arg-type]
+        description="desc",
+        version="1.0",
+        category="value",
+        tags=["value"],
+        market_scope=["cn"],
+        style={"bad_float": float("nan")},
+        profile_keys={"k": [float("inf")]},
+        requires_daily_features="false",  # type: ignore[arg-type]
+    )
+    cards_payload = build_strategy_cards_from_parts(
+        [strat],
+        run_history_summary={"strategies": [{"strategy": "custom_neg", "run_count": -4}]},
+        performance_summary={
+            "strategies": [
+                {
+                    "strategy": "custom_neg",
+                    "evaluation_count": -2,
+                    "latest_elapsed_days": -3,
+                    "pick_count": -1,
+                }
+            ]
+        },
+        live_data_check="false",  # type: ignore[arg-type]
+    )
+    card = cards_payload["cards"][0]
+    assert card["display_name"] == ""
+    assert card["data"]["requires_daily_features"] is False
+    assert card["readiness"]["live_data_check"] is False
+    assert card["style"] == {"bad_float": None}
+    assert card["scoring"]["profile_keys"] == {"k": [None]}
+    assert card["history"]["run_count"] == 0
+    assert card["performance"]["evaluation_count"] == 0
+    assert card["performance"]["latest_elapsed_days"] is None
+    assert card["performance"]["pick_count"] == 0
+
+    assert strategy_cards_to_jsonable(StrategyInfo) == {}
+    assert strategy_cards_to_jsonable({"x": float("nan"), "y": Path("/tmp/a")}) == {"x": None, "y": "/tmp/a"}

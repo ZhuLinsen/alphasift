@@ -317,3 +317,13 @@ def test_build_overview_normalizes_strategy_name_live_flag_and_dedups_groups(tmp
     assert groups["by_data_requirement"] == [{"name": "daily_k", "count": 1, "strategies": ["dup_strat"]}]
     assert groups["by_category"] == [{"name": "value", "count": 1, "strategies": ["dup_strat"]}]
 
+
+def test_overview_guards_string_strict_flag_and_jsonable_edge_inputs():
+    from alphasift.models import StrategyInfo
+    from alphasift.overview import _has_match_criteria, overview_to_jsonable
+
+    assert _has_match_criteria({"strict": "false"}) is False
+    assert _has_match_criteria({"strict": "true"}) is True
+    assert overview_to_jsonable(StrategyInfo) == {}
+    assert overview_to_jsonable({"val": float("inf"), "p": Path("/tmp/b")}) == {"val": None, "p": "/tmp/b"}
+

@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
 from typing import Any
 
 from alphasift.config import Config
 from alphasift.doctor import doctor_data_sources
-from alphasift.jsonutil import finite_float, safe_int
+from alphasift.jsonutil import finite_float, json_safe, safe_int
 from alphasift.models import StrategyInfo
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 from alphasift.performance_history import build_strategy_performance_summary
 from alphasift.run_history import build_strategy_run_summary
 from alphasift.strategy import list_strategies
@@ -26,33 +26,35 @@ def build_strategy_cards(
 ) -> dict[str, Any]:
     """Build strategy cards for dashboards and agents."""
     eff_limit = max(safe_int(runs_limit, default=100), 0)
+    clean_strategy = safe_text(strategy_name) or None
+    live_check = safe_bool(live_data_check) is True
     strategies = _filtered_strategies(
         list_strategies(config.strategies_dir),
-        strategy_name=strategy_name,
+        strategy_name=clean_strategy,
     )
     doctor = doctor_data_sources(
         config,
-        run_live=live_data_check,
-        strategy_name=strategy_name,
-        all_strategies=strategy_name is None,
+        run_live=live_check,
+        strategy_name=clean_strategy,
+        all_strategies=clean_strategy is None,
     ).to_dict()
     run_history = build_strategy_run_summary(
         data_dir=config.data_dir,
         limit=eff_limit,
-        strategy=strategy_name,
+        strategy=clean_strategy,
     )
     performance = build_strategy_performance_summary(
         data_dir=config.data_dir,
         limit=eff_limit,
-        strategy=strategy_name,
+        strategy=clean_strategy,
     )
     return build_strategy_cards_from_parts(
         strategies,
         strategy_coverage=doctor.get("strategy_coverage", []),
         run_history_summary=run_history,
         performance_summary=performance,
-        live_data_check=live_data_check,
-        strategy_filter=strategy_name or "",
+        live_data_check=live_check,
+        strategy_filter=clean_strategy or "",
     )
 
 
@@ -86,13 +88,14 @@ def build_strategy_cards_from_parts(
     performance_by_strategy = _index_strategy_dicts(
         performance_summary.get("strategies") if isinstance(performance_summary, dict) else None
     )
+    live_check = safe_bool(live_data_check) is True
     cards = [
         _strategy_card(
             strategy,
-            coverage=coverage_by_strategy.get(strategy.name, {}),
-            history=history_by_strategy.get(strategy.name, {}),
-            performance=performance_by_strategy.get(strategy.name, {}),
-            live_data_check=live_data_check,
+            coverage=coverage_by_strategy.get(safe_text(strategy.name), {}),
+            history=history_by_strategy.get(safe_text(strategy.name), {}),
+            performance=performance_by_strategy.get(safe_text(strategy.name), {}),
+            live_data_check=live_check,
         )
         for strategy in strategies
     ]
@@ -101,7 +104,7 @@ def build_strategy_cards_from_parts(
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "strategy_filter": safe_text(strategy_filter),
-        "summary": _cards_summary(cards, lanes=lanes, live_data_check=live_data_check),
+        "summary": _cards_summary(cards, lanes=lanes, live_data_check=live_check),
         "lanes": lanes,
         "cards": cards,
     }
@@ -112,11 +115,12 @@ def _filtered_strategies(
     *,
     strategy_name: str | None,
 ) -> list[StrategyInfo]:
-    if not strategy_name:
+    clean_name = safe_text(strategy_name)
+    if not clean_name:
         return strategies
-    matches = [item for item in strategies if item.name == strategy_name]
+    matches = [item for item in strategies if safe_text(item.name) == clean_name]
     if not matches:
-        raise ValueError(f"Strategy '{strategy_name}' not found")
+        raise ValueError(f"Strategy '{clean_name}' not found")
     return matches
 
 
@@ -147,18 +151,22 @@ def _strategy_card(
     history_payload = _history_payload(hist_dict)
     performance_payload = _performance_payload(perf_dict)
     clean_weights = _clean_factor_weights(strategy.factor_weights)
+    requires_daily = safe_bool(strategy.requires_daily_features) is True
+    live_check = safe_bool(live_data_check) is True
+    raw_style = json_safe(dict(strategy.style)) if isinstance(strategy.style, dict) else {}
+    raw_profile_keys = json_safe(dict(strategy.profile_keys)) if isinstance(strategy.profile_keys, dict) else {}
     return {
-        "name": strategy.name,
-        "display_name": strategy.display_name,
-        "description": strategy.description,
-        "version": strategy.version,
-        "category": strategy.category,
+        "name": safe_text(strategy.name),
+        "display_name": safe_text(strategy.display_name),
+        "description": safe_text(strategy.description),
+        "version": safe_text(strategy.version),
+        "category": safe_text(strategy.category),
         "tags": _string_list(strategy.tags),
-        "style": dict(strategy.style) if isinstance(strategy.style, dict) else {},
+        "style": raw_style if isinstance(raw_style, dict) else {},
         "use_case": _use_case(strategy),
         "data": {
             "requirements": _string_list(strategy.data_requirements),
-            "requires_daily_features": bool(strategy.requires_daily_features),
+            "requires_daily_features": requires_daily,
             "required_snapshot_fields": _string_list(strategy.required_snapshot_fields),
             "required_daily_fields": _string_list(strategy.required_daily_fields),
             "active_filters": _string_list(strategy.active_filters),
@@ -166,11 +174,11 @@ def _strategy_card(
         "scoring": {
             "factor_weights": clean_weights,
             "top_factors": _top_factors(clean_weights),
-            "profile_keys": dict(strategy.profile_keys) if isinstance(strategy.profile_keys, dict) else {},
+            "profile_keys": raw_profile_keys if isinstance(raw_profile_keys, dict) else {},
         },
         "readiness": {
             "status": readiness_status,
-            "live_data_check": bool(live_data_check),
+            "live_data_check": live_check,
             "snapshot_missing_fields": _string_list(cov_dict.get("snapshot_missing_fields", [])),
             "daily_missing_fields": _string_list(cov_dict.get("daily_missing_fields", [])),
         },
@@ -276,8 +284,8 @@ def _compact_card(card: dict[str, Any]) -> dict[str, Any]:
         "display_name": str(card.get("display_name") or ""),
         "category": str(card.get("category") or ""),
         "readiness_status": str(readiness.get("status") or "unknown"),
-        "run_count": safe_int(history.get("run_count")),
-        "evaluation_count": safe_int(performance.get("evaluation_count")),
+        "run_count": _non_neg_int(history.get("run_count")),
+        "evaluation_count": _non_neg_int(performance.get("evaluation_count")),
         "performance_score": finite_float(performance.get("performance_score")),
         "outcome": str(performance.get("outcome") or "insufficient_data"),
         "latest_run_id": str(history.get("latest_run_id") or performance.get("latest_run_id") or ""),
@@ -357,19 +365,19 @@ def _dict_items(raw: object, *, limit: int = 3) -> list[dict[str, Any]]:
 
 def _history_payload(history: dict[str, Any]) -> dict[str, Any]:
     return {
-        "run_count": safe_int(history.get("run_count")),
+        "run_count": _non_neg_int(history.get("run_count")),
         "latest_run_id": safe_text(history.get("latest_run_id")),
         "latest_created_at": safe_text(history.get("latest_created_at")),
         "latest_report_path": safe_text(history.get("latest_report_path")),
         "latest_snapshot_source": safe_text(history.get("latest_snapshot_source")),
-        "total_picks": safe_int(history.get("total_picks")),
+        "total_picks": _non_neg_int(history.get("total_picks")),
         "average_picks": finite_float(history.get("average_picks")),
-        "source_error_count": safe_int(history.get("source_error_count")),
+        "source_error_count": _non_neg_int(history.get("source_error_count")),
         "source_error_samples": _string_list(history.get("source_error_samples", []))[:5],
-        "degradation_count": safe_int(history.get("degradation_count")),
+        "degradation_count": _non_neg_int(history.get("degradation_count")),
         "degradation_samples": _string_list(history.get("degradation_samples", []))[:5],
-        "llm_ranked_runs": safe_int(history.get("llm_ranked_runs")),
-        "daily_enriched_runs": safe_int(history.get("daily_enriched_runs")),
+        "llm_ranked_runs": _non_neg_int(history.get("llm_ranked_runs")),
+        "daily_enriched_runs": _non_neg_int(history.get("daily_enriched_runs")),
         "recent_runs": _dict_items(history.get("recent_runs"), limit=3),
     }
 
@@ -377,15 +385,15 @@ def _history_payload(history: dict[str, Any]) -> dict[str, Any]:
 def _performance_payload(performance: dict[str, Any]) -> dict[str, Any]:
     raw_elapsed = performance.get("latest_elapsed_days")
     elapsed_num = finite_float(raw_elapsed)
-    elapsed_days = safe_int(raw_elapsed) if elapsed_num is not None else None
+    elapsed_days = safe_int(raw_elapsed) if (elapsed_num is not None and elapsed_num >= 0) else None
     return {
-        "evaluation_count": safe_int(performance.get("evaluation_count")),
+        "evaluation_count": _non_neg_int(performance.get("evaluation_count")),
         "latest_run_id": safe_text(performance.get("latest_run_id")),
         "latest_evaluated_at": safe_text(performance.get("latest_evaluated_at")),
         "latest_elapsed_days": elapsed_days,
-        "pick_count": safe_int(performance.get("pick_count")),
-        "evaluated_pick_count": safe_int(performance.get("evaluated_pick_count")),
-        "missing_count": safe_int(performance.get("missing_count")),
+        "pick_count": _non_neg_int(performance.get("pick_count")),
+        "evaluated_pick_count": _non_neg_int(performance.get("evaluated_pick_count")),
+        "missing_count": _non_neg_int(performance.get("missing_count")),
         "average_return_pct": finite_float(performance.get("average_return_pct")),
         "median_return_pct": finite_float(performance.get("median_return_pct")),
         "win_rate": finite_float(performance.get("win_rate")),
@@ -434,6 +442,10 @@ def _card_actions(
     return list(dict.fromkeys(actions))
 
 
+def _non_neg_int(value: object) -> int:
+    return max(safe_int(value, default=0), 0)
+
+
 def _string_list(value: object) -> list[str]:
     if isinstance(value, (list, tuple)):
         return [txt for item in value if (txt := safe_text(item))]
@@ -442,6 +454,9 @@ def _string_list(value: object) -> list[str]:
     return []
 
 
-def strategy_cards_to_jsonable(payload: dict[str, Any]) -> dict[str, Any]:
-    """Normalize dataclass-like values if callers extend this payload later."""
-    return asdict(payload) if hasattr(payload, "__dataclass_fields__") else payload
+def strategy_cards_to_jsonable(payload: Any) -> Any:
+    """Normalize dataclass and non-finite JSON values before serialization."""
+    if isinstance(payload, type):
+        return {}
+    raw = asdict(payload) if is_dataclass(payload) else payload
+    return json_safe(raw)
