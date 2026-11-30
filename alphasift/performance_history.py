@@ -65,17 +65,25 @@ def _list_saved_evaluations(
     if limit_val <= 0:
         return []
     rows: list[EvaluationResult] = []
-    for path in sorted(evaluations_dir.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+    strategy_target = safe_text(strategy) if strategy else ""
+    for path in sorted(evaluations_dir.glob("*.json"), key=_safe_mtime, reverse=True):
         item = _load_evaluation(path)
         if item is None:
             continue
-        if strategy and item.strategy != strategy:
+        if strategy_target and safe_text(item.strategy) != strategy_target:
             continue
         item.saved_path = str(path)
         rows.append(item)
         if len(rows) >= limit_val:
             break
     return rows
+
+
+def _safe_mtime(path: Path) -> float:
+    try:
+        return float(path.stat().st_mtime)
+    except OSError:
+        return -1.0
 
 
 def _load_evaluation(path: Path) -> EvaluationResult | None:

@@ -779,3 +779,79 @@ def test_candidate_context_guards_scalar_providers_non_dict_weights_na_lists_and
     assert unsafe.parent == tmp_path
     assert ".." not in unsafe.name
 
+
+def test_market_news_redacts_bare_tvly_tokens_survives_eastmoney_partial_fail_and_bad_cache_titles(
+    monkeypatch,
+    tmp_path,
+):
+    import json
+    from datetime import datetime, timezone
+    import pytest
+    from alphasift.market_news import (
+        _fetch_eastmoney_fast_news,
+        _read_news_cache,
+        _redact_text,
+        _resolve_search_keys,
+        fetch_region_market_news,
+    )
+
+    redacted = _redact_text(
+        'err tvly-secret_token_99 {"api_key": "abc123"} url=k%2F1',
+        secrets=("k/1",),
+    )
+    assert "tvly-secret_token_99" not in redacted
+    assert "abc123" not in redacted
+    assert "k%2F1" not in redacted
+    assert "tvly-***" in redacted
+
+    assert _resolve_search_keys(True) == []  # type: ignore[arg-type]
+    assert _resolve_search_keys(123) == []  # type: ignore[arg-type]
+    assert _resolve_search_keys(b"tvly-a") == []  # type: ignore[arg-type]
+    assert _resolve_search_keys({"k": "v"}) == []  # type: ignore[arg-type]
+    for bad_markets in (True, 123, b"us", {"us": 1}):
+        assert fetch_region_market_news(bad_markets) == ([], [])  # type: ignore[arg-type]
+
+    bad_cache = tmp_path / "market_news_cn_bad_titles.json"
+    bad_cache.write_text(
+        json.dumps({
+            "cached_at": datetime.now(timezone.utc).isoformat(),
+            "items": [{"title": "null"}, {"title": "NA"}, {"title": None}],
+        }),
+        encoding="utf-8",
+    )
+    assert _read_news_cache(bad_cache, ttl_hours=2) is None
+
+    class _Resp:
+        def __init__(self, body: dict):
+            self._body = body
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return self._body
+
+    def partial_get(url: str, **kwargs):
+        col = (kwargs.get("params") or {}).get("fastColumn")
+        if col == "103":
+            raise RuntimeError("col 103 transient timeout")
+        return _Resp({
+            "data": {
+                "fastNewsList": [
+                    {"title": "央行流动性投放支持市场稳定", "summary": "", "showTime": "2026-11-30 15:00:00"}
+                ]
+            }
+        })
+
+    monkeypatch.setattr("alphasift.market_news.requests.get", partial_get)
+    partial_rows = _fetch_eastmoney_fast_news(limit=4)
+    assert len(partial_rows) == 1
+    assert partial_rows[0]["title"] == "央行流动性投放支持市场稳定"
+
+    monkeypatch.setattr(
+        "alphasift.market_news.requests.get",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("all cols down")),
+    )
+    with pytest.raises(RuntimeError, match="all cols down"):
+        _fetch_eastmoney_fast_news(limit=4)
+

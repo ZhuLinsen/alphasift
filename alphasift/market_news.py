@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -105,7 +106,11 @@ def _redact_text(text: str, secrets: Sequence[str] = ()) -> str:
     for s in secrets:
         if s:
             out = out.replace(s, "***")
-    out = re.sub(r"(?i)(api[_-]?key|token|tvly-|key)[=:\s]+[^\s&,'\"]+", r"\1=***", out)
+            encoded = quote(s, safe="")
+            if encoded and encoded != s:
+                out = out.replace(encoded, "***")
+    out = re.sub(r"(?i)\btvly-[A-Za-z0-9_-]+", "tvly-***", out)
+    out = re.sub(r"(?i)(api[_-]?key|token|key)[\"']?\s*[=:]\s*[\"']?[^\s&,'\"}\]]+[\"']?", r"\1=***", out)
     return out[:180]
 
 
@@ -114,23 +119,28 @@ def _fetch_eastmoney_fast_news(*, limit: int = 8, timeout_sec: float = 5.0) -> l
     eff_limit = max(safe_int(limit, default=8), 1)
     eff_timeout = _effective_timeout(timeout_sec, 5.0)
     collected: list[dict[str, Any]] = []
+    last_exc: Exception | None = None
     # Column 103 focuses on A-share listed companies / market moves; 102 covers broader macro/market headlines.
     for col in ("103", "102"):
-        resp = requests.get(
-            url,
-            params={
-                "client": "web",
-                "biz": "web_724",
-                "fastColumn": col,
-                "sortEnd": "",
-                "pageSize": max(eff_limit, 10),
-                "req_trace": str(int(datetime.now().timestamp() * 1000)),
-            },
-            headers=_HEADERS,
-            timeout=eff_timeout,
-        )
-        resp.raise_for_status()
-        payload = resp.json()
+        try:
+            resp = requests.get(
+                url,
+                params={
+                    "client": "web",
+                    "biz": "web_724",
+                    "fastColumn": col,
+                    "sortEnd": "",
+                    "pageSize": max(eff_limit, 10),
+                    "req_trace": str(int(datetime.now().timestamp() * 1000)),
+                },
+                headers=_HEADERS,
+                timeout=eff_timeout,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+        except Exception as exc:  # noqa: BLE001 - allow fallback from column 103 to 102.
+            last_exc = exc
+            continue
         rows = _extract_list(payload, "data", "fastNewsList")
         for item in rows:
             if not isinstance(item, dict):
@@ -148,6 +158,8 @@ def _fetch_eastmoney_fast_news(*, limit: int = 8, timeout_sec: float = 5.0) -> l
             })
         if len(collected) >= eff_limit * 2:
             break
+    if not collected and last_exc is not None:
+        raise last_exc
     return collected
 
 
@@ -225,7 +237,12 @@ def _resolve_search_keys(
     *env_names: str,
 ) -> list[str]:
     if explicit is not None:
-        raw_items = explicit.split(",") if isinstance(explicit, str) else explicit
+        if isinstance(explicit, str):
+            raw_items = explicit.split(",")
+        elif isinstance(explicit, (Sequence, set, frozenset)) and not isinstance(explicit, (bytes, bytearray)):
+            raw_items = explicit
+        else:
+            return []
         out: list[str] = []
         for item in raw_items:
             k = safe_text(item)
@@ -381,7 +398,7 @@ def _read_news_cache(cache_file: Path | None, ttl_hours: int) -> dict[str, Any] 
             return None
         valid_items = [
             item for item in raw_items
-            if isinstance(item, dict) and str(item.get("title") or "").strip()
+            if isinstance(item, dict) and safe_text(item.get("title"))
         ]
         if not valid_items:
             return None
@@ -503,7 +520,12 @@ def fetch_region_market_news(
     timeout_sec: float = 6.0,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Best-effort news fetch for US/Asia/Global market digests when web search keys exist."""
-    raw_markets = markets.split(",") if isinstance(markets, str) else (markets or [])
+    if isinstance(markets, str):
+        raw_markets: Sequence[str] | set[str] | frozenset[str] = markets.split(",")
+    elif isinstance(markets, (Sequence, set, frozenset)) and not isinstance(markets, (bytes, bytearray)):
+        raw_markets = markets
+    else:
+        return [], []
     mkt_set = {cleaned for m in raw_markets if (cleaned := safe_text(m).lower())}
     if not mkt_set:
         return [], []

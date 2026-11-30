@@ -293,3 +293,41 @@ def test_build_strategy_performance_summary_scrubs_na_fields_bad_elapsed_and_non
     assert row["degradation_count"] == 0
     assert all(entry["elapsed_days"] is None for entry in row["recent_evaluations"])
     assert all(entry["run_id"] != "nan" for entry in row["recent_evaluations"])
+
+
+def test_performance_history_matches_whitespace_strategy_and_survives_stat_error(
+    monkeypatch,
+    tmp_path,
+):
+    from pathlib import Path
+    from alphasift.performance_history import _safe_mtime
+
+    save_evaluation_result(
+        EvaluationResult(
+            run_id="run_ws",
+            strategy=" dual_low ",
+            market="cn",
+            created_at="2026-04-09T09:30:00",
+            evaluated_at="2026-04-10T09:30:00",
+            elapsed_days=1,
+            picks=[],
+        ),
+        data_dir=tmp_path,
+    )
+    payload = build_strategy_performance_summary(data_dir=tmp_path, limit=10, strategy="dual_low")
+    assert payload["evaluation_count"] == 1
+    assert payload["strategies"][0]["strategy"] == "dual_low"
+
+    missing_path = tmp_path / "missing_eval.json"
+    assert _safe_mtime(missing_path) == -1.0
+
+    orig_stat = Path.stat
+
+    def broken_stat(self: Path, *args, **kwargs):
+        if self.name.endswith(".json"):
+            raise OSError("gone during scan")
+        return orig_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", broken_stat)
+    resilient = build_strategy_performance_summary(data_dir=tmp_path, limit=10, strategy="dual_low")
+    assert resilient["evaluation_count"] == 1
