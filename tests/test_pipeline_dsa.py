@@ -298,3 +298,67 @@ def test_dsa_provider_context_scrubs_nonfinite_bool_and_na_fields():
     assert "DSA基本面覆盖: valuation" in picks[0].dsa_analysis_summary
     assert "DSA新闻: 公司发布年报" in picks[0].dsa_analysis_summary
     assert "DSA行情: 现价 12.6, 涨跌幅 2.0%" in picks[1].dsa_analysis_summary
+
+
+def test_dsa_provider_context_normalizes_false_enriched_whitespace_codes_and_zero_price():
+    from alphasift.dsa_provider import apply_dsa_provider_context
+    from alphasift.models import Pick
+
+    seen_codes: list[str] = []
+    pick_unriched = Pick(
+        rank=1,
+        code=" 600519 ",
+        name="贵州茅台",
+        final_score=80.0,
+        screen_score=80.0,
+        price=0.0,
+        change_pct=0.0,
+    )
+    notes_unriched = apply_dsa_provider_context(
+        [pick_unriched],
+        {
+            "dsa": {
+                "get_candidate_context": lambda code, _name="": (
+                    seen_codes.append(code)
+                    or {
+                        "enriched": "false",
+                        "quote": "unavailable",
+                        "fundamentals": [],
+                        "news": [],
+                    }
+                )
+            }
+        },
+    )
+    assert seen_codes == ["600519"]
+    assert pick_unriched.dsa_context["enriched"] is False
+    assert "DSA行情" not in pick_unriched.dsa_analysis_summary
+    assert notes_unriched == ["DSA provider context applied 0 of 1 candidates"]
+
+    optional_codes: list[tuple[str, str]] = []
+    pick_optional = Pick(
+        rank=1,
+        code=" 000001 ",
+        name="平安银行",
+        final_score=78.0,
+        screen_score=78.0,
+        price=0.0,
+        change_pct=0.0,
+    )
+    notes_optional = apply_dsa_provider_context(
+        [pick_optional],
+        {
+            "dsa": {
+                "get_realtime_quote": lambda code: optional_codes.append(("quote", code)) or {},
+                "get_fundamental_context": lambda code: optional_codes.append(("fund", code)) or {},
+                "search_stock_news": lambda code, _name="", **_kw: (
+                    optional_codes.append(("news", code))
+                    or {"results": [{"title": "公告披露"}]}
+                ),
+            }
+        },
+    )
+    assert optional_codes == [("quote", "000001"), ("fund", "000001"), ("news", "000001")]
+    assert pick_optional.dsa_context["enriched"] is True
+    assert pick_optional.dsa_analysis_summary == "DSA新闻: 公告披露"
+    assert notes_optional == ["DSA provider context applied 1 of 1 candidates"]

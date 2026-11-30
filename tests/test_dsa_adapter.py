@@ -220,3 +220,28 @@ def test_dsa_adapter_scrubs_na_and_nan_scalar_strings_and_false_flags(monkeypatc
     assert cand["industry"] == ""
     assert cand["risk_level"] == ""
     assert cand["reason"] == "Valid summary"
+
+
+def test_dsa_adapter_guards_type_objects_string_use_llm_and_none_picks(monkeypatch):
+    recorded_kwargs: list[dict] = []
+
+    def fake_screen(*_args, **kwargs):
+        recorded_kwargs.append(kwargs)
+        result = ScreenResult(strategy="dual_low", market="cn", picks=[])
+        result.picks = None  # type: ignore[assignment]
+        return result
+
+    monkeypatch.setattr(dsa_adapter, "run_screen", fake_screen)
+
+    payload = dsa_adapter.screen("dual_low", use_llm="false")  # type: ignore[arg-type]
+    assert recorded_kwargs[0]["use_llm"] is False
+    assert payload["candidate_count"] == 0
+    assert payload["candidates"] == []
+
+    # Dataclass class objects or classes with model_dump must not raise TypeError in _to_plain
+    class _FakeModel:
+        def model_dump(self):
+            return {"code": "000001"}
+
+    assert dsa_adapter._to_plain(Pick) == {}
+    assert dsa_adapter._to_plain(_FakeModel) == {}

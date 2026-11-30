@@ -84,14 +84,16 @@ def screen(
     context: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     """Run one screening request and return a stable DSA response."""
+    parsed_use_llm = safe_bool(use_llm)
+    safe_use_llm = bool(use_llm) if parsed_use_llm is None else parsed_use_llm
     result = run_screen(
         strategy,
         market=market,
         max_output=max_results,
-        use_llm=use_llm,
+        use_llm=safe_use_llm,
         context=context,
     )
-    picks = [_normalize_pick(item, index + 1) for index, item in enumerate(result.picks)]
+    picks = [_normalize_pick(item, index + 1) for index, item in enumerate(result.picks or [])]
     return {
         "source": "alphasift",
         "contract_version": CONTRACT_VERSION,
@@ -213,10 +215,12 @@ def _build_reason(item: Dict[str, Any]) -> str:
 
 
 def _to_plain(value: Any) -> Any:
+    if isinstance(value, type):
+        return {}
     if is_dataclass(value):
         return asdict(value)
-    if hasattr(value, "model_dump"):
+    if callable(getattr(value, "model_dump", None)):
         return value.model_dump()
-    if hasattr(value, "dict") and callable(value.dict):
+    if callable(getattr(value, "dict", None)):
         return value.dict()
     return value

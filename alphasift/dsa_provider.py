@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from alphasift.jsonutil import finite_float, safe_int
 from alphasift.models import Pick
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 
 logger = logging.getLogger(__name__)
 
@@ -80,8 +80,9 @@ def _fetch_candidate_context(provider: dict[str, Any], pick: Pick) -> dict[str, 
         payload = _call_candidate_getter(candidate_getter, pick)
         return payload if isinstance(payload, dict) else {}
 
-    quote = _call_optional_provider(provider.get("get_realtime_quote"), pick.code)
-    fundamentals = _call_optional_provider(provider.get("get_fundamental_context"), pick.code)
+    stock_code = safe_text(pick.code) or pick.code
+    quote = _call_optional_provider(provider.get("get_realtime_quote"), stock_code)
+    fundamentals = _call_optional_provider(provider.get("get_fundamental_context"), stock_code)
     news = _call_news_provider(provider.get("search_stock_news"), pick)
     return {
         "enriched": bool(quote or fundamentals or _news_results(news)),
@@ -139,7 +140,7 @@ def _normalize_candidate_payload(payload: dict[str, Any], pick: Pick) -> dict[st
         summary = _build_dsa_summary(pick, context, news)
 
     normalized_context = dict(context)
-    normalized_context.setdefault("enriched", _is_enriched_context(normalized_context, news))
+    normalized_context["enriched"] = _is_enriched_context(normalized_context, news)
     if full_payload is not context and "dsa_context" in full_payload:
         normalized_context.setdefault("source_payload", "dsa_candidate_context")
     return {
@@ -150,10 +151,12 @@ def _normalize_candidate_payload(payload: dict[str, Any], pick: Pick) -> dict[st
 
 
 def _is_enriched_context(context: dict[str, Any], news: list[dict[str, Any]]) -> bool:
+    quote = context.get("quote")
+    fundamentals = context.get("fundamentals")
     return bool(
-        context.get("enriched")
-        or context.get("quote")
-        or context.get("fundamentals")
+        safe_bool(context.get("enriched")) is True
+        or (isinstance(quote, dict) and quote)
+        or (isinstance(fundamentals, dict) and fundamentals)
         or news
     )
 
@@ -175,7 +178,7 @@ def _build_dsa_summary(pick: Pick, context: dict[str, Any], news: list[dict[str,
     change_pct = finite_float(quote.get("change_pct")) if quote else None
     if change_pct is None:
         change_pct = finite_float(pick.change_pct)
-    if price is not None:
+    if price is not None and price > 0:
         text = f"DSA行情: 现价 {price}"
         if change_pct is not None:
             text += f", 涨跌幅 {change_pct}%"
