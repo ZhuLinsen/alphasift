@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date, datetime
 import math
 
 import numpy as np
@@ -43,23 +44,42 @@ def _resolve_end_index(as_of_index: int | None, total_dates: int) -> int:
     return end_idx
 
 
+def _normalize_trade_date(value: object) -> str:
+    """Normalize supported trade_date inputs (ISO/compact str, date, datetime)."""
+    if isinstance(value, bool):
+        raise TypeError("trade_date must be a date string or date object, not bool")
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            raise ValueError("trade_date must not be empty")
+        if len(text) == 8 and text.isdigit():
+            return f"{text[:4]}-{text[4:6]}-{text[6:8]}"
+        return text
+    raise TypeError(f"Unsupported trade_date type: {type(value).__name__}")
+
+
 def compute_pack_daily_features(
     daily_pack: DailyPack,
     *,
     codes: Sequence[str] | None = None,
     as_of_index: int | None = None,
-    trade_date: str | None = None,
+    trade_date: str | date | None = None,
 ) -> pd.DataFrame:
     """Slice to ``trade_date``/``as_of_index`` BEFORE ``forward_adjust``, then compute features."""
-    dates = [str(d) for d in daily_pack.dates]
+    dates = [str(d).strip() for d in daily_pack.dates]
     total_dates = len(dates)
     if total_dates == 0 or len(daily_pack.codes) == 0:
         return pd.DataFrame(columns=_FEATURE_COLUMNS)
 
     if trade_date is not None:
-        if trade_date not in dates:
+        target_date = _normalize_trade_date(trade_date)
+        if target_date not in dates:
             raise ValueError(f"trade_date {trade_date!r} not found in DailyPack ({dates[0]}..{dates[-1]})")
-        end_idx = dates.index(trade_date) + 1
+        end_idx = dates.index(target_date) + 1
     else:
         end_idx = _resolve_end_index(as_of_index, total_dates)
 
@@ -98,17 +118,32 @@ def compute_matrix_daily_features(
     while handling per-stock listing gaps and suspension ``NaN``s via right-aligned
     valid-bar compaction.
     """
+    if not isinstance(matrices, dict) or "close" not in matrices or matrices["close"] is None:
+        return pd.DataFrame(columns=_FEATURE_COLUMNS)
+
     code_arr = np.asarray(codes, dtype=str)
     close_full = np.asarray(matrices["close"], dtype=np.float64)
+    if close_full.ndim != 2:
+        return pd.DataFrame(columns=_FEATURE_COLUMNS)
     total_dates = close_full.shape[0]
-    if total_dates == 0 or len(code_arr) == 0:
+    if total_dates == 0 or len(code_arr) == 0 or close_full.shape[1] != len(code_arr):
         return pd.DataFrame(columns=_FEATURE_COLUMNS)
 
     end_idx = _resolve_end_index(as_of_index, total_dates)
 
     if selected_codes is not None:
+        if isinstance(selected_codes, (bool, dict, bytes, bytearray)) or not isinstance(
+            selected_codes, (str, Sequence, set, frozenset)
+        ):
+            return pd.DataFrame(columns=_FEATURE_COLUMNS)
         raw_selected = [selected_codes] if isinstance(selected_codes, str) else list(selected_codes)
-        norm_selected = list(dict.fromkeys(_normalize_pack_code(item) for item in raw_selected if item is not None))
+        norm_selected = list(
+            dict.fromkeys(
+                _normalize_pack_code(item)
+                for item in raw_selected
+                if item is not None and not isinstance(item, bool)
+            )
+        )
         code_to_pos: dict[str, int] = {}
         for pos, raw_code in enumerate(code_arr):
             key = _normalize_pack_code(raw_code) or str(raw_code).strip()
@@ -129,7 +164,7 @@ def compute_matrix_daily_features(
         target_codes = np.asarray(matched_codes, dtype=str)
     else:
         col_idx_arr = np.arange(len(code_arr), dtype=np.intp)
-        target_codes = code_arr
+        target_codes = np.asarray([_normalize_pack_code(c) or str(c).strip() for c in code_arr], dtype=str)
 
     close_raw = close_full[:end_idx, col_idx_arr]
     valid = np.isfinite(close_raw)
@@ -194,7 +229,9 @@ def compute_matrix_daily_features(
     base_close = close[base_rows, np.arange(m)]
     change60_ok = np.isfinite(base_close) & (base_close > 0)
     change_60d_raw = np.full(m, np.nan, dtype=np.float64)
-    change_60d_raw[change60_ok] = (last_close[change60_ok] / base_close[change60_ok] - 1.0) * 100.0
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        change_60d_raw[change60_ok] = (last_close[change60_ok] / base_close[change60_ok] - 1.0) * 100.0
+    change60_ok = change60_ok & np.isfinite(change_60d_raw)
 
     ma_bullish = ma5_ok & ma20_ok & ma60_ok & (ma5_vals >= ma20_vals) & (ma20_vals >= ma60_vals)
     price_above_ma20 = ma20_ok & (last_close >= ma20_vals)
@@ -225,10 +262,11 @@ def compute_matrix_daily_features(
                 ema26 = np.where(step, _EMA26_ALPHA * c_t + (1.0 - _EMA26_ALPHA) * ema26, ema26)
                 diff = ema12 - ema26
                 dea = np.where(step, _EMA9_ALPHA * diff + (1.0 - _EMA9_ALPHA) * dea, dea)
+        macd_finite = np.isfinite(diff) & np.isfinite(dea)
         sub_status = np.where(
-            (diff > dea) & (diff > 0),
+            macd_finite & (diff > dea) & (diff > 0),
             "bullish",
-            np.where((diff < dea) & (diff < 0), "bearish", "neutral"),
+            np.where(macd_finite & (diff < dea) & (diff < 0), "bearish", "neutral"),
         )
         macd_status[macd_mask] = sub_status
 
@@ -279,101 +317,106 @@ def compute_matrix_daily_features(
         prev_high_20d_raw[prev_ok] = np.nanmax(prev_h_slice, axis=0)
     prev_high_ok = np.isfinite(prev_high_20d_raw)
 
-    breakout_ok = prev_high_ok & (prev_high_20d_raw > 0)
-    breakout_20d_raw = np.full(m, np.nan, dtype=np.float64)
-    breakout_20d_raw[breakout_ok] = (last_close[breakout_ok] / prev_high_20d_raw[breakout_ok] - 1.0) * 100.0
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        breakout_ok = prev_high_ok & (prev_high_20d_raw > 0)
+        breakout_20d_raw = np.full(m, np.nan, dtype=np.float64)
+        breakout_20d_raw[breakout_ok] = (last_close[breakout_ok] / prev_high_20d_raw[breakout_ok] - 1.0) * 100.0
+        breakout_ok = breakout_ok & np.isfinite(breakout_20d_raw)
 
-    recent_h = high[-20:, :]
-    recent_l = low[-20:, :]
-    recent_h_max = np.nanmax(recent_h, axis=0)
-    recent_l_min = np.nanmin(recent_l, axis=0)
-    range_ok = np.isfinite(recent_h_max) & np.isfinite(recent_l_min) & (recent_l_min > 0)
-    range_20d_raw = np.full(m, np.nan, dtype=np.float64)
-    range_20d_raw[range_ok] = (recent_h_max[range_ok] / recent_l_min[range_ok] - 1.0) * 100.0
+        recent_h = high[-20:, :]
+        recent_l = low[-20:, :]
+        recent_h_max = np.nanmax(recent_h, axis=0)
+        recent_l_min = np.nanmin(recent_l, axis=0)
+        range_ok = np.isfinite(recent_h_max) & np.isfinite(recent_l_min) & (recent_l_min > 0)
+        range_20d_raw = np.full(m, np.nan, dtype=np.float64)
+        range_20d_raw[range_ok] = (recent_h_max[range_ok] / recent_l_min[range_ok] - 1.0) * 100.0
+        range_ok = range_ok & np.isfinite(range_20d_raw)
 
-    # Volume ratio 20d
-    vol_ratio_raw = np.full(m, np.nan, dtype=np.float64)
-    if has_volume and t_max >= 2:
-        last_vol = volume[-1]
-        vol_prev = volume[max(0, t_max - 21) : t_max - 1, :]
-        vol_prev_valid = np.isfinite(vol_prev)
-        vol_prev_cnt = vol_prev_valid.sum(axis=0)
-        vol_prev_sum = np.where(vol_prev_valid, vol_prev, 0.0).sum(axis=0)
-        vol_base = np.where(vol_prev_cnt > 0, vol_prev_sum / np.maximum(vol_prev_cnt, 1), np.nan)
-        vr_ok = prev_ok & np.isfinite(last_vol) & (vol_prev_cnt > 0) & (vol_base > 0)
-        vol_ratio_raw[vr_ok] = last_vol[vr_ok] / vol_base[vr_ok]
-    vol_ratio_ok = np.isfinite(vol_ratio_raw)
+        # Volume ratio 20d
+        vol_ratio_raw = np.full(m, np.nan, dtype=np.float64)
+        if has_volume and t_max >= 2:
+            last_vol = volume[-1]
+            vol_prev = volume[max(0, t_max - 21) : t_max - 1, :]
+            vol_prev_valid = np.isfinite(vol_prev)
+            vol_prev_cnt = vol_prev_valid.sum(axis=0)
+            vol_prev_sum = np.where(vol_prev_valid, vol_prev, 0.0).sum(axis=0)
+            vol_base = np.where(vol_prev_cnt > 0, vol_prev_sum / np.maximum(vol_prev_cnt, 1), np.nan)
+            vr_ok = prev_ok & np.isfinite(last_vol) & (vol_prev_cnt > 0) & (vol_base > 0)
+            vol_ratio_raw[vr_ok] = last_vol[vr_ok] / vol_base[vr_ok]
+        vol_ratio_ok = np.isfinite(vol_ratio_raw)
 
-    body_ok = np.isfinite(last_open) & (last_open > 0) & np.isfinite(last_close)
-    body_pct_raw = np.full(m, np.nan, dtype=np.float64)
-    body_pct_raw[body_ok] = (last_close[body_ok] / last_open[body_ok] - 1.0) * 100.0
+        body_ok = np.isfinite(last_open) & (last_open > 0) & np.isfinite(last_close)
+        body_pct_raw = np.full(m, np.nan, dtype=np.float64)
+        body_pct_raw[body_ok] = (last_close[body_ok] / last_open[body_ok] - 1.0) * 100.0
+        body_ok = body_ok & np.isfinite(body_pct_raw)
 
-    pullback_ok = ma20_ok & (ma20_vals > 0)
-    pullback_raw = np.full(m, np.nan, dtype=np.float64)
-    pullback_raw[pullback_ok] = (last_close[pullback_ok] / ma20_vals[pullback_ok] - 1.0) * 100.0
+        pullback_ok = ma20_ok & (ma20_vals > 0)
+        pullback_raw = np.full(m, np.nan, dtype=np.float64)
+        pullback_raw[pullback_ok] = (last_close[pullback_ok] / ma20_vals[pullback_ok] - 1.0) * 100.0
+        pullback_ok = pullback_ok & np.isfinite(pullback_raw)
 
-    # Consolidation days (20d)
-    consol_days: list[int | None] = [None] * m
-    if t_max >= 2 and prev_ok.any():
-        prev_len = np.minimum(k - 1, 20)
-        prev_h_all = high[max(0, t_max - 21) : t_max - 1, :]
-        prev_l_all = low[max(0, t_max - 21) : t_max - 1, :]
-        found_days = np.zeros(m, dtype=np.int64)
-        max_win = min(20, prev_h_all.shape[0])
-        for d in range(max_win, 1, -1):
-            elig = (found_days == 0) & (prev_len >= d)
-            if not elig.any():
-                continue
-            win_h = prev_h_all[-d:, elig].max(axis=0)
-            win_l = prev_l_all[-d:, elig].min(axis=0)
-            ok_d = (win_l > 0) & (((win_h / win_l - 1.0) * 100.0) <= 12.0)
-            if ok_d.any():
-                elig_idx = np.flatnonzero(elig)[ok_d]
-                found_days[elig_idx] = d
-        for idx in np.flatnonzero(prev_ok):
-            consol_days[int(idx)] = int(found_days[idx])
+        # Consolidation days (20d)
+        consol_days: list[int | None] = [None] * m
+        if t_max >= 2 and prev_ok.any():
+            prev_len = np.minimum(k - 1, 20)
+            prev_h_all = high[max(0, t_max - 21) : t_max - 1, :]
+            prev_l_all = low[max(0, t_max - 21) : t_max - 1, :]
+            found_days = np.zeros(m, dtype=np.int64)
+            max_win = min(20, prev_h_all.shape[0])
+            for d in range(max_win, 1, -1):
+                elig = (found_days == 0) & (prev_len >= d)
+                if not elig.any():
+                    continue
+                win_h = prev_h_all[-d:, elig].max(axis=0)
+                win_l = prev_l_all[-d:, elig].min(axis=0)
+                ok_d = np.isfinite(win_h) & np.isfinite(win_l) & (win_l > 0) & (((win_h / win_l - 1.0) * 100.0) <= 12.0)
+                if ok_d.any():
+                    elig_idx = np.flatnonzero(elig)[ok_d]
+                    found_days[elig_idx] = d
+            for idx in np.flatnonzero(prev_ok):
+                consol_days[int(idx)] = int(found_days[idx])
 
-    # Volatility 20d (requires >= 3 close bars => >= 2 returns)
-    vol20_raw = np.full(m, np.nan, dtype=np.float64)
-    if t_max >= 3:
+        # Volatility 20d (requires >= 3 close bars => >= 2 returns)
+        vol20_raw = np.full(m, np.nan, dtype=np.float64)
+        if t_max >= 3:
+            c20 = close[-20:, :]
+            ret = (c20[1:, :] / c20[:-1, :]) - 1.0
+            ret_valid = np.isfinite(ret)
+            ret_cnt = ret_valid.sum(axis=0)
+            vol_elig = ret_cnt >= 2
+            if vol_elig.any():
+                sub_ret = ret[:, vol_elig]
+                sub_valid = ret_valid[:, vol_elig]
+                sub_cnt = ret_cnt[vol_elig]
+                mean_ret = np.where(sub_valid, sub_ret, 0.0).sum(axis=0) / sub_cnt
+                sq_diff = np.where(sub_valid, (sub_ret - mean_ret[None, :]) ** 2, 0.0).sum(axis=0)
+                std_ret = np.sqrt(sq_diff / (sub_cnt - 1))
+                vol20_raw[vol_elig] = std_ret * (252.0 ** 0.5) * 100.0
+        vol20_ok = np.isfinite(vol20_raw)
+
+        # Max drawdown 20d
         c20 = close[-20:, :]
-        ret = (c20[1:, :] / c20[:-1, :]) - 1.0
-        ret_valid = np.isfinite(ret)
-        ret_cnt = ret_valid.sum(axis=0)
-        vol_elig = ret_cnt >= 2
-        if vol_elig.any():
-            sub_ret = ret[:, vol_elig]
-            sub_valid = ret_valid[:, vol_elig]
-            sub_cnt = ret_cnt[vol_elig]
-            mean_ret = np.where(sub_valid, sub_ret, 0.0).sum(axis=0) / sub_cnt
-            sq_diff = np.where(sub_valid, (sub_ret - mean_ret[None, :]) ** 2, 0.0).sum(axis=0)
-            std_ret = np.sqrt(sq_diff / (sub_cnt - 1))
-            vol20_raw[vol_elig] = std_ret * (252.0 ** 0.5) * 100.0
-    vol20_ok = np.isfinite(vol20_raw)
+        c20_valid = np.isfinite(c20)
+        running_high = np.maximum.accumulate(np.where(c20_valid, c20, -np.inf), axis=0)
+        dd20 = np.where(c20_valid & (running_high > 0), c20 / running_high - 1.0, 0.0)
+        mdd_raw = np.minimum(dd20.min(axis=0) * 100.0, 0.0)
+        mdd_ok = np.isfinite(mdd_raw)
 
-    # Max drawdown 20d
-    c20 = close[-20:, :]
-    c20_valid = np.isfinite(c20)
-    running_high = np.maximum.accumulate(np.where(c20_valid, c20, -np.inf), axis=0)
-    dd20 = np.where(c20_valid & (running_high > 0), c20 / running_high - 1.0, 0.0)
-    mdd_raw = np.minimum(dd20.min(axis=0) * 100.0, 0.0)
-    mdd_ok = np.isfinite(mdd_raw)
-
-    # ATR 20 pct
-    prev_c_full = np.empty_like(close)
-    prev_c_full[0, :] = np.nan
-    if t_max > 1:
-        prev_c_full[1:, :] = close[:-1, :]
-    tr = np.fmax(high - low, np.fmax(np.abs(high - prev_c_full), np.abs(low - prev_c_full)))
-    tr20 = tr[-20:, :]
-    tr_valid = np.isfinite(tr20)
-    tr_cnt = tr_valid.sum(axis=0)
-    atr_ok = (tr_cnt > 0) & (last_close > 0)
-    atr_raw = np.full(m, np.nan, dtype=np.float64)
-    if atr_ok.any():
-        atr_mean = np.where(tr_valid[:, atr_ok], tr20[:, atr_ok], 0.0).sum(axis=0) / tr_cnt[atr_ok]
-        atr_raw[atr_ok] = atr_mean / last_close[atr_ok] * 100.0
-    atr_ok = np.isfinite(atr_raw)
+        # ATR 20 pct
+        prev_c_full = np.empty_like(close)
+        prev_c_full[0, :] = np.nan
+        if t_max > 1:
+            prev_c_full[1:, :] = close[:-1, :]
+        tr = np.fmax(high - low, np.fmax(np.abs(high - prev_c_full), np.abs(low - prev_c_full)))
+        tr20 = tr[-20:, :]
+        tr_valid = np.isfinite(tr20)
+        tr_cnt = tr_valid.sum(axis=0)
+        atr_ok = (tr_cnt > 0) & (last_close > 0)
+        atr_raw = np.full(m, np.nan, dtype=np.float64)
+        if atr_ok.any():
+            atr_mean = np.where(tr_valid[:, atr_ok], tr20[:, atr_ok], 0.0).sum(axis=0) / tr_cnt[atr_ok]
+            atr_raw[atr_ok] = atr_mean / last_close[atr_ok] * 100.0
+        atr_ok = np.isfinite(atr_raw)
 
     # Quality score & flags
     q_scores = np.full(m, 100.0, dtype=np.float64)
