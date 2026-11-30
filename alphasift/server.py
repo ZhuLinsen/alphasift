@@ -56,7 +56,9 @@ def build_api_response(
     query: str = "",
 ) -> tuple[int, dict[str, Any]]:
     """Return an HTTP-ish status and JSON payload for a read-only API route."""
-    params = parse_qs(query, keep_blank_values=False)
+    raw_path = str(path or "").strip()
+    path = "/" if raw_path in {"", "/"} else f"/{raw_path.strip('/')}"
+    params = parse_qs(str(query or "").lstrip("?"), keep_blank_values=False)
     if path in {"", "/"}:
         return 200, _index_payload()
     if path == "/health":
@@ -530,7 +532,7 @@ def _parse_accept_q(params: list[str]) -> float:
 
 
 def _prefers_html(accept_header: str, query: str) -> bool:
-    params = parse_qs(query, keep_blank_values=False)
+    params = parse_qs(str(query or "").lstrip("?"), keep_blank_values=False)
     if (params.get("format") or [""])[-1].strip().lower() == "json":
         return False
     best_html_q = 0.0
@@ -567,15 +569,27 @@ _WORKBENCH_SCRIPT_CSP = _script_src_csp(render_workbench_html())
 
 
 def _is_loopback_host(host: str) -> bool:
-    return str(host or "").strip().lower() in _LOOPBACK_HOSTS
+    cleaned = str(host or "").strip().lower()
+    if cleaned.startswith("[") and cleaned.endswith("]"):
+        cleaned = cleaned[1:-1]
+    return cleaned in _LOOPBACK_HOSTS
 
 
 def _is_allowed_local_origin(origin: str) -> bool:
     text = str(origin or "").strip()
     if not text:
         return True
-    parsed = urlparse(text)
-    return parsed.scheme.lower() in {"http", "https"} and (parsed.hostname or "").lower() in _LOOPBACK_HOSTS
+    try:
+        parsed = urlparse(text)
+        hostname = (parsed.hostname or "").lower()
+    except ValueError:
+        return False
+    return (
+        parsed.scheme.lower() in {"http", "https"}
+        and parsed.username is None
+        and parsed.password is None
+        and hostname in _LOOPBACK_HOSTS
+    )
 
 
 def build_screen_post_response(
@@ -590,13 +604,19 @@ def build_screen_post_response(
             "error": "screen_disabled",
             "message": "Interactive screening is only enabled on loopback hosts (127.0.0.1 / localhost / ::1).",
         }
-    if len(raw_body) > _MAX_POST_BODY_BYTES:
+    if not isinstance(raw_body, (bytes, bytearray, str)):
+        return 400, {
+            "error": "invalid_json",
+            "message": "Request body must be a valid UTF-8 JSON object.",
+        }
+    body_bytes = raw_body.encode("utf-8") if isinstance(raw_body, str) else bytes(raw_body)
+    if len(body_bytes) > _MAX_POST_BODY_BYTES:
         return 413, {
             "error": "payload_too_large",
             "message": "Request body exceeds 32 KiB limit.",
         }
     try:
-        decoded = raw_body.decode("utf-8") if raw_body else "{}"
+        decoded = body_bytes.decode("utf-8") if body_bytes else "{}"
         body = json.loads(decoded or "{}")
     except (UnicodeDecodeError, ValueError):
         return 400, {
@@ -609,13 +629,19 @@ def build_screen_post_response(
             "message": "Request body must be a JSON object.",
         }
 
-    market_raw = safe_text(body.get("market")) or "cn"
+    raw_market = body.get("market")
+    if isinstance(raw_market, bool):
+        return 400, {"error": "invalid_market", "message": f"Unsupported market: {raw_market!r}", "market": str(raw_market)}
+    market_raw = safe_text(raw_market) or "cn"
     try:
         market_spec = get_market(market_raw)
     except ValueError as exc:
         return 400, {"error": "invalid_market", "message": str(exc), "market": market_raw}
 
-    strategy_name = safe_text(body.get("strategy"))
+    raw_strategy = body.get("strategy")
+    if isinstance(raw_strategy, bool):
+        return 400, {"error": "missing_strategy", "message": "Field 'strategy' is required."}
+    strategy_name = safe_text(raw_strategy)
     if not strategy_name:
         return 400, {"error": "missing_strategy", "message": "Field 'strategy' is required."}
     strat_info = _find_strategy(config, strategy_name)
@@ -626,7 +652,11 @@ def build_screen_post_response(
             "strategy": strategy_name,
         }
 
-    scope = [s.lower() for s in (getattr(strat_info, "market_scope", None) or ["cn"])]
+    scope = [
+        item_txt.lower()
+        for item in (getattr(strat_info, "market_scope", None) or ["cn"])
+        if (item_txt := safe_text(item))
+    ] or ["cn"]
     if market_spec.id not in scope:
         return 400, {
             "error": "market_not_supported",
@@ -639,7 +669,8 @@ def build_screen_post_response(
     max_output = max(1, min(safe_int(body.get("max_output"), default=5), 20))
     use_llm = safe_bool(body.get("use_llm")) is True
     save_run = safe_bool(body.get("save_run")) is True
-    llm_context = safe_text(body.get("llm_context"), max_len=500) or None
+    raw_ctx = body.get("llm_context")
+    llm_context = None if isinstance(raw_ctx, bool) else (safe_text(raw_ctx, max_len=500) or None)
 
     try:
         result = screen(
@@ -653,7 +684,7 @@ def build_screen_post_response(
         )
         if save_run:
             save_screen_result(result, data_dir=config.data_dir)
-    except (ValueError, RuntimeError) as exc:
+    except (ValueError, RuntimeError, PackError, OSError) as exc:
         return 400, {"error": "screen_failed", "message": str(exc)}
 
     return 200, {
@@ -672,11 +703,21 @@ def serve_api(
     allow_screen: bool | None = None,
 ) -> None:
     """Start the local AlphaSift HTTP API and Workbench UI."""
-    eff_allow_screen = _is_loopback_host(host) if allow_screen is None else bool(allow_screen)
+    clean_host = safe_text(host) or "127.0.0.1"
+    if isinstance(port, bool):
+        raise ValueError("port must be an integer between 0 and 65535")
+    eff_port = safe_int(port, default=-1)
+    if eff_port < 0 or eff_port > 65535:
+        raise ValueError(f"Invalid port: {port!r}")
+    eff_allow_screen = _is_loopback_host(clean_host) if allow_screen is None else (safe_bool(allow_screen) is True)
     handler = _handler_for_config(config, allow_screen=eff_allow_screen)
-    server = ThreadingHTTPServer((host, int(port)), handler)
-    display_host = "127.0.0.1" if host in {"0.0.0.0", ""} else host
-    ui_url = f"http://{display_host}:{int(port)}/ui"
+    server = ThreadingHTTPServer((clean_host, eff_port), handler)
+    display_host = (
+        "127.0.0.1"
+        if clean_host in {"0.0.0.0", ""}
+        else ("[::1]" if clean_host == "::1" else clean_host)
+    )
+    ui_url = f"http://{display_host}:{server.server_port}/ui"
     timer: threading.Timer | None = None
     try:
         print(f"AlphaSift Workbench UI listening on {ui_url}")
@@ -714,8 +755,12 @@ def _handler_for_config(config: Config, *, allow_screen: bool = True):
                 return
             raw_len = self.headers.get("Content-Length")
             if raw_len is not None:
+                len_text = raw_len.strip()
+                if "_" in len_text or not len_text:
+                    self._send_json(400, {"error": "invalid_request", "message": "Invalid Content-Length header."})
+                    return
                 try:
-                    content_len = int(raw_len)
+                    content_len = int(len_text)
                 except ValueError:
                     self._send_json(400, {"error": "invalid_request", "message": "Invalid Content-Length header."})
                     return

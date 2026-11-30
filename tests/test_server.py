@@ -1277,4 +1277,68 @@ def test_api_post_screen_runs_validates_enforces_loopback_and_origin(tmp_path, m
         subprocess.run([node, "--check"], input=script_body, text=True, check=True)
 
 
+def test_server_guards_query_prefix_origin_malformed_content_length_bool_screen_and_port(tmp_path):
+    import http.client
+    from http.server import ThreadingHTTPServer
+    import json
+    from pathlib import Path
+    import threading
+    import pytest
+    from alphasift.config import Config
+    import alphasift.server as server_mod
+
+    cfg = Config(strategies_dir=Path("strategies"), data_dir=tmp_path)
+
+    st_mkt, pl_mkt = server_mod.build_api_response(cfg, "/markets/", query="?id=us")
+    assert st_mkt == 200
+    assert pl_mkt["market"]["id"] == "us"
+
+    assert server_mod._prefers_html("text/html", "?format=json") is False
+    assert server_mod._is_loopback_host("[::1]") is True
+    assert server_mod._is_allowed_local_origin("http://[::1]:8765") is True
+    assert server_mod._is_allowed_local_origin("") is True
+    assert server_mod._is_allowed_local_origin("http://[invalid") is False
+    assert server_mod._is_allowed_local_origin("http://evil@localhost:8765") is False
+    assert server_mod._is_allowed_local_origin("https://evil.example") is False
+
+    st_none, pl_none = server_mod.build_screen_post_response(cfg, None)  # type: ignore[arg-type]
+    assert st_none == 400 and pl_none["error"] == "invalid_json"
+
+    st_bm, pl_bm = server_mod.build_screen_post_response(cfg, b'{"market":true,"strategy":"dual_low"}')
+    assert st_bm == 400 and pl_bm["error"] == "invalid_market"
+
+    st_bs, pl_bs = server_mod.build_screen_post_response(cfg, b'{"market":"cn","strategy":true}')
+    assert st_bs == 400 and pl_bs["error"] == "missing_strategy"
+
+    with pytest.raises(ValueError, match="port"):
+        server_mod.serve_api(cfg, port=True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Invalid port"):
+        server_mod.serve_api(cfg, port=70000)
+
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        server_mod._handler_for_config(cfg, allow_screen=True),
+    )
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("POST", "/api/screen", body=b"{}", headers={"Origin": "http://[bad"})
+        r_bad_origin = conn.getresponse()
+        body_bad_origin = json.loads(r_bad_origin.read().decode("utf-8"))
+        assert r_bad_origin.status == 403
+        assert body_bad_origin["error"] == "forbidden_origin"
+
+        conn.request("POST", "/api/screen", body=b"{}", headers={"Content-Length": "1_0"})
+        r_bad_len = conn.getresponse()
+        body_bad_len = json.loads(r_bad_len.read().decode("utf-8"))
+        assert r_bad_len.status == 400
+        assert body_bad_len["error"] == "invalid_request"
+        conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 
