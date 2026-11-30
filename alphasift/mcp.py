@@ -14,6 +14,7 @@ from pathlib import Path
 import site
 import sys
 from typing import Any, BinaryIO
+from urllib.parse import urlparse
 
 from alphasift import __version__
 from alphasift.config import Config
@@ -109,8 +110,8 @@ def _require_str(args: dict[str, Any], key: str) -> str:
 
 
 def _validate_safe_strategy_name(name: str) -> str:
-    """Reject path separators or traversal segments in strategy names."""
-    if "/" in name or "\\" in name or ".." in name:
+    """Reject path separators, control chars, or traversal segments in strategy names."""
+    if "/" in name or "\\" in name or ".." in name or any(ord(ch) < 32 for ch in name):
         raise ValueError(f"Unsafe strategy name: {name!r}")
     return name
 
@@ -132,8 +133,15 @@ def _optional_http_url(args: dict[str, Any], key: str, *, default: str = "") -> 
         url = _optional_str(args, key)
     else:
         url = str(default or "").strip()
-    if url and (len(url) > 500 or not url.startswith(("http://", "https://"))):
-        raise ValueError(f"Parameter {key!r} must be an http:// or https:// URL (<= 500 chars)")
+    if url:
+        if len(url) > 500 or any(ch.isspace() or ord(ch) < 32 for ch in url):
+            raise ValueError(f"Parameter {key!r} must be an http:// or https:// URL (<= 500 chars)")
+        try:
+            parsed = urlparse(url)
+        except ValueError as exc:
+            raise ValueError(f"Parameter {key!r} must be an http:// or https:// URL (<= 500 chars)") from exc
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+            raise ValueError(f"Parameter {key!r} must be an http:// or https:// URL (<= 500 chars)")
     return url
 
 
@@ -488,7 +496,7 @@ class MCPServer:
         raw_ctx = args.get("llm_context")
         if raw_ctx is not None and not isinstance(raw_ctx, str):
             raise ValueError("Parameter 'llm_context' must be a string")
-        llm_context = raw_ctx[:4000] if raw_ctx is not None else None
+        llm_context = (raw_ctx.strip()[:4000] or None) if raw_ctx is not None else None
         result = screen(
             strategy,
             market=market,
@@ -739,7 +747,12 @@ class MCPServer:
         valid_id = raw_id is None or (isinstance(raw_id, (str, int)) and not isinstance(raw_id, bool))
         req_id = raw_id if valid_id else None
 
-        if request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str) or not valid_id:
+        if (
+            request.get("jsonrpc") != "2.0"
+            or not isinstance(request.get("method"), str)
+            or not request["method"].strip()
+            or not valid_id
+        ):
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -747,7 +760,7 @@ class MCPServer:
             }
 
         is_notification = "id" not in request
-        method = request["method"]
+        method = request["method"].strip()
         params = request.get("params")
         if params is None:
             params = {}
@@ -802,9 +815,10 @@ class MCPServer:
         if method == "tools/list":
             return {"tools": self._tools}
         if method == "tools/call":
-            tool_name = params.get("name")
-            if not isinstance(tool_name, str) or not tool_name.strip():
+            raw_tool_name = params.get("name")
+            if not isinstance(raw_tool_name, str) or not raw_tool_name.strip():
                 raise _RPCParamError(-32602, "Invalid params: missing tool name")
+            tool_name = raw_tool_name.strip()
             handler = self._handlers.get(tool_name)
             if handler is None:
                 raise _RPCParamError(-32602, f"Unknown tool: {tool_name}")
@@ -862,9 +876,10 @@ class MCPServer:
                 ]
             }
         if method == "resources/read":
-            uri = params.get("uri")
-            if not isinstance(uri, str) or not uri.strip():
+            raw_uri = params.get("uri")
+            if not isinstance(raw_uri, str) or not raw_uri.strip():
                 raise _RPCParamError(-32602, "Invalid params: missing resource uri")
+            uri = raw_uri.strip()
             if uri == "alphasift://skill":
                 text = self._read_skill_markdown()
                 return {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": text}]}
@@ -956,10 +971,10 @@ def read_stdio_message(stream: BinaryIO) -> tuple[str, bytes] | None:
             headers[key_lower] = val_clean
         line = _read_bounded_line(stream, limit=_MAX_HEADER_BYTES)
         if not line:
-            return None
+            raise _FramingError("Truncated MCP headers", framing="headers")
 
     raw_len = headers.get("content-length")
-    if raw_len is None or not raw_len.isdigit():
+    if raw_len is None or not raw_len.isascii() or not raw_len.isdigit():
         raise _FramingError("Missing or invalid Content-Length header", framing="headers")
     length = int(raw_len)
     if length < 0 or length > _MAX_CONTENT_LENGTH:

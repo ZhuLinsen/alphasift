@@ -751,4 +751,67 @@ def test_mcp_validates_scan_trade_date_list_runs_market_and_safe_strategy_names(
             assert "Unsafe strategy name" in resp["result"]["content"][0]["text"]
 
 
+def test_mcp_guards_framing_unicode_digits_urls_and_trimmed_dispatch(tmp_path):
+    import io
+    import pytest
+    from alphasift.mcp import MCPServer, _FramingError, read_stdio_message
+
+    with pytest.raises(_FramingError, match="Truncated MCP headers"):
+        read_stdio_message(io.BytesIO(b"Content-Length: 10\r\n"))
+
+    with pytest.raises(_FramingError, match="Missing or invalid Content-Length"):
+        read_stdio_message(io.BytesIO("Content-Length: ²³\r\n\r\n".encode("utf-8")))
+
+    server = MCPServer(Config(data_dir=tmp_path))
+
+    blank_method = server.handle_request({"jsonrpc": "2.0", "id": 501, "method": "   "})
+    assert blank_method is not None
+    assert blank_method["error"]["code"] == -32600
+
+    trimmed_tool = server.handle_request({
+        "jsonrpc": "2.0",
+        "id": 502,
+        "method": " tools/call ",
+        "params": {"name": " alphasift_markets ", "arguments": {"market": "cn"}},
+    })
+    assert trimmed_tool is not None
+    assert trimmed_tool["result"]["isError"] is False
+
+    trimmed_res = server.handle_request({
+        "jsonrpc": "2.0",
+        "id": 503,
+        "method": "resources/read",
+        "params": {"uri": " alphasift://markets "},
+    })
+    assert trimmed_res is not None
+    assert trimmed_res["result"]["contents"][0]["uri"] == "alphasift://markets"
+
+    for bad_url in ("https://", "https://bad host/a", "http://[bad"):
+        bad_url_resp = server.handle_request({
+            "jsonrpc": "2.0",
+            "id": 504,
+            "method": "tools/call",
+            "params": {
+                "name": "alphasift_daily_report",
+                "arguments": {"detail_url": bad_url},
+            },
+        })
+        assert bad_url_resp is not None
+        assert bad_url_resp["result"]["isError"] is True
+        assert "http:// or https:// URL" in bad_url_resp["result"]["content"][0]["text"]
+
+    ctl_name_resp = server.handle_request({
+        "jsonrpc": "2.0",
+        "id": 505,
+        "method": "tools/call",
+        "params": {
+            "name": "alphasift_get_strategy",
+            "arguments": {"name": "dual_low\x00"},
+        },
+    })
+    assert ctl_name_resp is not None
+    assert ctl_name_resp["result"]["isError"] is True
+    assert "Unsafe strategy name" in ctl_name_resp["result"]["content"][0]["text"]
+
+
 
