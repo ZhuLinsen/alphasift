@@ -7,15 +7,26 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from alphasift.jsonutil import finite_float, safe_int
 from alphasift.normalize import normalize_code, safe_text
 
 
-def _finite_series(series: pd.Series) -> pd.Series:
+def _dedupe_columns(df: pd.DataFrame) -> pd.DataFrame:
+    if df.columns.has_duplicates:
+        return df.loc[:, ~df.columns.duplicated(keep="first")].copy()
+    return df
+
+
+def _finite_series(series: pd.Series | pd.DataFrame) -> pd.Series:
+    if isinstance(series, pd.DataFrame):
+        series = series.iloc[:, 0]
+    if pd.api.types.is_bool_dtype(series):
+        return pd.Series(dtype="float64")
     if series.dtype == object:
-        series = series.where(~series.map(lambda v: isinstance(v, bool)))
+        series = series.where(~series.map(lambda v: isinstance(v, (bool, np.bool_))))
     return (
         pd.to_numeric(series, errors="coerce")
         .replace([float("inf"), float("-inf")], float("nan"))
@@ -187,6 +198,7 @@ def summarize_snapshot_context(df: pd.DataFrame | None, *, title: str) -> str:
     """Summarize breadth, activity and extremes from a snapshot DataFrame."""
     if df is None or df.empty:
         return ""
+    df = _dedupe_columns(df)
     if not df.index.is_unique:
         df = df.reset_index(drop=True)
 
@@ -220,6 +232,7 @@ def summarize_candidate_profile(df: pd.DataFrame | None) -> str:
     """Summarize factor conflicts and leadership inside the candidate pool."""
     if df is None or df.empty:
         return ""
+    df = _dedupe_columns(df)
     if not df.index.is_unique:
         df = df.reset_index(drop=True)
 
@@ -286,6 +299,7 @@ def summarize_candidate_identity(df: pd.DataFrame | None, *, limit: int = 30) ->
     if df is None or df.empty or not ({"code", "代码"} & set(df.columns)):
         return ""
 
+    df = _dedupe_columns(df)
     limit_n = max(safe_int(limit, default=30), 1)
     lines = ["【候选身份】"]
     for _, row in df.head(limit_n).iterrows():
@@ -391,7 +405,8 @@ def _format_candidate_context_rows(
     candidate_df: pd.DataFrame | None,
 ) -> str:
     if (
-        not rows
+        not isinstance(rows, (list, tuple))
+        or not rows
         or candidate_df is None
         or candidate_df.empty
         or not ({"code", "代码"} & set(candidate_df.columns))
@@ -401,6 +416,8 @@ def _format_candidate_context_rows(
     candidate_codes = set(candidate_names)
     chunks = []
     for idx, row in enumerate(rows):
+        if not isinstance(row, dict):
+            continue
         code = _normalize_code(row.get("code", row.get("代码", "")))
         item = _format_candidate_context_row(row, candidate_codes, candidate_names)
         if item:
@@ -409,6 +426,7 @@ def _format_candidate_context_rows(
 
 
 def _candidate_maps(candidate_df: pd.DataFrame) -> tuple[dict[str, str], dict[str, int]]:
+    candidate_df = _dedupe_columns(candidate_df)
     candidate_names: dict[str, str] = {}
     candidate_order: dict[str, int] = {}
     for idx, (_, row) in enumerate(candidate_df.iterrows()):
@@ -479,11 +497,25 @@ _EMPTY_CONTEXT_TOKENS = frozenset(
 
 
 def _normalize_paths(paths: list[str | Path] | str | Path | None) -> list[str | Path]:
-    if paths is None:
+    if paths is None or isinstance(paths, (bool, dict)):
         return []
-    if isinstance(paths, (str, Path)):
-        return [paths]
-    return list(paths)
+    if isinstance(paths, Path):
+        return [paths] if str(paths).strip() else []
+    if isinstance(paths, str):
+        cleaned = safe_text(paths)
+        return [cleaned] if cleaned else []
+    if not isinstance(paths, (list, tuple, set)):
+        return []
+    out: list[str | Path] = []
+    for item in paths:
+        if isinstance(item, Path):
+            if str(item).strip():
+                out.append(item)
+        elif isinstance(item, str):
+            cleaned = safe_text(item)
+            if cleaned:
+                out.append(cleaned)
+    return out
 
 
 def _first_clean_value(row: object, *keys: str, max_len: int = 280) -> str:
@@ -500,7 +532,7 @@ def _safe_context_value(value: object, *, max_len: int = 280) -> str:
         return ""
     if isinstance(value, float) and finite_float(value) is None:
         return ""
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         items = [cleaned for item in value if (cleaned := _safe_context_value(item, max_len=max_len))]
         text = ",".join(items)
     else:

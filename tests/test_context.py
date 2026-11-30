@@ -355,3 +355,64 @@ def test_context_handles_none_base_cn_columns_scalar_files_and_na_list_items(tmp
     prof = summarize_candidate_profile(label_df)
     assert "概念线索: 消费龙头1" in prof
 
+
+def test_context_guards_duplicate_columns_np_bool_series_and_invalid_path_rows():
+    import numpy as np
+    from alphasift.context import (
+        _normalize_paths,
+        build_llm_context,
+        summarize_candidate_identity,
+        summarize_candidate_profile,
+        summarize_snapshot_context,
+    )
+
+    dup_df = pd.concat(
+        [
+            pd.DataFrame([
+                {
+                    "code": "600519",
+                    "name": "贵州茅台",
+                    "change_pct": 2.5,
+                    "amount": 8e9,
+                    "volume_ratio": np.bool_(True),
+                    "factor_value_score": 88.0,
+                    "screen_score": 84.0,
+                    "industry": "白酒",
+                    "board_heat_score": 80.0,
+                }
+            ]),
+            pd.DataFrame([
+                {
+                    "code": "999999",
+                    "name": "干扰",
+                    "change_pct": -9.0,
+                    "amount": 1.0,
+                    "volume_ratio": 1.0,
+                    "factor_value_score": 10.0,
+                    "screen_score": 10.0,
+                    "industry": "银行",
+                    "board_heat_score": 10.0,
+                }
+            ]),
+        ],
+        axis=1,
+    )
+    assert _normalize_paths(True) == []  # type: ignore[arg-type]
+    assert _normalize_paths(["", None, "  "]) == []  # type: ignore[list-item]
+
+    ctx = build_llm_context(
+        context_files=True,  # type: ignore[arg-type]
+        candidate_context_files=["", "  "],
+        candidate_context_rows=["bad-row", {"code": "600519", "summary": ("催化A", float("nan"))}],  # type: ignore[list-item]
+        snapshot_df=dup_df,
+        candidate_df=dup_df,
+    )
+    assert "600519 贵州茅台" in ctx
+    assert "量比>=2占比" not in ctx
+    assert "催化A" in ctx
+    assert "干扰" not in ctx
+
+    assert "600519贵州茅台(2.50%)" in summarize_snapshot_context(dup_df, title="测试")
+    assert "600519 贵州茅台" in summarize_candidate_identity(dup_df)
+    assert "600519贵州茅台(88.0)" in summarize_candidate_profile(dup_df)
+
