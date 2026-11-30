@@ -25,6 +25,7 @@ from alphasift.daily_report import (
     ensure_im_card_length,
     load_daily_report_runs,
     render_daily_im_card,
+    screen_announcement_risks,
 )
 from alphasift.store import save_screen_result
 from alphasift.doctor import doctor_radar_readiness
@@ -1922,4 +1923,114 @@ def test_notify_guards_empty_tokens_whitespace_targets_scalar_notify_urls_redact
     assert "AlphaSift A股日报" in rich_title
     rendered = _render_markdown_digest(bad_nested_report, "fallback", title=rich_title)
     assert "AlphaSift A股日报" in rendered
+
+
+def test_daily_report_guards_malformed_inputs_string_flags_bool_urls_and_zero_max_codes(tmp_path: Path) -> None:
+    called = 0
+
+    def _fail_if_called(df: pd.DataFrame, *, max_rows: int, cache_dir: Path | None):
+        nonlocal called
+        called += 1
+        return [], []
+
+    assert screen_announcement_risks(
+        [{"code": "000001", "name": "平安银行"}],
+        max_codes=0,
+        collector=_fail_if_called,
+    )["checked_count"] == 0
+    assert screen_announcement_risks("000001", collector=_fail_if_called)["checked_count"] == 0  # type: ignore[arg-type]
+    assert screen_announcement_risks(b"000001", collector=_fail_if_called)["checked_count"] == 0  # type: ignore[arg-type]
+    assert called == 0
+
+    def _ann_collector(df: pd.DataFrame, *, max_rows: int, cache_dir: Path | None):
+        return [
+            "bad_row",
+            {"code": "000001", "name": "平安银行", "negative_event_flags": "减持", "announcement": "2026-10-30 股东减持计划"},
+        ], []
+
+    ann_out = screen_announcement_risks(
+        [None, "bad", {"code": "000001", "name": "平安银行"}],  # type: ignore[list-item]
+        max_codes=5,
+        collector=_ann_collector,
+    )
+    assert ann_out["checked_count"] == 1
+    assert ann_out["flagged_count"] == 1
+    assert ann_out["by_code"]["000001"]["negative_event_flags"] == ["减持"]
+
+    cfg = Config(data_dir=tmp_path)
+    run_obj = _dummy_run("trend_leader", track="rules", code="000001", name="平安银行")
+    run_obj.created_at = "2026-10-30T15:30:00+08:00"
+    run_obj.run_id = "run_abc"
+    save_screen_result(run_obj, data_dir=tmp_path)
+
+    loaded_scalar = load_daily_report_runs(cfg, run_refs="run_abc")  # type: ignore[arg-type]
+    assert [r.run_id for r in loaded_scalar] == ["run_abc"]
+    loaded_ws_dir = load_daily_report_runs(cfg, runs_dir="", trade_date=" 20261030 ")  # type: ignore[arg-type]
+    assert [r.run_id for r in loaded_ws_dir] == ["run_abc"]
+    loaded_bool_dir = load_daily_report_runs(cfg, runs_dir=True, trade_date="2026-10-30")  # type: ignore[arg-type]
+    assert [r.run_id for r in loaded_bool_dir] == ["run_abc"]
+
+    pack_obj = _make_pack(n_days=65, n_codes=3)
+    with pytest.raises(ValueError, match="stale"):
+        build_daily_report(
+            pack_obj,
+            expected_trade_date="2099-01-01",
+            allow_stale_pack="false",  # type: ignore[arg-type]
+            include_announcements=False,
+        )
+
+    rep = build_daily_report(
+        pack_obj,
+        expected_trade_date=True,  # type: ignore[arg-type]
+        detail_url=True,  # type: ignore[arg-type]
+        include_announcements="false",  # type: ignore[arg-type]
+        announcement_collector=_fail_if_called,
+        pattern_replay={
+            "patterns": [
+                {
+                    "pattern": "box_breakout",
+                    "horizons": {"t5": "bad_t5"},
+                    "walk_forward_regime_audit": {"h1_adverse_regimes": "bear"},
+                }
+            ]
+        },
+        track_summary={
+            "scorecard": [
+                {"market": "cn", "strategy": "trend_leader", "track": "rules", "windows": {"5": "bad_win"}}
+            ]
+        },
+    )
+    assert called == 0
+    assert rep["detail_url"] == ""
+    box_entries = [
+        p for p in (*rep["patterns"]["active"], *rep["patterns"]["experimental"])
+        if p["pattern"] == "box_breakout"
+    ]
+    assert box_entries and box_entries[0]["wf_h1_adverse_regimes"] == ["bear"]
+
+    malformed_report = {
+        "trade_date": "2026-10-30",
+        "pack_is_stale": "false",
+        "detail_url": True,
+        "market_regime": [],
+        "announcement_risks": {
+            "checked_count": 2,
+            "flagged_items": [
+                {"code": "000001", "name": "平安银行", "negative_event_flags": "立案", "matched_announcement": "收到立案告知书"}
+            ],
+        },
+        "strategies": [{"strategy": "trend_leader", "track": "rules", "llm_ranked": "false", "pick_count": 2}],
+        "patterns": [],
+        "ai_brief": {"mode": "rule", "headline": "第一行\n第二行  汇总"},
+        "market_news": {"items": [{"title": "快讯\n换行内容"}]},
+    }
+    card = render_daily_im_card(malformed_report)  # type: ignore[arg-type]
+    assert len(card) <= IM_CARD_MAX_CHARS
+    assert "旧包降级" not in card
+    assert "[AI] 1" not in card
+    assert "True" not in card
+    assert "[立案]" in card
+    assert "[立/案]" not in card
+    assert "第一行 第二行 汇总" in card
+    assert "快讯 换行内容" in card
 

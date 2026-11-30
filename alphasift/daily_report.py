@@ -28,7 +28,7 @@ from alphasift.jsonutil import atomic_write_strict_json, atomic_write_text, fini
 from alphasift.market_news import fetch_cn_market_news
 from alphasift.markets import get_market, latest_settled_close
 from alphasift.models import ScreenResult
-from alphasift.normalize import normalize_code
+from alphasift.normalize import normalize_code, safe_bool, safe_text
 from alphasift.pack import DailyPack
 from alphasift.patterns import PatternSpec, extract_mini_kline_bars, list_patterns, scan_patterns
 from alphasift.result_schema import DAILY_REPORT_SCHEMA, DAILY_REPORT_SCHEMA_VERSION
@@ -45,6 +45,58 @@ DEFAULT_DASHBOARD_URL = "https://alphasift.zhulinsen.tech/"
 
 def _non_neg_int(value: object, default: int = 0) -> int:
     return max(safe_int(value, default=default), 0)
+
+
+def _clean_text(value: object, *, max_len: int | None = None) -> str:
+    if isinstance(value, bool):
+        return ""
+    return safe_text(value, max_len=max_len)
+
+
+def _coerce_bool(value: object, *, default: bool = False) -> bool:
+    parsed = safe_bool(value)
+    return default if parsed is None else parsed
+
+
+def _as_dict(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_dict_list(value: object) -> list[dict[str, Any]]:
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+        return [item for item in value if isinstance(item, dict)]
+    return []
+
+
+def _coerce_str_list(value: object) -> list[str]:
+    if value is None or isinstance(value, (bool, bytes, bytearray, dict)):
+        return []
+    if isinstance(value, str):
+        text = _clean_text(value)
+        return [text] if text else []
+    if isinstance(value, (Sequence, set, frozenset)):
+        out: list[str] = []
+        for item in value:
+            text = _clean_text(item)
+            if text:
+                out.append(text)
+        return out
+    return []
+
+
+def _normalize_iso_date(value: object) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, datetime):
+        return value.strftime("%Y-%m-%d")
+    if isinstance(value, date):
+        return value.isoformat()
+    text = _clean_text(value)
+    if not text:
+        return None
+    if len(text) == 8 and text.isdigit():
+        return f"{text[:4]}-{text[4:6]}-{text[6:8]}"
+    return text
 _FACTOR_CN_LABELS = {
     "value": "估值",
     "quality": "质量",
@@ -142,12 +194,23 @@ def screen_announcement_risks(
     deduped: list[dict[str, str]] = []
     seen: set[str] = set()
     limit = _non_neg_int(max_codes, default=20)
+    if limit <= 0 or not candidates or isinstance(candidates, (str, bytes, bytearray, dict)):
+        return {
+            "checked_count": 0,
+            "flagged_count": 0,
+            "by_code": {},
+            "flagged_items": [],
+            "errors": [],
+        }
+
     for item in candidates:
+        if not isinstance(item, dict):
+            continue
         code = normalize_code(item.get("code"), allow_ticker=False)
         if not code or code in seen:
             continue
         seen.add(code)
-        deduped.append({"code": code, "name": str(item.get("name") or "").strip()})
+        deduped.append({"code": code, "name": _clean_text(item.get("name"))})
         if len(deduped) >= limit:
             break
 
@@ -178,22 +241,24 @@ def screen_announcement_risks(
     by_code: dict[str, dict[str, Any]] = {}
     flagged_items: list[dict[str, Any]] = []
     name_map = {item["code"]: item["name"] for item in deduped}
-    prio = priority_counts or {}
+    prio = priority_counts if isinstance(priority_counts, dict) else {}
 
     for row in rows or []:
+        if not isinstance(row, dict):
+            continue
         code = normalize_code(row.get("code"), allow_ticker=False)
         if not code:
             continue
-        neg_flags = list(row.get("negative_event_flags") or classify_negative_events(row))
-        ann_cats = list(row.get("announcement_categories") or classify_announcement_categories(row))
-        ann_text = str(row.get("announcement") or row.get("announcements") or "").strip()
+        neg_flags = _coerce_str_list(row.get("negative_event_flags")) or list(classify_negative_events(row))
+        ann_cats = _coerce_str_list(row.get("announcement_categories")) or list(classify_announcement_categories(row))
+        ann_text = _clean_text(row.get("announcement") or row.get("announcements"))
         ann_date, days_ago, recency, matched_clean = _parse_announcement_match(
             ann_text,
             trade_date=trade_date,
         )
         info = {
             "code": code,
-            "name": str(row.get("name") or name_map.get(code, "")),
+            "name": _clean_text(row.get("name")) or name_map.get(code, ""),
             "negative_event_flags": neg_flags,
             "announcement_categories": ann_cats,
             "announcement_summary": ann_text[:200],
@@ -244,11 +309,28 @@ def load_daily_report_runs(
     trade_date: str | None = None,
 ) -> list[ScreenResult]:
     """Unified run loader for CLI ``daily-report`` and HTTP ``/daily-report``."""
-    target_runs_dir = Path(runs_dir).expanduser() if runs_dir is not None else (config.data_dir / "runs")
+    has_explicit_runs_dir = (
+        runs_dir is not None
+        and not isinstance(runs_dir, bool)
+        and not (isinstance(runs_dir, str) and not runs_dir.strip())
+    )
+    target_runs_dir = Path(runs_dir).expanduser() if has_explicit_runs_dir else (config.data_dir / "runs")
+    target_trade_date = _normalize_iso_date(trade_date)
     loaded: list[ScreenResult] = []
     seen_ids: set[str] = set()
 
-    for ref in run_refs or []:
+    if run_refs is None or isinstance(run_refs, (bool, bytes, bytearray, dict)):
+        normalized_refs: list[Any] = []
+    elif isinstance(run_refs, (str, Path)):
+        normalized_refs = [run_refs]
+    else:
+        normalized_refs = list(run_refs)
+
+    for ref in normalized_refs:
+        if ref is None or isinstance(ref, bool):
+            continue
+        if not isinstance(ref, Path) and not str(ref).strip():
+            continue
         if isinstance(ref, Path):
             cand = ref
         else:
@@ -265,7 +347,7 @@ def load_daily_report_runs(
             seen_ids.add(key_id)
             loaded.append(sr)
 
-    if (runs_dir is not None or not run_refs) and target_runs_dir.is_dir():
+    if (has_explicit_runs_dir or not normalized_refs) and target_runs_dir.is_dir():
         for path in sorted(target_runs_dir.glob("*.json")):
             try:
                 sr = load_screen_result(path, data_dir=config.data_dir)
@@ -273,7 +355,7 @@ def load_daily_report_runs(
                 continue
             if (sr.market or "cn").lower() != "cn":
                 continue
-            if trade_date and sr.created_at and _cn_run_session_date(sr.created_at) != trade_date:
+            if target_trade_date and sr.created_at and _cn_run_session_date(sr.created_at) != target_trade_date:
                 continue
             key_id = sr.run_id or str(path)
             if key_id not in seen_ids:
@@ -283,7 +365,7 @@ def load_daily_report_runs(
     loaded.sort(
         key=lambda r: (
             str(r.strategy),
-            0 if (r.track or ("ai" if r.llm_ranked else "rules")) == "rules" else 1,
+            0 if (r.track or ("ai" if _coerce_bool(r.llm_ranked) else "rules")) == "rules" else 1,
             str(r.created_at or ""),
             str(r.run_id or ""),
         )
@@ -319,7 +401,8 @@ def _format_strategy_entry(
     *,
     display_names: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    track = run.track or ("ai" if run.llm_ranked else "rules")
+    is_llm = _coerce_bool(getattr(run, "llm_ranked", False))
+    track = _clean_text(getattr(run, "track", "")) or ("ai" if is_llm else "rules")
     names_map = display_names or resolve_strategy_display_names()
     picks = []
     for p in run.picks[:5]:
@@ -338,9 +421,9 @@ def _format_strategy_entry(
         raw_chg = finite_float(getattr(p, "change_pct", None))
         picks.append({
             "rank": safe_int(p.rank) or 0,
-            "code": str(p.code),
-            "name": str(p.name),
-            "industry": str(p.industry),
+            "code": _clean_text(p.code),
+            "name": _clean_text(p.name),
+            "industry": _clean_text(p.industry),
             "price": price_val,
             "pe_ratio": pe_val,
             "pb_ratio": pb_val,
@@ -348,8 +431,8 @@ def _format_strategy_entry(
             "final_score": round(finite_float(p.final_score) or 0.0, 2),
             "screen_score": round(finite_float(p.screen_score) or 0.0, 2),
             "change_pct": round(raw_chg, 2) if raw_chg is not None else None,
-            "risk_level": str(p.risk_level),
-            "risk_flags": list(p.risk_flags),
+            "risk_level": _clean_text(p.risk_level),
+            "risk_flags": _coerce_str_list(getattr(p, "risk_flags", [])),
             "ranking_reason": _derive_pick_reason(p),
             "announcement_risk_flags": [],
         })
@@ -359,11 +442,11 @@ def _format_strategy_entry(
         "display_name": names_map.get(run.strategy, run.strategy),
         "market": run.market,
         "track": track,
-        "llm_ranked": bool(run.llm_ranked),
-        "llm_market_view": str(getattr(run, "llm_market_view", "") or "")[:160],
+        "llm_ranked": is_llm,
+        "llm_market_view": _clean_text(getattr(run, "llm_market_view", ""), max_len=160),
         "created_at": run.created_at,
         "pick_count": len(run.picks),
-        "degradation": list(run.degradation),
+        "degradation": _coerce_str_list(getattr(run, "degradation", [])),
         "picks": picks,
     }
 
@@ -372,7 +455,10 @@ def _build_ai_highlights(strategy_runs: Sequence[ScreenResult]) -> list[dict[str
     """Summarize same-strategy rules-vs-AI deltas and LLM rationale for DailyReport."""
     by_strat: dict[str, dict[str, ScreenResult]] = {}
     for run in strategy_runs:
-        tr = run.track or ("ai" if run.llm_ranked else "rules")
+        if run is None or getattr(run, "picks", None) is None:
+            continue
+        is_llm = _coerce_bool(getattr(run, "llm_ranked", False))
+        tr = _clean_text(getattr(run, "track", "")) or ("ai" if is_llm else "rules")
         if tr not in {"rules", "ai"}:
             continue
         by_strat.setdefault(str(run.strategy), {})[tr] = run
@@ -397,7 +483,7 @@ def _build_ai_highlights(strategy_runs: Sequence[ScreenResult]) -> list[dict[str
                 "code": str(p.code),
                 "name": str(p.name),
                 "final_score": round(finite_float(p.final_score) or 0.0, 2),
-                "ranking_reason": str(getattr(p, "ranking_reason", "") or "")[:120],
+                "ranking_reason": _clean_text(getattr(p, "ranking_reason", ""), max_len=120),
             }
             for p in ai_run.picks
             if rules_run is None or str(p.code) not in rules_codes
@@ -419,9 +505,9 @@ def _build_ai_highlights(strategy_runs: Sequence[ScreenResult]) -> list[dict[str
             "overlap_pct": overlap_pct,
             "added_by_ai": added,
             "dropped_by_ai": dropped,
-            "llm_market_view": str(getattr(ai_run, "llm_market_view", "") or "")[:200],
-            "llm_selection_logic": str(getattr(ai_run, "llm_selection_logic", "") or "")[:200],
-            "llm_portfolio_risk": str(getattr(ai_run, "llm_portfolio_risk", "") or "")[:200],
+            "llm_market_view": _clean_text(getattr(ai_run, "llm_market_view", ""), max_len=200),
+            "llm_selection_logic": _clean_text(getattr(ai_run, "llm_selection_logic", ""), max_len=200),
+            "llm_portfolio_risk": _clean_text(getattr(ai_run, "llm_portfolio_risk", ""), max_len=200),
         })
     return highlights
 
@@ -432,14 +518,14 @@ def _extract_strategy_track_stats(
     if not isinstance(track_summary, dict):
         return {}
     out: dict[str, dict[str, Any]] = {}
-    for row in track_summary.get("scorecard") or []:
-        if not isinstance(row, dict) or str(row.get("market") or "").lower() != "cn":
+    for row in _as_dict_list(track_summary.get("scorecard")):
+        if str(row.get("market") or "").lower() != "cn":
             continue
-        strat = str(row.get("strategy") or "").strip()
+        strat = _clean_text(row.get("strategy"))
         if not strat:
             continue
-        track_name = str(row.get("track") or "rules")
-        w5 = ((row.get("windows") or {}).get("5") or {}) if isinstance(row.get("windows"), dict) else {}
+        track_name = _clean_text(row.get("track")) or "rules"
+        w5 = _as_dict(_as_dict(row.get("windows")).get("5"))
         matched = safe_int(w5.get("matched")) or 0
         ex = finite_float(w5.get("average_excess_return_pct"))
         beat = finite_float(w5.get("beat_rate"))
@@ -478,8 +564,8 @@ def _extract_pattern_replay_map(
         pname = str(p.get("pattern") or "").strip()
         if not pname:
             continue
-        h5 = ((p.get("horizons") or {}).get("t5") or {}) if isinstance(p.get("horizons"), dict) else {}
-        grad = p.get("graduation") if isinstance(p.get("graduation"), dict) else {}
+        h5 = _as_dict(_as_dict(p.get("horizons")).get("t5"))
+        grad = _as_dict(p.get("graduation"))
         net_val = finite_float(grad.get("t5_net_excess_mean_pct"))
         if net_val is None:
             net_val = finite_float(h5.get("net_excess_mean_pct"))
@@ -496,14 +582,14 @@ def _extract_pattern_replay_map(
         if raw_samples is None:
             raw_samples = finite_float(h5.get("scored"))
         samples = int(raw_samples) if raw_samples is not None else None
-        wf = p.get("walk_forward_regime_audit") if isinstance(p.get("walk_forward_regime_audit"), dict) else {}
-        wf_adv = [str(s) for s in (wf.get("h1_adverse_regimes") or []) if str(s).strip()] if wf else []
-        wf_pos = [str(s) for s in (wf.get("h1_positive_regimes") or []) if str(s).strip()] if wf else []
+        wf = _as_dict(p.get("walk_forward_regime_audit"))
+        wf_adv = _coerce_str_list(wf.get("h1_adverse_regimes")) if wf else []
+        wf_pos = _coerce_str_list(wf.get("h1_positive_regimes")) if wf else []
         raw_ov_cap = finite_float(wf.get("low_overhead_threshold_pct")) if wf else None
         wf_ov_cap = int(round(raw_ov_cap)) if raw_ov_cap is not None else 15
-        wf_boundary_policy = str(wf.get("boundary_policy") or "").strip() if wf else ""
-        wf_eval_mid_date = str(wf.get("eval_mid_date") or "").strip() if wf else ""
-        wf_joint = wf.get("h2_non_adverse_low_overhead") if isinstance(wf.get("h2_non_adverse_low_overhead"), dict) else {}
+        wf_boundary_policy = _clean_text(wf.get("boundary_policy")) if wf else ""
+        wf_eval_mid_date = _clean_text(wf.get("eval_mid_date")) if wf else ""
+        wf_joint = _as_dict(wf.get("h2_non_adverse_low_overhead"))
         wf_joint_days = safe_int(wf_joint.get("days")) or 0
         wf_joint_mean = finite_float(wf_joint.get("daily_mean_pct"))
         wf_joint_delta = finite_float(wf.get("delta_non_adverse_low_overhead_vs_h2_baseline_pct"))
@@ -588,20 +674,27 @@ def build_daily_report(
     llm_caller: Callable[..., str] | None = None,
 ) -> dict[str, Any]:
     """Build machine-readable CN ``DailyReport`` payload and <1200 char IM card."""
+    allow_stale = _coerce_bool(allow_stale_pack, default=True)
+    include_exp = _coerce_bool(include_experimental_patterns, default=True)
+    include_ann = _coerce_bool(include_announcements, default=True)
+    include_news_flag = _coerce_bool(include_news, default=False)
+    warn_no_runs = _coerce_bool(warn_if_no_runs, default=False)
+    normalized_trade_date = _normalize_iso_date(trade_date)
+
     scan = scan_patterns(
         daily_pack,
-        trade_date=trade_date,
-        include_experimental=include_experimental_patterns,
+        trade_date=normalized_trade_date,
+        include_experimental=include_exp,
         patterns_dir=patterns_dir,
     )
-    expected = (expected_trade_date or "").strip() or None
+    expected = _normalize_iso_date(expected_trade_date)
     pack_is_stale = bool(expected and str(scan.pack_trade_date) < expected)
     stale_reason = (
         f"pack_trade_date={scan.pack_trade_date} < expected_trade_date={expected}"
         if pack_is_stale
         else None
     )
-    if pack_is_stale and not allow_stale_pack:
+    if pack_is_stale and not allow_stale:
         raise ValueError(
             f"CN DailyPack is stale ({stale_reason}); pass allow_stale_pack=True for degraded display"
         )
@@ -665,8 +758,17 @@ def build_daily_report(
         else:
             experimental_patterns.append(entry)
 
-    strategy_entries = [_format_strategy_entry(run, display_names=display_names) for run in (strategy_runs or [])]
-    ai_highlights = _build_ai_highlights(strategy_runs or [])
+    if strategy_runs is None or isinstance(strategy_runs, (bool, str, bytes, bytearray, dict)):
+        valid_runs: list[ScreenResult] = []
+    elif getattr(strategy_runs, "picks", None) is not None and not isinstance(strategy_runs, Sequence):
+        valid_runs = [strategy_runs]  # type: ignore[list-item]
+    else:
+        valid_runs = [
+            r for r in strategy_runs
+            if r is not None and getattr(r, "picks", None) is not None
+        ]
+    strategy_entries = [_format_strategy_entry(run, display_names=display_names) for run in valid_runs]
+    ai_highlights = _build_ai_highlights(valid_runs)
 
     # Consensus-first candidate prioritization for announcement checks & stock news:
     # 1) Multi-strategy consensus >= 2, 2) AI-added picks, 3) Round-robin picks rank 1..5 across all strategies,
@@ -721,10 +823,10 @@ def build_daily_report(
             ann_candidates.append({"code": sig["code"], "name": sig["name"]})
 
     degradation: list[str] = []
-    if warn_if_no_runs and not strategy_entries:
+    if warn_no_runs and not strategy_entries:
         degradation.append(f"No CN strategy runs matched trade_date={scan.trade_date}")
 
-    if include_announcements:
+    if include_ann:
         ann_risks = screen_announcement_risks(
             ann_candidates,
             max_codes=announcement_max_codes,
@@ -750,18 +852,19 @@ def build_daily_report(
         "candidate_news": {},
         "errors": [],
     }
-    if include_news:
+    if include_news_flag:
+        news_limit = _non_neg_int(news_max_items, default=6)
         try:
             if market_news_collector is not None:
                 m_items, m_sources, m_errs = market_news_collector(
-                    limit=news_max_items,
+                    limit=news_limit,
                     trade_date=scan.trade_date,
                     cache_dir=news_cache_dir or announcement_cache_dir,
                 )
             else:
                 m_items, m_sources, m_errs = call_with_timeout(
                     fetch_cn_market_news,
-                    limit=news_max_items,
+                    limit=news_limit,
                     trade_date=scan.trade_date,
                     cache_dir=news_cache_dir or announcement_cache_dir,
                     tavily_keys=config.tavily_api_keys if config is not None else None,
@@ -769,8 +872,8 @@ def build_daily_report(
                     timeout_sec=_MARKET_NEWS_TIMEOUT_SEC,
                     label="cn market news",
                 )
-            market_news_section["items"] = list(m_items or [])
-            market_news_section["sources"] = list(m_sources or [])
+            market_news_section["items"] = _as_dict_list(m_items)
+            market_news_section["sources"] = _coerce_str_list(m_sources)
             market_news_section["errors"].extend(str(e) for e in (m_errs or []))
         except Exception as exc:  # noqa: BLE001
             market_news_section["errors"].append(f"market news skipped: {exc}")
@@ -801,8 +904,10 @@ def build_daily_report(
                         cache_dir=announcement_cache_dir,
                     )
                 for row in s_rows or []:
+                    if not isinstance(row, dict):
+                        continue
                     rc = normalize_code(row.get("code"), allow_ticker=False)
-                    raw_n = str(row.get("news") or "").strip()
+                    raw_n = _clean_text(row.get("news"))
                     if rc and raw_n:
                         parsed_n = _parse_piped_stock_news(raw_n)
                         if parsed_n:
@@ -845,7 +950,7 @@ def build_daily_report(
     if pack_is_stale and stale_reason:
         degradation.append(f"Stale pack: {stale_reason}")
     resolved_detail_url = (
-        DEFAULT_DASHBOARD_URL if detail_url is None else str(detail_url).strip()
+        DEFAULT_DASHBOARD_URL if detail_url is None else _clean_text(detail_url)
     )
 
     report: dict[str, Any] = {
@@ -879,15 +984,16 @@ def build_daily_report(
         report,
         strategy_names=display_names,
     )
+    brief_mode = _clean_text(ai_brief_mode).lower() or "off"
     report["ai_brief"] = generate_ai_daily_brief(
         report,
         config=config,
         track_comparison=effective_track_cmp,
-        use_llm=ai_brief_mode,
+        use_llm=brief_mode,
         llm_caller=llm_caller,
     )
     fb_reason = str((report["ai_brief"] or {}).get("fallback_reason") or "")
-    if ai_brief_mode in {"auto", "on"} and fb_reason.startswith("llm_error:"):
+    if brief_mode in {"auto", "on"} and fb_reason.startswith("llm_error:"):
         report["degradation"].append(f"AI brief fallback: {fb_reason}")
 
     card = render_daily_im_card(
@@ -902,7 +1008,7 @@ def build_daily_report(
 def ensure_im_card_length(text: str, *, max_chars: int = IM_CARD_MAX_CHARS) -> str:
     """Guarantee IM card fits strictly within ``max_chars`` (<= 1199), preserving alerts & links."""
     limit = min(max(80, _non_neg_int(max_chars, default=IM_CARD_MAX_CHARS)), IM_CARD_MAX_CHARS)
-    cleaned = text.strip()
+    cleaned = _clean_text(text)
     if len(cleaned) <= limit:
         return cleaned
     footer = "注：量化形态观测与回测基准，非投资建议。"
@@ -1026,7 +1132,8 @@ def render_daily_im_card(
     max_chars: int = 1150,
 ) -> str:
     """Render alert-first concise <1200-char Markdown card directing details to the dashboard."""
-    reg = report.get("market_regime") or {}
+    rep = _as_dict(report)
+    reg = _as_dict(rep.get("market_regime"))
     seal = finite_float(reg.get("seal_rate_pct"))
     seal_str = "-" if seal is None else f"{seal:.1f}%"
     prev_ret = finite_float(reg.get("prev_limit_up_avg_return_pct"))
@@ -1037,22 +1144,23 @@ def render_daily_im_card(
     med_part = "" if med is None else f" · 中位 {med:+.2f}%"
     adv_pct = finite_float(reg.get("advance_ratio_pct"))
 
-    lines = [f"**AlphaSift A股盘后观察 ({report.get('trade_date', '-')})**"]
-    if report.get("pack_is_stale"):
+    lines = [f"**AlphaSift A股盘后观察 ({_clean_text(rep.get('trade_date')) or '-'})**"]
+    if _coerce_bool(rep.get("pack_is_stale")):
         lines.append(
-            f"> ⚠️ **旧包降级**：数据包日期 {report.get('pack_trade_date', '-')} 落后于目标交易日 "
-            f"{report.get('expected_trade_date', '-')}，仅供参考"
+            f"> ⚠️ **旧包降级**：数据包日期 {_clean_text(rep.get('pack_trade_date')) or '-'} 落后于目标交易日 "
+            f"{_clean_text(rep.get('expected_trade_date')) or '-'}，仅供参考"
         )
     lines.append(
-        f"> 盘面 **{reg.get('regime_stage_label', '-')}**｜"
+        f"> 盘面 **{_clean_text(reg.get('regime_stage_label')) or '-'}**｜"
         f"上涨 {(adv_pct if adv_pct is not None else 0.0):.1f}%{med_part}｜"
         f"涨跌停 {_non_neg_int(reg.get('non_st_limit_up_count'))}/{_non_neg_int(reg.get('non_st_limit_down_count'))}（封板 {seal_str}）｜"
         f"最高 {_non_neg_int(reg.get('max_consecutive_limit_up'))}板 · 昨涨停 {prev_str} · 成交 {amt_str}"
     )
 
     # Alert-first block: announcement risks BEFORE strategies and patterns, with reserved budget.
-    ann = report.get("announcement_risks") or {}
-    flagged = ann.get("flagged_items") or []
+    ann = _as_dict(rep.get("announcement_risks"))
+    flagged = _as_dict_list(ann.get("flagged_items"))
+    ann_errors = _coerce_str_list(ann.get("errors"))
     checked = _non_neg_int(ann.get("checked_count"))
     if flagged:
         lines.append(f"**⚠️ 公告排雷预警（{checked}检/{len(flagged)}中）**")
@@ -1060,10 +1168,11 @@ def render_daily_im_card(
         used_ann = 0
         shown = 0
         for item in flagged[:5]:
-            flags = "/".join(str(x) for x in (item.get("negative_event_flags") or [])[:2])
-            date_tag = f"{str(item.get('announcement_date'))[5:]}·" if item.get("announcement_date") else ""
-            rec_tag = "旧·" if item.get("recency") == "old" else ""
-            bullet = f"- {item.get('code', '')} {str(item.get('name', ''))[:8]} [{date_tag}{rec_tag}{flags}]"
+            flags = "/".join(_coerce_str_list(item.get("negative_event_flags"))[:2])
+            ann_date_str = _clean_text(item.get("announcement_date"))
+            date_tag = f"{ann_date_str[5:]}·" if ann_date_str else ""
+            rec_tag = "旧·" if _clean_text(item.get("recency")) == "old" else ""
+            bullet = f"- {_clean_text(item.get('code'))} {_clean_text(item.get('name'))[:8]} [{date_tag}{rec_tag}{flags}]"
             raw_ann = item.get("matched_announcement") or item.get("announcement_summary")
             snip = _clean_announcement_snippet(raw_ann, max_len=34)
             if snip and len(bullet) + len(snip) + 2 <= 82:
@@ -1075,34 +1184,48 @@ def render_daily_im_card(
             shown += 1
         if len(flagged) > shown:
             lines.append(f"- …其余 {len(flagged) - shown} 条高风险见网页详情")
-    elif checked > 0 and ann.get("errors"):
-        lines.append(f"**⚠️ 公告排雷**：抽检 {checked} 只（降级：{str(ann['errors'][0])[:40]}）")
+    elif checked > 0 and ann_errors:
+        lines.append(f"**⚠️ 公告排雷**：抽检 {checked} 只（降级：{ann_errors[0][:40]}）")
     elif checked > 0:
         lines.append(f"**✅ 公告排雷**：抽检 {checked} 只暂未见减持/立案/监管等负面关键词")
     else:
         lines.append("**ℹ️ 公告排雷**：未抽检或无候选")
 
     # Compact strategy & AI overview (NO candidate stock lists on IM card).
-    strategies = report.get("strategies") or []
-    rules_runs = [s for s in strategies if not (s.get("track") == "ai" or s.get("llm_ranked"))]
-    ai_runs = [s for s in strategies if (s.get("track") == "ai" or s.get("llm_ranked"))]
+    strategies = _as_dict_list(rep.get("strategies"))
+
+    def _is_ai_strategy(entry: dict[str, Any]) -> bool:
+        return _clean_text(entry.get("track")) == "ai" or _coerce_bool(entry.get("llm_ranked"))
+
+    rules_runs = [s for s in strategies if not _is_ai_strategy(s)]
+    ai_runs = [s for s in strategies if _is_ai_strategy(s)]
+
     def _strategy_pick_count(entry: dict[str, Any]) -> int:
         raw = safe_int(entry.get("pick_count"), default=-1)
         if raw >= 0:
             return raw
-        return len(entry.get("picks") or [])
+        picks_val = entry.get("picks")
+        return len(picks_val) if isinstance(picks_val, Sequence) and not isinstance(picks_val, (str, bytes, bytearray)) else 0
 
     rules_picks = sum(_strategy_pick_count(s) for s in rules_runs)
     ai_picks = sum(_strategy_pick_count(s) for s in ai_runs)
-    ai_hl = report.get("ai_highlights") or []
+    ai_hl = _as_dict_list(rep.get("ai_highlights"))
     if ai_runs:
-        added_n = sum(len(h.get("added_by_ai") or []) for h in ai_hl if isinstance(h, dict))
-        dropped_n = sum(len(h.get("dropped_by_ai") or []) for h in ai_hl if isinstance(h, dict))
+        added_n = sum(
+            len(h.get("added_by_ai") or [])
+            for h in ai_hl
+            if isinstance(h.get("added_by_ai"), Sequence) and not isinstance(h.get("added_by_ai"), (str, bytes, bytearray))
+        )
+        dropped_n = sum(
+            len(h.get("dropped_by_ai") or [])
+            for h in ai_hl
+            if isinstance(h.get("dropped_by_ai"), Sequence) and not isinstance(h.get("dropped_by_ai"), (str, bytes, bytearray))
+        )
         delta_part = f"，AI调仓 +{added_n}/-{dropped_n}" if ai_hl else ""
         views = [
-            str(h.get("llm_market_view") or "").replace("\n", " ").strip()
+            " ".join(_clean_text(h.get("llm_market_view")).split())
             for h in ai_hl
-            if isinstance(h, dict) and h.get("llm_market_view")
+            if _clean_text(h.get("llm_market_view"))
         ]
         view_part = f"（{views[0][:42]}）" if views else ""
         lines.append(
@@ -1114,24 +1237,25 @@ def render_daily_im_card(
     else:
         lines.append("**策略概览**：当日未附带 CN 策略选股（仅输出盘面与形态雷达）")
 
-    syn = report.get("cross_strategy_synthesis") or {}
-    consensus = syn.get("consensus_picks") or []
+    syn = _as_dict(rep.get("cross_strategy_synthesis"))
+    consensus = _as_dict_list(syn.get("consensus_picks"))
     if consensus:
         top_c = "、".join(
-            f"{c.get('code') or ''} {str(c.get('name') or '')[:6]}({_non_neg_int(c.get('strategy_count'))}策略)"
+            f"{_clean_text(c.get('code'))} {_clean_text(c.get('name'))[:6]}({_non_neg_int(c.get('strategy_count'))}策略)"
             for c in consensus[:4]
         )
         lines.append(f"**多策略共识({len(consensus)})**：{top_c}")
-    brief = report.get("ai_brief") or {}
-    if brief.get("mode") == "llm" and brief.get("headline"):
-        lines.append(f"**[AI] 简评**：{str(brief['headline'])[:72]}")
-    elif brief.get("headline"):
-        lines.append(f"**盘后摘要**：{str(brief['headline'])[:72]}")
+    brief = _as_dict(rep.get("ai_brief"))
+    brief_headline = " ".join(_clean_text(brief.get("headline")).split())
+    if _clean_text(brief.get("mode")) == "llm" and brief_headline:
+        lines.append(f"**[AI] 简评**：{brief_headline[:72]}")
+    elif brief_headline:
+        lines.append(f"**盘后摘要**：{brief_headline[:72]}")
 
     # Compact pattern radar summary: positive/active expectations first; collapse negative-expectancy patterns.
-    pat_sec = report.get("patterns") or {}
-    active = pat_sec.get("active") or []
-    experimental = pat_sec.get("experimental") or []
+    pat_sec = _as_dict(rep.get("patterns"))
+    active = _as_dict_list(pat_sec.get("active"))
+    experimental = _as_dict_list(pat_sec.get("experimental"))
     active_hits = sum(_non_neg_int(p.get("hit_count")) for p in active)
     exp_hits = sum(_non_neg_int(p.get("hit_count")) for p in experimental)
     top_hit_pats = [
@@ -1146,8 +1270,11 @@ def render_daily_im_card(
     if preferred_pats:
         pat_parts = []
         for p in preferred_pats[:3]:
-            dname = str(p.get("display_name") or p.get("pattern") or "")
-            sigs = "、".join(str(s.get("name") or s.get("code") or "")[:6] for s in (p.get("signals") or [])[:2])
+            dname = _clean_text(p.get("display_name") or p.get("pattern"))
+            sigs = "、".join(
+                _clean_text(s.get("name") or s.get("code"))[:6]
+                for s in _as_dict_list(p.get("signals"))[:2]
+            )
             tag_parts: list[str] = []
             if p.get("status") != "active":
                 tag_parts.append("观察期")
@@ -1167,16 +1294,17 @@ def render_daily_im_card(
             f"观察期 {len(experimental)} 组({exp_hits}只)"
         )
 
-    mnews_items = ((report.get("market_news") or {}).get("items") or []) if isinstance(report.get("market_news"), dict) else []
+    mnews_sec = _as_dict(rep.get("market_news"))
+    mnews_items = _as_dict_list(mnews_sec.get("items"))
     if mnews_items:
-        top_title = str(mnews_items[0].get("title") or "").strip()[:48]
+        top_title = " ".join(_clean_text(mnews_items[0].get("title")).split())[:48]
         if top_title:
             lines.append(f"**盘后要闻**：{top_title}")
 
     detail_url = (
         DEFAULT_DASHBOARD_URL
-        if report.get("detail_url") is None
-        else str(report.get("detail_url") or "").strip()
+        if rep.get("detail_url") is None
+        else _clean_text(rep.get("detail_url"))
     )
     if detail_url:
         lines.append(f"🔗 完整候选、AI归因与K线详情：{detail_url}")
