@@ -43,7 +43,10 @@ _NATIVE_PROVIDER_HOSTS: dict[str, str] = {
 
 def _is_foreign_gateway_url(url: str, provider: str) -> bool:
     """Return True when ``url`` is a different vendor's native gateway hostname."""
-    host = (urlsplit(str(url or "").strip()).hostname or "").lower()
+    try:
+        host = (urlsplit(str(url or "").strip()).hostname or "").lower()
+    except ValueError:
+        return False
     owner = _NATIVE_PROVIDER_HOSTS.get(host) if host else None
     if not owner:
         return False
@@ -139,12 +142,16 @@ def gateway_base_url(provider: str, override: str = "") -> str:
 
 
 def configuration_error(channels: list[dict[str, object]]) -> str:
-    if any(str(channel.get("protocol", "openai")) not in _CHANNEL_PROTOCOLS for channel in channels):
-        return (
-            "Unsupported LLM channel protocol. Set LLM_<NAME>_PROTOCOL=openai and "
-            "LLM_<NAME>_BASE_URL to an OpenAI-compatible endpoint. For Claude, use "
-            "https://api.anthropic.com/v1."
-        )
+    for channel in channels or []:
+        if not isinstance(channel, dict):
+            continue
+        proto = str(channel.get("protocol") or "openai").strip().lower() or "openai"
+        if proto not in _CHANNEL_PROTOCOLS:
+            return (
+                "Unsupported LLM channel protocol. Set LLM_<NAME>_PROTOCOL=openai and "
+                "LLM_<NAME>_BASE_URL to an OpenAI-compatible endpoint. For Claude, use "
+                "https://api.anthropic.com/v1."
+            )
     return ""
 
 
@@ -222,10 +229,20 @@ def build_attempts(
 
 
 def _validated_endpoint(base_url: str) -> str:
-    cleaned = str(base_url or "").strip().rstrip("/")
+    if isinstance(base_url, bool):
+        raise LLMClientError("Invalid LLM endpoint URL")
+    raw = str(base_url or "")
+    if any(ord(ch) < 32 for ch in raw):
+        raise LLMClientError("Invalid LLM endpoint URL")
+    cleaned = raw.strip().rstrip("/")
+    if any(ch.isspace() for ch in cleaned):
+        raise LLMClientError("Invalid LLM endpoint URL")
     if cleaned.lower().endswith("/chat/completions"):
         cleaned = cleaned[: -len("/chat/completions")].rstrip("/")
-    parsed = urlsplit(cleaned)
+    try:
+        parsed = urlsplit(cleaned)
+    except ValueError:
+        raise LLMClientError("Invalid LLM endpoint URL") from None
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
         raise LLMClientError("Invalid LLM endpoint URL")
     if parsed.username or parsed.password:
@@ -290,7 +307,7 @@ def complete(
             raise LLMClientError("LLM request timed out", timed_out=True) from None
         raise LLMClientError("LLM HTTP request failed") from None
 
-    status = response.status_code
+    status = safe_int(getattr(response, "status_code", 0), default=0)
     if not silent:
         logger.debug("LLM HTTP status %d", status)
     if not 200 <= status < 300:

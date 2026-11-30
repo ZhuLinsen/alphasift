@@ -610,3 +610,25 @@ def test_llm_client_normalizes_chat_completions_suffix_unknown_provider_and_deta
     reason = _provider_reason(detail_resp, "sk-secret123456789")
     assert "sk-secret123456789" not in reason
     assert reason == "Invalid model for ***"
+
+
+def test_llm_client_guards_malformed_ipv6_urls_and_non_dict_channels():
+    from alphasift.llm_client import (
+        LLMAttempt,
+        LLMClientError,
+        _is_foreign_gateway_url,
+        complete,
+        configuration_error,
+    )
+
+    assert _is_foreign_gateway_url("http://[bad", "openai") is False
+    assert configuration_error(None) == ""  # type: ignore[arg-type]
+    assert configuration_error(["bad", {"protocol": " OPENAI "}]) == ""  # type: ignore[list-item]
+
+    for bad_url in ("http://[bad", "https://example.test/v1\n", "https://example.test/bad path", True):
+        with pytest.raises(LLMClientError, match="Invalid LLM endpoint URL"):
+            complete(
+                LLMAttempt(bad_url, "m", "k"),  # type: ignore[arg-type]
+                messages=[{"role": "user", "content": "hi"}],
+                temperature=0.2,
+            )

@@ -262,3 +262,24 @@ def test_dsa_guards_timeouts_urls_na_summaries_and_risk_flags(monkeypatch):
     )
     assert deg == []
     assert analyzed[0].deep_analysis_query_id == ""
+
+
+def test_dsa_url_validation_query_insertion_and_invalid_readiness():
+    import pytest
+    from alphasift.dsa import build_dsa_analyze_url, call_dsa_analysis, check_dsa_readiness
+
+    assert (
+        build_dsa_analyze_url("https://example.test?token=1")
+        == "https://example.test/api/v1/analysis/analyze?token=1"
+    )
+    for bad in (True, "", "file:///etc/passwd", "http://[bad", "https://example.test/a b"):
+        with pytest.raises(ValueError, match="http:// or https://"):
+            build_dsa_analyze_url(bad)  # type: ignore[arg-type]
+
+    for bad in ("http://[bad", "file:///etc/passwd", True):
+        probe = check_dsa_readiness(bad)  # type: ignore[arg-type]
+        assert probe["available"] is False
+        assert probe["status"] == "invalid_url"
+
+    with pytest.raises(ValueError, match="http:// or https://"):
+        call_dsa_analysis("file:///etc/passwd", stock_code="600519")

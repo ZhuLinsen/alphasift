@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import logging
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
 import requests
 
 from alphasift.jsonutil import dumps_strict_json, finite_float, safe_int as _json_safe_int
 from alphasift.models import Pick
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 
 
 def _finite_or_default(value: object, default: float = 0.0) -> float:
@@ -64,6 +64,8 @@ def analyze_picks_with_dsa(
     notify: bool = False,
 ) -> tuple[list[Pick], list[str]]:
     """Run DSA deep analysis for the top picks and attach results in place."""
+    if isinstance(api_url, bool):
+        raise ValueError("DSA_API_URL is required when deep_analysis=True")
     clean_url = safe_text(api_url)
     if not clean_url:
         raise ValueError("DSA_API_URL is required when deep_analysis=True")
@@ -107,15 +109,32 @@ def analyze_picks_with_dsa(
 
 def build_dsa_analyze_url(api_url: str) -> str:
     """Accept a base URL or a full endpoint URL."""
-    stripped = safe_text(api_url).rstrip("/")
-    parsed = urlparse(stripped)
+    if isinstance(api_url, bool):
+        raise ValueError("DSA_API_URL must be an http:// or https:// URL")
+    stripped = safe_text(api_url)
+    if not stripped or any(ch.isspace() or ord(ch) < 32 for ch in stripped):
+        raise ValueError("DSA_API_URL must be an http:// or https:// URL")
+    try:
+        parsed = urlparse(stripped)
+    except ValueError as exc:
+        raise ValueError("DSA_API_URL must be an http:// or https:// URL") from exc
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("DSA_API_URL must be an http:// or https:// URL")
     if parsed.path and parsed.path not in ("", "/"):
-        return stripped
-    return f"{stripped}{_DEFAULT_ANALYZE_PATH}"
+        return stripped.rstrip("/")
+    return urlunparse(parsed._replace(path=_DEFAULT_ANALYZE_PATH))
 
 
 def check_dsa_readiness(api_url: str, *, timeout_sec: float = 5.0) -> dict:
     """Best-effort DSA endpoint readiness probe for CLI/runtime diagnostics."""
+    if isinstance(api_url, bool):
+        return {
+            "available": False,
+            "status": "invalid_url",
+            "endpoint": "",
+            "http_status": None,
+            "error": "DSA_API_URL must be an http:// or https:// URL",
+        }
     clean_url = safe_text(api_url)
     if not clean_url:
         return {
@@ -126,7 +145,16 @@ def check_dsa_readiness(api_url: str, *, timeout_sec: float = 5.0) -> dict:
             "error": "DSA_API_URL is not configured",
         }
 
-    endpoint = build_dsa_analyze_url(clean_url)
+    try:
+        endpoint = build_dsa_analyze_url(clean_url)
+    except ValueError as exc:
+        return {
+            "available": False,
+            "status": "invalid_url",
+            "endpoint": "",
+            "http_status": None,
+            "error": str(exc),
+        }
     try:
         response = requests.get(endpoint, timeout=_effective_timeout(timeout_sec, default=5.0))
     except requests.RequestException as exc:
@@ -173,22 +201,25 @@ def call_dsa_analysis(
     notify: bool = False,
 ) -> dict:
     """Call the DSA sync analysis endpoint and return parsed JSON."""
+    target_endpoint = build_dsa_analyze_url(endpoint)
+    clean_code = safe_text(stock_code)
+    clean_name = safe_text(stock_name)
     payload = {
-        "stock_code": stock_code,
-        "report_type": report_type,
-        "force_refresh": force_refresh,
+        "stock_code": clean_code,
+        "report_type": safe_text(report_type) or "detailed",
+        "force_refresh": safe_bool(force_refresh) is True,
         "async_mode": False,
-        "stock_name": stock_name or None,
-        "original_query": stock_code,
+        "stock_name": clean_name or None,
+        "original_query": clean_code,
         "selection_source": "import",
-        "notify": notify,
+        "notify": safe_bool(notify) is True,
     }
     if query_id:
         # The current DSA public API does not require query_id,
         # but we keep it in the payload for forward compatibility.
-        payload["query_id"] = query_id
+        payload["query_id"] = safe_text(query_id)
 
-    response = requests.post(endpoint, json=payload, timeout=_effective_timeout(timeout_sec, default=120.0))
+    response = requests.post(target_endpoint, json=payload, timeout=_effective_timeout(timeout_sec, default=120.0))
     response.raise_for_status()
     try:
         body = response.json()
