@@ -6,11 +6,20 @@ from __future__ import annotations
 import html
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from alphasift.daily_brief import BRIEF_DISCLAIMER, resolve_strategy_display_names
-from alphasift.daily_report import _is_wf_joint_positive
+from alphasift.daily_report import (
+    _as_dict,
+    _as_dict_list,
+    _clean_text,
+    _coerce_bool,
+    _coerce_str_list,
+    _is_wf_joint_positive,
+    _non_neg_int,
+)
 from alphasift.jsonutil import atomic_write_text, dumps_strict_json, finite_float, safe_int
+from alphasift.normalize import safe_bool
 
 _DIST_BUCKETS: tuple[tuple[str, str, str], ...] = (
     ("le_neg7", "≤-7%", "down"),
@@ -27,12 +36,14 @@ _WF_MIN_DAYS = 15
 
 def _build_wf_cli(pat: dict[str, Any]) -> str:
     """Build reproducible CLI replay command matching the pattern's Walk-Forward filter."""
-    pat_id = str(pat.get("pattern") or "").strip()
+    if not isinstance(pat, dict):
+        return ""
+    pat_id = _clean_text(pat.get("pattern"))
     if not pat_id:
         return ""
-    adv = [str(s).strip() for s in (pat.get("wf_h1_adverse_regimes") or []) if str(s).strip()]
-    pos = [str(s).strip() for s in (pat.get("wf_h1_positive_regimes") or []) if str(s).strip()]
-    joint_days = safe_int(pat.get("wf_non_adverse_low_overhead_days"))
+    adv = _coerce_str_list(pat.get("wf_h1_adverse_regimes"))
+    pos = _coerce_str_list(pat.get("wf_h1_positive_regimes"))
+    joint_days = _non_neg_int(pat.get("wf_non_adverse_low_overhead_days"))
     raw_cap = finite_float(pat.get("wf_low_overhead_threshold_pct"))
     ov_cap = int(round(raw_cap)) if raw_cap is not None else 15
     if adv or joint_days > 0:
@@ -50,7 +61,7 @@ def _esc(val: object) -> str:
 
 def _safe_detail_url(raw: object, fallback: str = "../index.html") -> str:
     """Allow only http(s) URLs or clean same-origin relative paths without HTML/control delimiters."""
-    cleaned = str(raw or "").strip()
+    cleaned = _clean_text(raw)
     if not cleaned:
         return fallback
     if any(ch in cleaned for ch in '<>"\'\r\n\t\0'):
@@ -109,7 +120,7 @@ def _fmt_num(val: object, digits: int = 1, suffix: str = "", suffix_i18n: str = 
 def _render_dist_svg(dist: dict[str, Any] | None) -> str:
     if not isinstance(dist, dict) or not dist:
         return f'<div class="empty" {_i18n("no_dist")}>暂无涨跌幅分布统计</div>'
-    counts = [safe_int(dist.get(k)) for k, _, _ in _DIST_BUCKETS]
+    counts = [_non_neg_int(dist.get(k)) for k, _, _ in _DIST_BUCKETS]
     max_v = max(1, *counts)
     width, height, top, bot = 360, 120, 18, 22
     bar_h = height - top - bot
@@ -176,8 +187,10 @@ def _render_ladder(ladder: dict[str, Any] | None) -> str:
         return f'<div class="empty" {_i18n("ladder_empty")}>今日无非 ST 连板或首板分布</div>'
     raw_items: list[tuple[int, int]] = []
     for k, v in ladder.items():
+        if isinstance(k, bool) or isinstance(v, bool):
+            continue
         board_n = safe_int(k, default=-1)
-        cnt_n = safe_int(v)
+        cnt_n = _non_neg_int(v)
         if board_n >= 0 and cnt_n > 0:
             raw_items.append((board_n, cnt_n))
     items = sorted(raw_items, reverse=True)
@@ -198,21 +211,20 @@ def _render_ladder(ladder: dict[str, Any] | None) -> str:
 def _render_case_studies(track_summary: dict[str, Any] | None) -> str:
     if not isinstance(track_summary, dict):
         return ""
-    comparisons = track_summary.get("track_comparison") or []
+    comparisons = _as_dict_list(track_summary.get("track_comparison"))
+    strat_names = _as_dict(track_summary.get("strategy_names"))
     cards: list[str] = []
     for cmp in comparisons:
-        if not isinstance(cmp, dict):
-            continue
-        windows = cmp.get("windows") or {}
-        win = windows.get("5") or next(iter(windows.values()), {})
-        cases = (win or {}).get("ai_case_studies") or {}
-        adds = [x for x in (cases.get("best_ai_adds") or []) if isinstance(x, dict)]
-        avoids = [x for x in (cases.get("best_ai_avoids") or []) if isinstance(x, dict)]
-        misses = [x for x in (cases.get("missed_by_ai") or []) if isinstance(x, dict)]
+        windows = _as_dict(cmp.get("windows"))
+        win = _as_dict(windows.get("5") if isinstance(windows.get("5"), dict) else next((v for v in windows.values() if isinstance(v, dict)), {}))
+        cases = _as_dict(win.get("ai_case_studies"))
+        adds = _as_dict_list(cases.get("best_ai_adds"))
+        avoids = _as_dict_list(cases.get("best_ai_avoids"))
+        misses = _as_dict_list(cases.get("missed_by_ai"))
         if not (adds or avoids or misses):
             continue
-        strat_key = str(cmp.get("strategy") or "")
-        strat = (track_summary.get("strategy_names") or {}).get(strat_key, strat_key)
+        strat_key = _clean_text(cmp.get("strategy"))
+        strat = _clean_text(strat_names.get(strat_key)) or strat_key
         bits: list[str] = []
         if adds:
             bits.append(
@@ -242,7 +254,7 @@ def _render_case_studies(track_summary: dict[str, Any] | None) -> str:
 
 
 def _policy_html(raw: object) -> str:
-    policy = str(raw or "cn_only").strip() or "cn_only"
+    policy = _clean_text(raw) or "cn_only"
     if policy == "cn_only_regime_slice_only":
         return f'<code {_i18n("policy_cn_slice")}>仅A股 · 情绪仅切片观察</code>'
     if policy == "cn_only":
@@ -256,60 +268,64 @@ def render_daily_report_html(
     track_summary: dict[str, Any] | None = None,
 ) -> str:
     """Render a standalone, dependency-free, printable HTML daily research report."""
-    trade_date = _esc(report.get("trade_date") or "-")
-    pack_date = _esc(report.get("pack_trade_date") or "-")
-    detail_url = _safe_detail_url(report.get("detail_url"), fallback="../index.html")
+    rep = _as_dict(report)
+    raw_trade_date = _clean_text(rep.get("trade_date")) or "-"
+    trade_date = _esc(raw_trade_date)
+    raw_pack_date = _clean_text(rep.get("pack_trade_date")) or "-"
+    pack_date = _esc(raw_pack_date)
+    raw_expected_date = _clean_text(rep.get("expected_trade_date")) or "-"
+    detail_url = _safe_detail_url(rep.get("detail_url"), fallback="../index.html")
     dash_base = detail_url.split("#", 1)[0].split("?", 1)[0]
 
     def _dash_link(hash_frag: str, i18n_key: str, zh_text: str, *, pat_id: str | None = None) -> str:
-        href = f"{dash_base}?pat={pat_id}#{hash_frag}" if pat_id else f"{dash_base}#{hash_frag}"
+        href = f"{dash_base}?pat={quote(pat_id, safe='')}#{hash_frag}" if pat_id else f"{dash_base}#{hash_frag}"
         pat_attr = f' data-dash-pat="{_esc(pat_id)}"' if pat_id else ""
         return (
             f'<a class="dash-link no-print" data-dash-hash="{_esc(hash_frag)}"{pat_attr}'
             f' href="{_esc(href)}" {_i18n(i18n_key)}>{zh_text}</a>'
         )
-    is_stale = bool(report.get("pack_is_stale"))
-    stale_reason = str(report.get("stale_reason") or "").strip()
+    is_stale = _coerce_bool(rep.get("pack_is_stale"))
+    stale_reason = _clean_text(rep.get("stale_reason"))
 
-    reg = report.get("market_regime") if isinstance(report.get("market_regime"), dict) else {}
-    syn = report.get("cross_strategy_synthesis") if isinstance(report.get("cross_strategy_synthesis"), dict) else {}
-    brief = report.get("ai_brief") if isinstance(report.get("ai_brief"), dict) else {}
-    ann = report.get("announcement_risks") if isinstance(report.get("announcement_risks"), dict) else {}
-    strategies = [x for x in (report.get("strategies") or []) if isinstance(x, dict)]
-    ai_hl = [x for x in (report.get("ai_highlights") or []) if isinstance(x, dict)]
-    pat_sec = report.get("patterns") if isinstance(report.get("patterns"), dict) else {}
-    degradation = report.get("degradation") or []
-    summary_names = (track_summary.get("strategy_names") or {}) if isinstance(track_summary, dict) else {}
-    report_names = report.get("strategy_display_names") if isinstance(report.get("strategy_display_names"), dict) else {}
+    reg = _as_dict(rep.get("market_regime"))
+    syn = _as_dict(rep.get("cross_strategy_synthesis"))
+    brief = _as_dict(rep.get("ai_brief"))
+    ann = _as_dict(rep.get("announcement_risks"))
+    strategies = _as_dict_list(rep.get("strategies"))
+    ai_hl = _as_dict_list(rep.get("ai_highlights"))
+    pat_sec = _as_dict(rep.get("patterns"))
+    degradation = _coerce_str_list(rep.get("degradation"))
+    summary_names = _as_dict(_as_dict(track_summary).get("strategy_names"))
+    report_names = _as_dict(rep.get("strategy_display_names"))
     strategy_names = resolve_strategy_display_names(overrides={**report_names, **summary_names})
 
     def _sname_span(key: object) -> str:
-        raw = "" if key is None else str(key)
+        raw = _clean_text(key)
         label = strategy_names.get(raw) or raw
         return f'<span data-strategy="{_esc(raw)}">{_esc(label)}</span>'
 
     # 1. Brief / Executive Summary
-    brief_mode = str(brief.get("mode") or "rule_fallback")
-    brief_model = str(brief.get("model") or "LLM")
+    brief_mode = _clean_text(brief.get("mode")) or "rule_fallback"
+    brief_model = _clean_text(brief.get("model")) or "LLM"
     brief_badge = (
         f'<span class="badge ai" {_i18n("brief_badge_llm", model=brief_model)}>AI 深度合成 · {_esc(brief_model)}</span>'
         if brief_mode == "llm"
         else f'<span class="badge accent" {_i18n("brief_badge_rule")}>规则统计合成</span>'
     )
-    warn_items = "".join(f"<li>{_esc(w)}</li>" for w in (brief.get("risk_warnings") or []))
-    watch_items = "".join(f"<li>{_esc(w)}</li>" for w in (brief.get("watch_points") or []))
+    warn_items = "".join(f"<li>{_esc(w)}</li>" for w in _coerce_str_list(brief.get("risk_warnings")))
+    watch_items = "".join(f"<li>{_esc(w)}</li>" for w in _coerce_str_list(brief.get("watch_points")))
     brief_block = f"""
     <section class="panel brief-box" id="brief">
       <div class="sec-head"><h2 {_i18n("sec_brief")}>盘后要点综述</h2>{brief_badge}</div>
-      <div class="brief-headline">{_esc(brief.get("headline") or "暂无摘要")}</div>
+      <div class="brief-headline">{_esc(_clean_text(brief.get("headline")) or "暂无摘要")}</div>
       <div class="grid two-col">
         <div class="sub-panel">
           <h3 class="subhead" {_i18n("sub_regime")}>盘面宽度与情绪</h3>
-          <p class="prose">{_esc(brief.get("regime_interpretation") or "-")}</p>
+          <p class="prose">{_esc(_clean_text(brief.get("regime_interpretation")) or "-")}</p>
         </div>
         <div class="sub-panel">
           <h3 class="subhead" {_i18n("sub_consensus")}>策略共振与 AI 观察</h3>
-          <p class="prose">{_esc(brief.get("consensus_and_ai_edge") or "-")}</p>
+          <p class="prose">{_esc(_clean_text(brief.get("consensus_and_ai_edge")) or "-")}</p>
         </div>
       </div>
       <div class="grid two-col" style="margin-top:10px;">
@@ -327,23 +343,23 @@ def render_daily_report_html(
     seal_str = _fmt_num(seal_val, 1, "%")
     prev_lu = _fmt_pct(reg.get("prev_limit_up_avg_return_pct"))
     prev_win_val = finite_float(reg.get("prev_limit_up_win_rate_pct"))
-    lu = safe_int(reg.get("non_st_limit_up_count"))
-    ld = safe_int(reg.get("non_st_limit_down_count"))
-    max_streak = safe_int(reg.get("max_consecutive_limit_up"))
-    adv_cnt = safe_int(reg.get("advancing_count"))
-    dec_cnt = safe_int(reg.get("declining_count"))
-    traded_cnt = safe_int(reg.get("traded_count"))
-    one_up_cnt = safe_int(reg.get("one_price_limit_up_count"))
-    one_dn_cnt = safe_int(reg.get("one_price_limit_down_count"))
-    broken_cnt = safe_int(reg.get("non_st_broken_board_count"))
-    reg_code = str(reg.get("regime_stage") or "-")
-    reg_label = str(reg.get("regime_stage_label") or "-")
+    lu = _non_neg_int(reg.get("non_st_limit_up_count"))
+    ld = _non_neg_int(reg.get("non_st_limit_down_count"))
+    max_streak = _non_neg_int(reg.get("max_consecutive_limit_up"))
+    adv_cnt = _non_neg_int(reg.get("advancing_count"))
+    dec_cnt = _non_neg_int(reg.get("declining_count"))
+    traded_cnt = _non_neg_int(reg.get("traded_count"))
+    one_up_cnt = _non_neg_int(reg.get("one_price_limit_up_count"))
+    one_dn_cnt = _non_neg_int(reg.get("one_price_limit_down_count"))
+    broken_cnt = _non_neg_int(reg.get("non_st_broken_board_count"))
+    reg_code = _clean_text(reg.get("regime_stage")) or "-"
+    reg_label = _clean_text(reg.get("regime_stage_label")) or "-"
     stage_txt = f"盘面 · {_esc(reg_label)}"
 
     panorama_block = f"""
     <section class="panel" id="panorama" style="padding:0;overflow:hidden;">
       <div class="sec-head" style="padding:14px 18px 10px;margin:0;">
-        <h2 {_i18n("sec_panorama", d=report.get("trade_date") or "-")}>A 股盘面全景（{trade_date}）</h2>
+        <h2 {_i18n("sec_panorama", d=raw_trade_date)}>A 股盘面全景（{trade_date}）</h2>
         <span class="badge accent" data-regime="{_esc(reg_code)}" data-regime-raw="{_esc(reg_label)}">{stage_txt}</span>
       </div>
       <div class="kpi-strip">
@@ -355,28 +371,28 @@ def render_daily_report_html(
         <div class="kpi-cell"><div class="lbl" {_i18n("kpi_prevlu")}>昨涨停今日均收益</div><div class="val">{prev_lu}</div><div class="sub" {_i18n("kpi_prevlu_sub", win=f"{prev_win_val:.1f}%" if prev_win_val is not None else "–")}>红盘率 {_fmt_num(prev_win_val, 1, '%')}</div></div>
       </div>
       <div class="grid two-col" style="padding:14px 18px 18px;">
-        <div class="sub-panel"><h3 class="subhead" {_i18n("sub_dist")}>7 档涨跌幅分布</h3>{_render_dist_svg(reg.get("return_distribution"))}</div>
-        <div class="sub-panel"><h3 class="subhead" {_i18n("sub_ladder")}>连板高度梯队</h3>{_render_ladder(reg.get("consecutive_board_ladder"))}</div>
+        <div class="sub-panel"><h3 class="subhead" {_i18n("sub_dist")}>7 档涨跌幅分布</h3>{_render_dist_svg(_as_dict(reg.get("return_distribution")))}</div>
+        <div class="sub-panel"><h3 class="subhead" {_i18n("sub_ladder")}>连板高度梯队</h3>{_render_ladder(_as_dict(reg.get("consecutive_board_ladder")))}</div>
       </div>
     </section>
     """
 
     # 3. Announcement Risk Alerts & Spotlight
-    flagged = [x for x in (ann.get("flagged_items") or []) if isinstance(x, dict)]
-    spotlight = [x for x in (syn.get("risk_spotlight") or []) if isinstance(x, dict)]
-    checked = safe_int(ann.get("checked_count"))
+    flagged = _as_dict_list(ann.get("flagged_items"))
+    spotlight = _as_dict_list(syn.get("risk_spotlight"))
+    checked = _non_neg_int(ann.get("checked_count"))
     if flagged:
         flag_cards_parts: list[str] = []
         for x in flagged:
-            ann_date = str(x.get("announcement_date") or "").strip()
-            recency = str(x.get("recency") or "").strip()
+            ann_date = _clean_text(x.get("announcement_date"))
+            recency = _clean_text(x.get("recency"))
             date_chip = f'<span class="badge">{_esc(ann_date)}</span> ' if ann_date else ""
             old_chip = f'<span class="badge warn" {_i18n("ann_old")}>历史进展</span> ' if recency == "old" else ""
-            snip = x.get("matched_announcement") or x.get("announcement_summary") or "触发公告负面关键词"
+            snip = _clean_text(x.get("matched_announcement")) or _clean_text(x.get("announcement_summary")) or "触发公告负面关键词"
             flag_cards_parts.append(
-                f'<div class="alert-card"><b>{_esc(x.get("code"))} {_esc(x.get("name"))}</b> '
+                f'<div class="alert-card"><b>{_esc(_clean_text(x.get("code")))} {_esc(_clean_text(x.get("name")))}</b> '
                 f'{date_chip}{old_chip}'
-                f'<span class="badge bad">{_esc("/".join(x.get("negative_event_flags") or []))}</span>'
+                f'<span class="badge bad">{_esc("/".join(_coerce_str_list(x.get("negative_event_flags"))))}</span>'
                 f'<div class="small dim" style="margin-top:3px;">{_esc(snip)}</div></div>'
             )
         flag_cards = "".join(flag_cards_parts)
@@ -385,9 +401,9 @@ def render_daily_report_html(
     else:
         flag_cards = f'<div class="dim small" {_i18n("ann_skipped")}>本期日报跳过公告抽检或无候选股。</div>'
     extra_risk = "".join(
-        f'<li>{_esc(r.get("code"))} {_esc(r.get("name"))} <span class="badge">{_esc("/".join(r.get("flags") or []))}</span></li>'
+        f'<li>{_esc(_clean_text(r.get("code")))} {_esc(_clean_text(r.get("name")))} <span class="badge">{_esc("/".join(_coerce_str_list(r.get("flags"))))}</span></li>'
         for r in spotlight
-        if r.get("source") != "announcement"
+        if _clean_text(r.get("source")) != "announcement"
     )
     ann_block = f"""
     <section class="panel {'alert-hot' if flagged else ''}" id="announcements">
@@ -401,16 +417,15 @@ def render_daily_report_html(
     """
 
     # 3b. Market News & Catalysts (when collected)
-    mnews = report.get("market_news") or {}
-    news_items = mnews.get("items") or []
-    news_sources = " · ".join(str(s) for s in (mnews.get("sources") or []) if s)
+    mnews = _as_dict(rep.get("market_news"))
+    news_items = [it for it in _as_dict_list(mnews.get("items")) if _clean_text(it.get("title"))]
+    news_sources = " · ".join(_coerce_str_list(mnews.get("sources")))
     if news_items:
         n_rows = "".join(
-            f'<li><span class="badge">{_esc(it.get("category") or "要闻")}</span> '
-            f'<b>{_esc(it.get("title"))}</b> '
-            f'<span class="dim small">{_esc(it.get("source") or "")} {_esc(it.get("published_at") or "")}</span></li>'
+            f'<li><span class="badge">{_esc(_clean_text(it.get("category")) or "要闻")}</span> '
+            f'<b>{_esc(_clean_text(it.get("title")))}</b> '
+            f'<span class="dim small">{_esc(_clean_text(it.get("source")))} {_esc(_clean_text(it.get("published_at")))}</span></li>'
             for it in news_items[:6]
-            if isinstance(it, dict) and it.get("title")
         )
         news_block = f"""
     <section class="panel" id="news">
@@ -425,12 +440,12 @@ def render_daily_report_html(
         news_block = ""
 
     # 4. Cross-strategy Consensus, Sector Concentration & AI Attribution
-    consensus = [x for x in (syn.get("consensus_picks") or []) if isinstance(x, dict)]
+    consensus = _as_dict_list(syn.get("consensus_picks"))
     if consensus:
         c_rows_parts: list[str] = []
         for idx, c in enumerate(consensus, start=1):
-            ann_str = _esc("/".join(c.get("announcement_risk_flags") or [])) or '<span class="dim">–</span>'
-            strat_list = list(c.get("strategies") or [])
+            ann_str = _esc("/".join(_coerce_str_list(c.get("announcement_risk_flags")))) or '<span class="dim">–</span>'
+            strat_list = _coerce_str_list(c.get("strategies"))
             strat_badges = "".join(f'<span class="badge">{_sname_span(st)}</span>' for st in strat_list[:3])
             if len(strat_list) > 3:
                 strat_badges += f' <span class="dim small">+{len(strat_list) - 3}</span>'
@@ -444,15 +459,14 @@ def render_daily_report_html(
                 val_parts.append(f"PE {pe_f:.1f}")
             if pb_f is not None:
                 val_parts.append(f"PB {pb_f:.2f}")
-            strat_cnt = safe_int(c.get("strategy_count"))
+            strat_cnt = _non_neg_int(c.get("strategy_count"))
             val_sub = f'<div class="small dim mono">{" · ".join(val_parts)}</div>' if val_parts else ""
-            reason_sub = ""
-            if c.get("reasons"):
-                reason_sub = f'<div class="small dim">{_esc("；".join(str(r) for r in c["reasons"][:1]))}</div>'
+            reasons_list = _coerce_str_list(c.get("reasons"))
+            reason_sub = f'<div class="small dim">{_esc("；".join(reasons_list[:1]))}</div>' if reasons_list else ""
             c_rows_parts.append(
                 f'<tr><td><span class="rank-num {"top" if idx <= 3 else ""}">{idx}</span></td>'
-                f'<td class="l"><strong>{_esc(c.get("name"))}</strong> <span class="mono dim small">{_esc(c.get("code"))}</span>{val_sub}{reason_sub}</td>'
-                f'<td class="l dim">{_esc(c.get("industry"))}</td>'
+                f'<td class="l"><strong>{_esc(_clean_text(c.get("name")))}</strong> <span class="mono dim small">{_esc(_clean_text(c.get("code")))}</span>{val_sub}{reason_sub}</td>'
+                f'<td class="l dim">{_esc(_clean_text(c.get("industry")))}</td>'
                 f'<td><span class="badge accent" {_i18n("n_strats", n=strat_cnt)}>{strat_cnt} 策略</span></td>'
                 f'<td class="l">{strat_badges}</td>'
                 f'<td class="mono">{_fmt_num(c.get("avg_final_score"), 1)}</td>'
@@ -473,12 +487,12 @@ def render_daily_report_html(
     else:
         consensus_html = f'<div class="empty" {_i18n("no_consensus")}>今日暂无 ≥2 个策略同时选中的共识标的。</div>'
 
-    sectors = [x for x in (syn.get("sector_concentration") or []) if isinstance(x, dict)]
+    sectors = _as_dict_list(syn.get("sector_concentration"))
     sector_html = (
         "".join(
-            f'<div class="ladder-row"><span>{_esc(s.get("industry"))}</span>'
+            f'<div class="ladder-row"><span>{_esc(_clean_text(s.get("industry")))}</span>'
             f'<div class="ladder-track"><div class="ladder-fill accent-bg" style="width:{min(100.0, max(0.0, finite_float(s.get("share_pct")) or 0.0)):.1f}%"></div></div>'
-            f'<span class="ladder-num">{safe_int(s.get("pick_count"))} ({_fmt_num(s.get("share_pct"), 1, "%")})</span></div>'
+            f'<span class="ladder-num">{_non_neg_int(s.get("pick_count"))} ({_fmt_num(s.get("share_pct"), 1, "%")})</span></div>'
             for s in sectors
         )
         or f'<div class="dim small" {_i18n("no_sector")}>暂无行业分布</div>'
@@ -489,12 +503,12 @@ def render_daily_report_html(
     for h in ai_hl:
         overlap_f = finite_float(h.get("overlap_pct"))
         overlap_txt = f"{overlap_f:.1f}%" if overlap_f is not None else "–"
-        rules_cnt = safe_int(h.get("rules_pick_count"))
-        ai_cnt = safe_int(h.get("ai_pick_count"))
-        mv = h.get("llm_market_view")
+        rules_cnt = _non_neg_int(h.get("rules_pick_count"))
+        ai_cnt = _non_neg_int(h.get("ai_pick_count"))
+        mv = _clean_text(h.get("llm_market_view"))
         view_html = f'<div><b {_i18n("ai_view")}>市场观点：</b>{_esc(mv)}</div>' if mv else ""
-        added_names = "、".join(f'{x.get("name")}({x.get("code")})' for x in (h.get("added_by_ai") or []) if isinstance(x, dict))
-        dropped_names = "、".join(f'{x.get("name")}({x.get("code")})' for x in (h.get("dropped_by_ai") or []) if isinstance(x, dict))
+        added_names = "、".join(f'{_clean_text(x.get("name"))}({_clean_text(x.get("code"))})' for x in _as_dict_list(h.get("added_by_ai")))
+        dropped_names = "、".join(f'{_clean_text(x.get("name"))}({_clean_text(x.get("code"))})' for x in _as_dict_list(h.get("dropped_by_ai")))
         added_html = _esc(added_names) if added_names else none_span
         dropped_html = _esc(dropped_names) if dropped_names else none_span
         ai_cards_parts.append(
@@ -507,14 +521,14 @@ def render_daily_report_html(
         )
     ai_cards = "".join(ai_cards_parts)
 
-    resonance = [x for x in (syn.get("strategy_pattern_resonance") or []) if isinstance(x, dict)]
+    resonance = _as_dict_list(syn.get("strategy_pattern_resonance"))
     res_items: list[str] = []
     for r in resonance:
-        strat_spans = ", ".join(_sname_span(s) for s in (r.get("strategies") or []))
-        pat_list = [*(r.get("active_patterns") or []), *(r.get("experimental_patterns") or [])]
+        strat_spans = ", ".join(_sname_span(s) for s in _coerce_str_list(r.get("strategies")))
+        pat_list = [*_coerce_str_list(r.get("active_patterns")), *_coerce_str_list(r.get("experimental_patterns"))]
         pat_spans = ", ".join(f'<span data-pattern="{_esc(p)}">{_esc(p)}</span>' for p in pat_list)
         res_items.append(
-            f'<li><b>{_esc(r.get("code"))} {_esc(r.get("name"))}</b> · '
+            f'<li><b>{_esc(_clean_text(r.get("code")))} {_esc(_clean_text(r.get("name")))}</b> · '
             f'<span {_i18n("res_strat")}>策略</span>[{strat_spans}] × '
             f'<span {_i18n("res_pat")}>形态</span>[{pat_spans}]</li>'
         )
@@ -541,17 +555,17 @@ def render_daily_report_html(
     # 5. Strategy Picks Full Cards
     strat_cards = []
     for st in strategies:
-        tr = "ai" if st.get("track") == "ai" or st.get("llm_ranked") else "rules"
+        tr = "ai" if (_clean_text(st.get("track")) == "ai" or _coerce_bool(st.get("llm_ranked"))) else "rules"
         badge = '<span class="badge ai">AI</span>' if tr == "ai" else f'<span class="badge" {_i18n("badge_rules")}>规则</span>'
-        picks = [x for x in (st.get("picks") or []) if isinstance(x, dict)]
+        picks = _as_dict_list(st.get("picks"))
         if picks:
             rows = "".join(
-                f'<tr><td><span class="rank-num {"top" if safe_int(pk.get("rank"), default=9) <= 3 else ""}">{safe_int(pk.get("rank"))}</span></td>'
-                f'<td class="l"><strong>{_esc(pk.get("name"))}</strong> <span class="mono dim small">{_esc(pk.get("code"))}</span></td>'
-                f'<td class="l dim">{_esc(pk.get("industry"))}</td>'
+                f'<tr><td><span class="rank-num {"top" if safe_int(pk.get("rank"), default=9) <= 3 else ""}">{_non_neg_int(pk.get("rank"))}</span></td>'
+                f'<td class="l"><strong>{_esc(_clean_text(pk.get("name")))}</strong> <span class="mono dim small">{_esc(_clean_text(pk.get("code")))}</span></td>'
+                f'<td class="l dim">{_esc(_clean_text(pk.get("industry")))}</td>'
                 f'<td class="mono">{_fmt_num(pk.get("final_score"), 1)}</td>'
                 f'<td class="mono">{_fmt_pct(pk.get("change_pct"))}</td>'
-                f'<td class="l small">{_esc("/".join(pk.get("announcement_risk_flags") or [])) or _esc(pk.get("ranking_reason") or "–")}</td></tr>'
+                f'<td class="l small">{_esc("/".join(_coerce_str_list(pk.get("announcement_risk_flags")))) or _esc(_clean_text(pk.get("ranking_reason")) or "–")}</td></tr>'
                 for pk in picks
             )
             tbl = (
@@ -565,7 +579,7 @@ def render_daily_report_html(
             )
         else:
             tbl = f'<div class="empty" {_i18n("no_picks")}>无入选股票</div>'
-        n_picks = safe_int(st.get("pick_count"), default=len(picks)) or len(picks)
+        n_picks = _non_neg_int(st.get("pick_count"), default=len(picks)) or len(picks)
         strat_cards.append(
             f'<div class="card"><div class="card-top"><h3>{_sname_span(st.get("strategy"))}{badge}</h3>'
             f'<div class="sub" {_i18n("strat_picks_cnt", n=n_picks)}>入选 {n_picks} 只</div></div>{tbl}</div>'
@@ -580,49 +594,50 @@ def render_daily_report_html(
     # 6. Pattern Radar Cards (active + expectancy-tiered experimental)
     pat_cards = []
     for bucket, is_active in (("active", True), ("experimental", False)):
-        pats_list = [x for x in (pat_sec.get(bucket) or []) if isinstance(x, dict)]
+        pats_list = _as_dict_list(pat_sec.get(bucket))
         if not is_active:
             pats_list.sort(
                 key=lambda p: (
-                    0 if p.get("expectancy_tier") == "positive_watch" and not p.get("wf_today_adverse") else (
+                    0 if _clean_text(p.get("expectancy_tier")) == "positive_watch" and not _coerce_bool(p.get("wf_today_adverse")) else (
                         1 if _is_wf_joint_positive(p) else (
-                            2 if p.get("expectancy_tier") != "negative_watch" and not p.get("wf_today_adverse") else (
-                                3 if p.get("expectancy_tier") != "negative_watch" else (
-                                    4 if not p.get("wf_today_adverse") else 5
+                            2 if _clean_text(p.get("expectancy_tier")) != "negative_watch" and not _coerce_bool(p.get("wf_today_adverse")) else (
+                                3 if _clean_text(p.get("expectancy_tier")) != "negative_watch" else (
+                                    4 if not _coerce_bool(p.get("wf_today_adverse")) else 5
                                 )
                             )
                         )
                     ),
-                    -safe_int(p.get("hit_count")),
-                    str(p.get("pattern") or ""),
+                    -_non_neg_int(p.get("hit_count")),
+                    _clean_text(p.get("pattern")),
                 )
             )
         for pat in pats_list:
-            pkey = str(pat.get("pattern") or "")
-            dname = str(pat.get("display_name") or pkey)
-            exp_tier = str(pat.get("expectancy_tier") or "")
+            pkey = _clean_text(pat.get("pattern"))
+            dname = _clean_text(pat.get("display_name")) or pkey
+            exp_tier = _clean_text(pat.get("expectancy_tier"))
             badge = '<span class="badge active">active</span>' if is_active else (
                 f'<span class="badge warn" {_i18n("pat_neg_watch")}>负期望·观察</span>'
                 if exp_tier == "negative_watch"
                 else f'<span class="badge" {_i18n("pat_exp_watch")}>观察期</span>'
             )
-            p_mid = str(pat.get("wf_eval_mid_date") or "").strip()
-            p_sig = safe_int(pat.get("wf_h1_purged_signals"))
-            p_days = safe_int(pat.get("wf_h1_purged_days"))
+            p_mid = _clean_text(pat.get("wf_eval_mid_date"))
+            p_sig = _non_neg_int(pat.get("wf_h1_purged_signals"))
+            p_days = _non_neg_int(pat.get("wf_h1_purged_days"))
+            boundary_verified = safe_bool(pat.get("wf_boundary_verified"))
             purged_tip = (
                 (f"H1 exit_date < {p_mid} · purged {p_sig} ({p_days}d)" if p_mid else f"purged {p_sig} ({p_days}d)")
-                if pat.get("wf_boundary_verified")
+                if boundary_verified is True
                 else ""
             )
             purged_title_attr = f' title="{_esc(purged_tip)}"' if purged_tip else ""
             wf_adv_badge = (
                 f'<span class="badge bad"{purged_title_attr} {_i18n("pat_wf_adverse")}>今日情绪逆风</span>'
-                if pat.get("wf_today_adverse")
+                if _coerce_bool(pat.get("wf_today_adverse"))
                 else ""
             )
             wf_pending_badge = (
                 f'<span class="badge warn" {_i18n("pat_wf_pending")}>边界待复核</span>'
-                if pat.get("wf_boundary_verified") is False
+                if boundary_verified is False
                 else ""
             )
             net_ex = finite_float(pat.get("replay_t5_net_excess_pct"))
@@ -632,7 +647,7 @@ def render_daily_report_html(
                 else ""
             )
             wf_joint_pct = finite_float(pat.get("wf_non_adverse_low_overhead_pct"))
-            wf_joint_days = safe_int(pat.get("wf_non_adverse_low_overhead_days"))
+            wf_joint_days = _non_neg_int(pat.get("wf_non_adverse_low_overhead_days"))
             if wf_joint_pct is not None and wf_joint_days > 0:
                 wf_joint_low = wf_joint_days < _WF_MIN_DAYS
                 cls_attr = ' class="wf-low"' if wf_joint_low else ""
@@ -641,10 +656,10 @@ def render_daily_report_html(
                     f'<span{cls_attr}{purged_title_attr} {_i18n("pat_wf_joint", v=f"{wf_joint_pct:+.2f}%", d=wf_joint_days)}>'
                     f' · 联合OOS {wf_joint_pct:+.2f}%({wf_joint_days}d)</span>{low_tag}'
                 )
-            sigs = [x for x in (pat.get("signals") or []) if isinstance(x, dict)]
+            sigs = _as_dict_list(pat.get("signals"))
             if sigs:
                 s_rows = "".join(
-                    f'<tr><td class="l"><strong>{_esc(s.get("name"))}</strong> <span class="mono dim small">{_esc(s.get("code"))}</span></td>'
+                    f'<tr><td class="l"><strong>{_esc(_clean_text(s.get("name")))}</strong> <span class="mono dim small">{_esc(_clean_text(s.get("code")))}</span></td>'
                     f'<td class="mono">{_fmt_pct(s.get("change_pct"))}</td>'
                     f'<td class="dim mono">{_fmt_num(s.get("overhead_supply_10pct"), 0, "%")}</td>'
                     f'<td>{_render_mini_kline_svg(s.get("kline"))}</td></tr>'
@@ -659,7 +674,7 @@ def render_daily_report_html(
                 )
             else:
                 body = f'<div class="empty" {_i18n("no_pat_sig")}>今日无触发信号</div>'
-            hits_n = safe_int(pat.get("hit_count"))
+            hits_n = _non_neg_int(pat.get("hit_count"))
             pat_link = _dash_link("walk-forward-wrap", "link_pat_wf", "样本外回放 →", pat_id=pkey) if pkey else ""
             cli_cmd = _build_wf_cli(pat) if pkey else ""
             wf_cli_btn = (
@@ -674,12 +689,9 @@ def render_daily_report_html(
                 f'<div class="card {"muted-card" if not is_active else ""}"{pat_id_attr}><div class="card-top"><h3><span data-pattern="{_esc(pkey)}">{_esc(dname)}</span><span style="display:inline-flex;flex-wrap:wrap;gap:4px;">{badge}{wf_adv_badge}{wf_pending_badge}</span></h3>'
                 f'<div class="sub"><span {_i18n("pat_hits_cnt", n=hits_n)}>命中 {hits_n} 只</span>{replay_note}{pat_link}{wf_cli_btn}</div></div>{body}</div>'
             )
-    all_scan_pats = [
-        x for x in (*(pat_sec.get("active") or []), *(pat_sec.get("experimental") or []))
-        if isinstance(x, dict)
-    ]
-    wf_mid_date = next((str(p.get("wf_eval_mid_date") or "").strip() for p in all_scan_pats if str(p.get("wf_eval_mid_date") or "").strip()), "")
-    total_purged = sum(safe_int(p.get("wf_h1_purged_signals")) for p in all_scan_pats)
+    all_scan_pats = [*_as_dict_list(pat_sec.get("active")), *_as_dict_list(pat_sec.get("experimental"))]
+    wf_mid_date = next((_clean_text(p.get("wf_eval_mid_date")) for p in all_scan_pats if _clean_text(p.get("wf_eval_mid_date"))), "")
+    total_purged = sum(_non_neg_int(p.get("wf_h1_purged_signals")) for p in all_scan_pats)
     pat_boundary_footer = (
         f'<p class="dim small" style="margin:10px 0 0;" {_i18n("pat_wf_boundary_note_stats", mid=wf_mid_date, n=total_purged)}>'
         f'注：Walk-Forward H1 严格按实际退出日 &lt; {_esc(wf_mid_date)} 截断（累计剔除 {total_purged} 条跨界信号），避免 H2 价格区间泄漏进逆风判定。</p>'
@@ -695,8 +707,8 @@ def render_daily_report_html(
     """
 
     stale_html = (
-        f'<div class="stale-banner" {_i18n("stale_banner", pack=pack_date, exp=str(report.get("expected_trade_date") or "-"), reason=stale_reason)}>⚠️ <b>旧包降级模式</b>：数据包日期 <code>{pack_date}</code> 落后于目标交易日 '
-        f'<code>{_esc(report.get("expected_trade_date"))}</code>（{_esc(stale_reason)}），数据仅供观察，已自动拦截未强制 IM 推送。</div>'
+        f'<div class="stale-banner" {_i18n("stale_banner", pack=raw_pack_date, exp=raw_expected_date, reason=stale_reason)}>⚠️ <b>旧包降级模式</b>：数据包日期 <code>{pack_date}</code> 落后于目标交易日 '
+        f'<code>{_esc(raw_expected_date)}</code>（{_esc(stale_reason)}），数据仅供观察，已自动拦截未强制 IM 推送。</div>'
         if is_stale
         else ""
     )
@@ -956,7 +968,7 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       <span><span {_i18n("meta_tdate")}>交易日</span> <b>{trade_date}</b></span>
       <span>· <span {_i18n("meta_pdate")}>数据包</span> <code>{pack_date}</code></span>
       <span class="badge {'warn' if is_stale else 'ok'}" {_i18n("badge_stale" if is_stale else "badge_sync")}>{'旧包降级' if is_stale else '数据同步'}</span>
-      <span>· <span {_i18n("meta_policy")}>口径：</span>{_policy_html(report.get('usage_policy'))}</span>
+      <span>· <span {_i18n("meta_policy")}>口径：</span>{_policy_html(rep.get('usage_policy'))}</span>
     </div>
     <nav class="sec-pills no-print" aria-label="Section navigation">
       <a class="sec-pill" href="#brief" {_i18n("nav_brief")}>盘后综述</a>
@@ -977,11 +989,11 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
   {synthesis_block}
   {strat_block}
   {pat_block}
-  <footer><span {_i18n("disclaimer")}>{_esc(BRIEF_DISCLAIMER)}</span> · <span {_i18n("footer_tag")}>量化形态观测与回测基准</span> · <a href="{_GITHUB_URL}?utm_source=daily_report_footer" {_i18n("footer_repo")}>GitHub 开源仓库</a> · <a href="{_GITHUB_URL}/discussions?utm_source=daily_report_footer" {_i18n("footer_discuss")}>策略讨论与反馈</a> · Generated {_esc(report.get("generated_at") or "")}</footer>
+  <footer><span {_i18n("disclaimer")}>{_esc(BRIEF_DISCLAIMER)}</span> · <span {_i18n("footer_tag")}>量化形态观测与回测基准</span> · <a href="{_GITHUB_URL}?utm_source=daily_report_footer" {_i18n("footer_repo")}>GitHub 开源仓库</a> · <a href="{_GITHUB_URL}/discussions?utm_source=daily_report_footer" {_i18n("footer_discuss")}>策略讨论与反馈</a> · Generated {_esc(_clean_text(rep.get("generated_at")))}</footer>
 </main>
 <script>
 (function () {{
-  var TRADE_DATE = {_js_json(str(report.get("trade_date") or "-"))};
+  var TRADE_DATE = {_js_json(raw_trade_date)};
   var DETAIL_BASE = {_js_json(detail_url)};
   var I18N = {{
     zh: {{

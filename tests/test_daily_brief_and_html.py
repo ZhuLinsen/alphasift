@@ -1166,5 +1166,74 @@ def test_daily_brief_guards_string_bools_non_dict_report_negative_counts_and_use
         generate_ai_daily_brief({}, use_llm=True)  # type: ignore[arg-type]
 
 
+def test_daily_report_html_guards_malformed_sections_string_bools_scalar_lists_and_bool_urls() -> None:
+    empty_html = render_daily_report_html(
+        None,  # type: ignore[arg-type]
+        track_summary={"track_comparison": "bad", "strategy_names": []},  # type: ignore[dict-item]
+    )
+    assert "../index.html" in empty_html
+    assert "AlphaSift · A 股盘后量化投研日报" in empty_html
+
+    malformed = {
+        "trade_date": "2026-11-30",
+        "detail_url": True,
+        "pack_is_stale": "false",
+        "degradation": "单条降级提示",
+        "market_news": [],
+        "market_regime": {
+            "regime_stage": "neutral",
+            "regime_stage_label": "震荡",
+            "consecutive_board_ladder": {True: True, "2": 3},
+        },
+        "announcement_risks": {
+            "checked_count": 1,
+            "flagged_items": [
+                {"code": "000001", "name": "平安银行", "negative_event_flags": "减持", "matched_announcement": "股东减持"}
+            ],
+        },
+        "cross_strategy_synthesis": {
+            "consensus_picks": "bad",
+            "sector_concentration": "bad",
+            "strategy_pattern_resonance": [
+                {"code": "000001", "name": "平安银行", "strategies": "trend_leader", "active_patterns": "box_breakout"}
+            ],
+        },
+        "strategies": [
+            {"strategy": "trend_leader", "track": "rules", "llm_ranked": "false", "pick_count": -2, "picks": []}
+        ],
+        "patterns": {
+            "active": [
+                {
+                    "pattern": "box#a&b",
+                    "display_name": "箱体突破",
+                    "hit_count": 1,
+                    "wf_today_adverse": "false",
+                    "wf_boundary_verified": "true",
+                    "wf_h1_adverse_regimes": "bear",
+                    "wf_non_adverse_low_overhead_days": 20,
+                    "wf_non_adverse_low_overhead_pct": 1.5,
+                    "signals": "bad",
+                }
+            ],
+            "experimental": "bad",
+        },
+    }
+    rendered = render_daily_report_html(
+        malformed,  # type: ignore[arg-type]
+        track_summary={"strategy_names": [], "track_comparison": [{"strategy": "trend_leader", "windows": "bad"}]},  # type: ignore[dict-item]
+    )
+    assert 'href="../index.html"' in rendered
+    assert "旧包降级模式" not in rendered
+    assert "降级说明：</span>单条降级提示" in rendered
+    assert "1板" not in rendered
+    assert "2板" in rendered
+    assert "减持</span>" in rendered and "减/持" not in rendered
+    assert '<span class="badge ai">AI</span>' not in rendered
+    assert "入选 0 只" in rendered
+    assert 'data-i18n="pat_wf_adverse"' not in rendered
+    assert "--exclude-regimes bear " in rendered and "b,e,a,r" not in rendered
+    assert "?pat=box%23a%26b#walk-forward-wrap" in rendered
+
+
 
 
