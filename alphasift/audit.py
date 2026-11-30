@@ -8,30 +8,63 @@ from pathlib import Path
 
 from alphasift.config import Config
 from alphasift.filter import requires_daily_features
+from alphasift.jsonutil import safe_int
+from alphasift.normalize import safe_text
 from alphasift.strategy import load_all_strategies
 
 
-def audit_project(strategies_dir: Path | None = None) -> dict[str, object]:
-    """Return a structured audit of current strategy coverage and known gaps."""
-    if strategies_dir is None:
-        strategies_dir = Config.from_env().strategies_dir
+def _resolve_strategies_dir(strategies_dir: Path | str | None) -> Path:
+    """Resolve strategies_dir cleanly while falling back for None, bool, or blank paths."""
+    if isinstance(strategies_dir, bool):
+        return Config.from_env().strategies_dir
+    if isinstance(strategies_dir, Path):
+        if str(strategies_dir).strip():
+            return strategies_dir
+        return Config.from_env().strategies_dir
+    if isinstance(strategies_dir, str):
+        cleaned = strategies_dir.strip()
+        if cleaned:
+            return Path(cleaned)
+    return Config.from_env().strategies_dir
 
-    strategies = load_all_strategies(strategies_dir)
+
+def _normalize_tags(raw_tags: object) -> set[str]:
+    if isinstance(raw_tags, (list, tuple, set)):
+        return {text.lower() for item in raw_tags if (text := safe_text(item))}
+    if isinstance(raw_tags, str):
+        return {part.strip().lower() for part in raw_tags.split(",") if part.strip()}
+    return set()
+
+
+def audit_project(strategies_dir: Path | str | None = None) -> dict[str, object]:
+    """Return a structured audit of current strategy coverage and known gaps."""
+    resolved_dir = _resolve_strategies_dir(strategies_dir)
+
+    strategies = load_all_strategies(resolved_dir)
     strategy_items = list(strategies.values())
-    categories = Counter(strategy.category for strategy in strategy_items)
+    categories = Counter(
+        safe_text(getattr(strategy, "category", "")) or "uncategorized"
+        for strategy in strategy_items
+    )
     profile_fields = [
         "scoring_profile",
-            "risk_profile",
-            "portfolio_profile",
-            "scorecard_profile",
+        "risk_profile",
+        "portfolio_profile",
+        "scorecard_profile",
     ]
     profile_coverage = {
         field: {
-            "configured": sum(1 for strategy in strategy_items if getattr(strategy.screening, field)),
-            "missing": [
-                strategy.name
+            "configured": sum(
+                1
                 for strategy in strategy_items
-                if not getattr(strategy.screening, field)
+                if (screening := getattr(strategy, "screening", None)) is not None
+                and getattr(screening, field, None)
+            ),
+            "missing": [
+                safe_text(getattr(strategy, "name", ""))
+                for strategy in strategy_items
+                if (screening := getattr(strategy, "screening", None)) is None
+                or not getattr(screening, field, None)
             ],
         }
         for field in profile_fields
@@ -58,46 +91,51 @@ def audit_project(strategies_dir: Path | None = None) -> dict[str, object]:
 
 def _audit_strategy(strategy) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
-    screening = strategy.screening
-    hard_filters = screening.hard_filters
-    uses_daily = requires_daily_features(hard_filters)
-    tags = {str(tag).lower() for tag in strategy.tags}
-    is_shape_strategy = strategy.category in {"trend", "pattern"} or bool(
+    strategy_name = safe_text(getattr(strategy, "name", "")) or "<unnamed>"
+    screening = getattr(strategy, "screening", None)
+    if screening is None:
+        return findings
+
+    hard_filters = getattr(screening, "hard_filters", None)
+    uses_daily = requires_daily_features(hard_filters) if hard_filters is not None else False
+    tags = _normalize_tags(getattr(strategy, "tags", None))
+    category = safe_text(getattr(strategy, "category", "")).lower()
+    is_shape_strategy = category in {"trend", "pattern"} or bool(
         tags & {"breakout", "pullback", "daily_k"}
     )
 
     if is_shape_strategy and not uses_daily:
         findings.append({
             "severity": "warn",
-            "strategy": strategy.name,
+            "strategy": strategy_name,
             "area": "l1_shape_validation",
             "message": "趋势/形态策略尚未声明日 K 硬条件，可能只是在快照上近似形态。",
             "recommendation": "补充 require_ma_bullish、price_above_ma20、change_60d 或更严格的形态特征。",
         })
 
-    if not screening.ranking_hints.strip():
+    if not safe_text(getattr(screening, "ranking_hints", "")):
         findings.append({
             "severity": "warn",
-            "strategy": strategy.name,
+            "strategy": strategy_name,
             "area": "llm_ranking",
             "message": "缺少 ranking_hints，LLM 无法获得策略级取舍偏好。",
             "recommendation": "补充候选排序优先级、风险排除条件和组合分散要求。",
         })
 
     for field in ("scoring_profile", "risk_profile", "portfolio_profile", "scorecard_profile"):
-        if not getattr(screening, field):
+        if not getattr(screening, field, None):
             findings.append({
                 "severity": "info",
-                "strategy": strategy.name,
+                "strategy": strategy_name,
                 "area": "configurability",
                 "message": f"未配置 {field}，将使用默认规则。",
                 "recommendation": "如该策略风格与默认基线不同，应在 YAML 中显式配置。",
             })
 
-    if screening.max_output > 10:
+    if safe_int(getattr(screening, "max_output", None), default=0) > 10:
         findings.append({
             "severity": "info",
-            "strategy": strategy.name,
+            "strategy": strategy_name,
             "area": "output",
             "message": "max_output 较大，L3/LLM 输出可能变成列表而不是精选候选。",
             "recommendation": "保持最终输出精简，更多候选可通过保存 run 和后续评估管理。",

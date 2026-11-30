@@ -152,3 +152,14 @@ def test_screen_result_contract_fixture_and_legacy_roundtrip(tmp_path):
     for pick_dict in live_dict["picks"]:
         for field_name in cast(list[str], schema["pick_fields"]):
             assert field_name in pick_dict
+
+
+def test_daily_report_schema_returns_isolated_deepcopy():
+    from alphasift.result_schema import DAILY_REPORT_SCHEMA, daily_report_schema
+
+    copy_a = daily_report_schema()
+    cast(list[str], copy_a["top_level_fields"]).append("mutated_field")
+    copy_b = daily_report_schema()
+
+    assert "mutated_field" not in cast(list[str], copy_b["top_level_fields"])
+    assert "mutated_field" not in cast(list[str], DAILY_REPORT_SCHEMA["top_level_fields"])

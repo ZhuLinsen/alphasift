@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
+from alphasift.normalize import safe_bool
+
 
 @dataclass(frozen=True)
 class StrategyTemplate:
@@ -270,12 +272,13 @@ def list_strategy_templates() -> list[dict[str, object]]:
 
 
 def get_strategy_template(name: str, *, include_yaml: bool = True) -> dict[str, object]:
-    try:
-        template = _TEMPLATES[name]
-    except KeyError as exc:
+    key = name.strip() if isinstance(name, str) else ""
+    template = _TEMPLATES.get(key)
+    if template is None:
         available = ", ".join(_TEMPLATES)
-        raise ValueError(f"Strategy template '{name}' not found; available: {available}") from exc
-    return _template_payload(template, include_yaml=include_yaml)
+        raise ValueError(f"Strategy template '{name}' not found; available: {available}")
+    want_yaml = (safe_bool(include_yaml) is True) if isinstance(include_yaml, str) else bool(include_yaml)
+    return _template_payload(template, include_yaml=want_yaml)
 
 
 def render_strategy_template(name: str) -> str:

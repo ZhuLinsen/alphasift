@@ -51,3 +51,13 @@ def test_daily_breakout_template_exposes_daily_k_dependency(tmp_path):
 def test_get_strategy_template_rejects_unknown_name():
     with pytest.raises(ValueError, match="available: defensive_value_quality"):
         get_strategy_template("missing")
+
+
+def test_get_strategy_template_guards_whitespace_string_bool_and_unhashable_inputs():
+    trimmed = get_strategy_template("  defensive_value_quality ", include_yaml="false")  # type: ignore[arg-type]
+    assert trimmed["name"] == "defensive_value_quality"
+    assert "yaml" not in trimmed
+
+    for bad_name in (None, True, 123, ["defensive_value_quality"], {"name": "x"}):
+        with pytest.raises(ValueError, match="Strategy template"):
+            get_strategy_template(bad_name)  # type: ignore[arg-type]

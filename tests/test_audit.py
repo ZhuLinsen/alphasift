@@ -40,3 +40,33 @@ def test_audit_flags_trend_strategy_without_daily_validation(tmp_path):
         and item["area"] == "l1_shape_validation"
         for item in result["strategy_findings"]
     )
+
+
+def test_audit_guards_str_bool_blank_paths_and_malformed_strategy_fields(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from alphasift.audit import _audit_strategy
+
+    monkeypatch.setenv("ALPHASIFT_STRATEGIES_DIR", str(Path("strategies")))
+    assert audit_project("strategies")["strategy_count"] == 12
+    assert audit_project("   ")["strategy_count"] == 12
+    assert audit_project(True)["strategy_count"] == 12  # type: ignore[arg-type]
+
+    malformed = SimpleNamespace(
+        name=None,
+        category=None,
+        tags="breakout, daily_k",
+        screening=SimpleNamespace(
+            hard_filters=None,
+            ranking_hints=None,
+            scoring_profile=None,
+            risk_profile={},
+            portfolio_profile=None,
+            scorecard_profile=None,
+            max_output="15",
+        ),
+    )
+    findings = _audit_strategy(malformed)
+    areas = {item["area"] for item in findings}
+    assert {"l1_shape_validation", "llm_ranking", "configurability", "output"} <= areas
+    assert all(item["strategy"] == "<unnamed>" for item in findings)
+    assert audit_project(tmp_path)["strategy_count"] == 0
