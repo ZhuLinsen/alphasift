@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -513,4 +514,84 @@ def test_scorer_rejects_bool_numeric_cells_normalizes_status_and_na_topics():
     empty_out = compute_screen_scores(df.iloc[0:0], ScreeningConfig())
     assert empty_out.empty
     assert pd.api.types.is_float_dtype(empty_out["factor_topic_alignment_score"])
+
+
+def test_scorer_handles_duplicate_columns_numpy_bool_and_none_config():
+    primary = pd.DataFrame([
+        {
+            "code": "600519",
+            "pe_ratio": np.bool_(True),
+            "pb_ratio": np.bool_(False),
+            "amount": np.bool_(True),
+            "change_pct": 2.0,
+            "macd_status": "bullish",
+            "rsi_status": "oversold",
+            "daily_quality_flags": "invalid_ohlc",
+            "industry": "白酒",
+            "concepts": "消费",
+            "board_heat_summary": "白酒:90",
+            "board_heat_score": 85.0,
+            "screen_score": 1.0,
+        },
+        {
+            "code": "000001",
+            "pe_ratio": 12.0,
+            "pb_ratio": 1.2,
+            "amount": 5e8,
+            "change_pct": 1.5,
+            "macd_status": "bearish",
+            "rsi_status": "overbought",
+            "daily_quality_flags": "",
+            "industry": "银行",
+            "concepts": "金融",
+            "board_heat_summary": "白酒:90",
+            "board_heat_score": 30.0,
+            "screen_score": 2.0,
+        },
+    ])
+    shadow = pd.DataFrame([
+        {
+            "pe_ratio": 5.0,
+            "pb_ratio": 0.5,
+            "amount": 9e9,
+            "change_pct": -9.0,
+            "macd_status": "bearish",
+            "rsi_status": "overbought",
+            "daily_quality_flags": "",
+            "industry": "银行",
+            "concepts": "金融",
+            "board_heat_summary": "半导体:95",
+            "board_heat_score": 10.0,
+            "screen_score": 99.0,
+        },
+        {
+            "pe_ratio": 500.0,
+            "pb_ratio": 40.0,
+            "amount": 1.0,
+            "change_pct": -9.0,
+            "macd_status": "bullish",
+            "rsi_status": "oversold",
+            "daily_quality_flags": "stale_cache",
+            "industry": "白酒",
+            "concepts": "白酒",
+            "board_heat_summary": "半导体:95",
+            "board_heat_score": 95.0,
+            "screen_score": 99.0,
+        },
+    ])
+    dup_df = pd.concat([primary, shadow], axis=1)
+    out = compute_screen_scores(dup_df, None)
+    default_out = compute_screen_scores(primary, ScreeningConfig())
+
+    assert len(out) == 2
+    assert list(out["factor_value_score"]) == list(default_out["factor_value_score"])
+    assert list(out["factor_liquidity_score"]) == list(default_out["factor_liquidity_score"])
+    assert list(out["factor_momentum_score"]) == list(default_out["factor_momentum_score"])
+    assert list(out["factor_reversal_score"]) == list(default_out["factor_reversal_score"])
+    assert list(out["factor_stability_score"]) == list(default_out["factor_stability_score"])
+    assert list(out["factor_topic_alignment_score"]) == list(default_out["factor_topic_alignment_score"])
+    # Object-dtype np.bool_ must coerce to NaN (na_score), never 1.0 or 0.0
+    assert float(out.iloc[0]["factor_liquidity_score"]) == 20.0
+    assert float(out.iloc[0]["factor_value_score"]) < float(out.iloc[1]["factor_value_score"])
+
 

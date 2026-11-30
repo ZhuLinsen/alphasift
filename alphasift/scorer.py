@@ -3,6 +3,7 @@
 
 import re
 
+import numpy as np
 import pandas as pd
 
 from alphasift.jsonutil import finite_float
@@ -116,20 +117,24 @@ def _blend_factor_rank(series: pd.Series, effective_blend: float) -> pd.Series:
     return ((1.0 - effective_blend) * numeric.fillna(50.0) + effective_blend * ranked).clip(0, 100)
 
 
-def compute_screen_scores(df: pd.DataFrame, config: ScreeningConfig) -> pd.DataFrame:
+def compute_screen_scores(
+    df: pd.DataFrame,
+    config: ScreeningConfig | None = None,
+) -> pd.DataFrame:
     """Compute screen_score for each candidate row.
 
     Adds a 'screen_score' column (0-100). Higher is better.
     """
+    cfg = config or ScreeningConfig()
     result = df.copy()
-    factors = _compute_factor_scores(result, config)
+    factors = _compute_factor_scores(result, cfg)
     for name, series in factors.items():
         result[_FACTOR_COLUMNS[name]] = series.round(4)
 
-    profile = _scoring_profile(config)
+    profile = _scoring_profile(cfg)
     effective_blend = _effective_rank_blend(profile.get("factor_rank_blend", 0.0), len(result))
-    weights = _normalized_factor_weights(config)
-    result["screen_score"] = 0.0
+    weights = _normalized_factor_weights(cfg)
+    screen_score = pd.Series(0.0, index=result.index, dtype="float64")
     for factor, weight in weights.items():
         if factor in factors:
             component = (
@@ -137,9 +142,9 @@ def compute_screen_scores(df: pd.DataFrame, config: ScreeningConfig) -> pd.DataF
                 if factor in _RANK_BLENDABLE_FACTORS and effective_blend > 0.0
                 else factors[factor]
             )
-            result["screen_score"] += component * weight
+            screen_score += component * weight
 
-    result["screen_score"] = result["screen_score"].clip(0, 100)
+    result["screen_score"] = screen_score.clip(0, 100)
 
     return result
 
@@ -149,11 +154,12 @@ def factor_score_columns() -> dict[str, str]:
     return dict(_FACTOR_COLUMNS)
 
 
-def _normalized_factor_weights(config: ScreeningConfig) -> dict[str, float]:
+def _normalized_factor_weights(config: ScreeningConfig | None = None) -> dict[str, float]:
     """Use explicit factor weights, or derive a sane legacy default from tech_weight."""
-    tech_weight = finite_float(config.tech_weight)
+    cfg = config or ScreeningConfig()
+    tech_weight = finite_float(cfg.tech_weight)
     safe_tech = 0.3 if tech_weight is None else min(max(tech_weight, 0.0), 1.0)
-    raw_weights = config.factor_weights or {
+    raw_weights = cfg.factor_weights or {
         "value": (1.0 - safe_tech) * 0.50,
         "liquidity": (1.0 - safe_tech) * 0.25,
         "stability": (1.0 - safe_tech) * 0.25,
@@ -189,9 +195,10 @@ def _compute_factor_scores(df: pd.DataFrame, config: ScreeningConfig | None = No
     }
 
 
-def _scoring_profile(config: ScreeningConfig) -> dict[str, float]:
+def _scoring_profile(config: ScreeningConfig | None = None) -> dict[str, float]:
+    cfg = config or ScreeningConfig()
     profile = dict(_DEFAULT_SCORING_PROFILE)
-    for key, value in (config.scoring_profile or {}).items():
+    for key, value in (cfg.scoring_profile or {}).items():
         if key not in profile:
             continue
         numeric = finite_float(value)
@@ -249,8 +256,6 @@ def _compute_liquidity_score(df: pd.DataFrame) -> pd.Series:
     if "amount" not in df.columns:
         return pd.Series(50.0, index=df.index)
 
-    import numpy as np
-
     amount = _numeric_column(df, "amount")
     log_amount = np.log10(amount.clip(lower=1))
     return _rank_score(log_amount.where(amount > 0), lower_is_better=False, na_score=20)
@@ -287,7 +292,7 @@ def _compute_momentum_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.S
         score = score * 0.70 + signal.clip(0, 100) * 0.30
 
     if "macd_status" in df.columns:
-        macd = df["macd_status"].fillna("").astype(str).str.strip().str.lower()
+        macd = _col_series(df, "macd_status").fillna("").astype(str).str.strip().str.lower()
         score = score + macd.map({
             "bullish": profile["macd_bullish_bonus"],
             "bearish": -profile["macd_bearish_penalty"],
@@ -313,7 +318,7 @@ def _compute_reversal_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.S
     ).clip(lower=0) * profile["reversal_chase_penalty_slope"]
 
     if "rsi_status" in df.columns:
-        rsi = df["rsi_status"].fillna("").astype(str).str.strip().str.lower()
+        rsi = _col_series(df, "rsi_status").fillna("").astype(str).str.strip().str.lower()
         score = score + rsi.map({
             "oversold": profile["rsi_oversold_bonus"],
             "overbought": -profile["rsi_overbought_penalty"],
@@ -407,7 +412,7 @@ def _compute_stability_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.
         ).clip(lower=0).fillna(0) * profile["stability_low_daily_quality_penalty_slope"]
 
     if "daily_quality_flags" in df.columns:
-        flags = df["daily_quality_flags"].fillna("").astype(str)
+        flags = _col_series(df, "daily_quality_flags").fillna("").astype(str)
         severe_flags = flags.str.contains("invalid_ohlc|non_positive_price|negative_volume|stale_cache")
         score -= severe_flags.astype(float) * profile["stability_bad_daily_quality_flag_penalty"]
 
@@ -417,8 +422,6 @@ def _compute_stability_score(df: pd.DataFrame, profile: dict[str, float]) -> pd.
 def _compute_size_score(df: pd.DataFrame) -> pd.Series:
     if "total_mv" not in df.columns:
         return pd.Series(50.0, index=df.index)
-
-    import numpy as np
 
     mv = _numeric_column(df, "total_mv")
     log_mv = np.log10(mv.clip(lower=1))
@@ -487,10 +490,14 @@ def _compute_topic_alignment_score(df: pd.DataFrame, profile: dict[str, float]) 
     if df.empty or not {"industry", "concepts", "board_heat_summary"} & set(df.columns):
         return base
 
+    industries = _column_values(df, "industry")
+    concepts = _column_values(df, "concepts")
+    summaries = _column_values(df, "board_heat_summary")
+    heat_scores = _column_values(df, "board_heat_score")
     scores = []
-    for _, row in df.iterrows():
-        candidate_topics = _topic_tokens(row.get("industry")) | _topic_tokens(row.get("concepts"))
-        route_topics = _topic_tokens(row.get("board_heat_summary"))
+    for industry, concept, summary, heat_raw in zip(industries, concepts, summaries, heat_scores):
+        candidate_topics = _topic_tokens(industry) | _topic_tokens(concept)
+        route_topics = _topic_tokens(summary)
         if not candidate_topics or not route_topics:
             scores.append(float(profile["topic_alignment_unknown_score"]))
             continue
@@ -498,7 +505,7 @@ def _compute_topic_alignment_score(df: pd.DataFrame, profile: dict[str, float]) 
         score = float(profile["topic_alignment_unknown_score"])
         if overlap:
             score += profile["topic_alignment_match_bonus"]
-            heat = finite_float(row.get("board_heat_score"))
+            heat = finite_float(heat_raw)
             if heat is not None:
                 score += max(heat - 50.0, 0.0) * profile["topic_alignment_heat_weight"]
         else:
@@ -572,12 +579,27 @@ def _topic_tokens(value: object) -> set[str]:
     return tokens
 
 
+def _col_series(df: pd.DataFrame, column: str) -> pd.Series:
+    """Return the canonical first Series even if duplicate column names exist."""
+    series = df[column]
+    return series.iloc[:, 0] if isinstance(series, pd.DataFrame) else series
+
+
+def _column_values(df: pd.DataFrame, column: str) -> list[object]:
+    """Return canonical column values as a list, or Nones when absent."""
+    if column not in df.columns:
+        return [None] * len(df)
+    return _col_series(df, column).tolist()
+
+
 def _to_finite_float_series(series: pd.Series) -> pd.Series:
     """Coerce a Series to finite float64, treating bools and +/-Inf as NaN."""
+    if isinstance(series, pd.DataFrame):
+        series = series.iloc[:, 0]
     if pd.api.types.is_bool_dtype(series):
         return pd.Series(float("nan"), index=series.index, dtype="float64")
     cleaned_input = (
-        series.mask(series.map(lambda v: isinstance(v, bool)))
+        series.mask(series.map(lambda v: isinstance(v, (bool, np.bool_))))
         if series.dtype == object
         else series
     )
@@ -589,7 +611,7 @@ def _numeric_column(df: pd.DataFrame, column: str, *, default: float | None = No
     if column not in df.columns:
         fill = float("nan") if default is None else default
         return pd.Series(fill, index=df.index, dtype="float64")
-    cleaned = _to_finite_float_series(df[column])
+    cleaned = _to_finite_float_series(_col_series(df, column))
     return cleaned if default is None else cleaned.fillna(default)
 
 
