@@ -178,3 +178,61 @@ def test_cli_metadata_and_no_non_staging_write_text_dumps_strict_json(tmp_path):
     )
     assert ind_meta.is_file() and hs_meta.is_file()
     assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_normalize_helpers_guard_bool_nat_nonfinite_and_bounds():
+    import numpy as np
+    import pandas as pd
+    from alphasift.normalize import (
+        bounded_float,
+        normalize_code,
+        safe_bool,
+        safe_float,
+        safe_int,
+        safe_string_list,
+        safe_text,
+    )
+
+    assert safe_text(pd.NaT) == ""
+    assert safe_text(float("inf")) == ""
+    assert safe_text(float("-inf")) == ""
+    assert safe_text(np.float32("inf")) == ""
+    assert safe_text(np.float32("nan")) == ""
+    assert safe_text("INF") == "INF"
+    assert safe_text("NAT") == "NAT"
+    assert safe_text("hello", max_len=-1) == ""
+    assert safe_text("hello", max_len=True) == "hello"
+
+    assert normalize_code(True, allow_ticker=True) == ""
+    assert normalize_code(False, allow_ticker=True) == ""
+    assert normalize_code(np.bool_(True), allow_ticker=True) == ""
+    assert normalize_code(float("inf"), allow_ticker=True) == ""
+    assert normalize_code(pd.NaT, allow_ticker=True) == ""
+    assert normalize_code("1", width=0) == "000001"
+    assert normalize_code("1", width=-2) == "000001"
+    assert normalize_code("1", width=True) == "000001"
+
+    assert safe_bool(True) is True
+    assert safe_bool(False) is False
+    assert safe_bool(np.bool_(True)) is True
+    assert safe_bool(1.0) is True
+    assert safe_bool(0.0) is False
+    assert safe_bool("1.0") is True
+    assert safe_bool(float("nan")) is None
+    assert safe_bool(float("inf")) is None
+    assert safe_bool(pd.NaT) is None
+    assert safe_bool("") is None
+
+    assert safe_float(True, default=-1.0) == -1.0
+    assert safe_float(np.bool_(True), default=-1.0) == -1.0
+    assert safe_float(float("inf"), default=-1.0) == -1.0
+    assert safe_int(True, default=7) == 7
+    assert safe_int(np.bool_(True), default=7) == 7
+    assert safe_int(float("inf"), default=7) == 7
+
+    assert bounded_float("15", low=10.0, high=0.0) == 10.0
+    assert bounded_float("5", low=float("nan"), high=10.0) is None
+    assert bounded_float("5", low=0.0, high=True) is None  # type: ignore[arg-type]
+
+    assert safe_string_list((" alpha ", None, float("nan"), pd.NaT, "beta")) == ["alpha", "beta"]
+    assert safe_string_list("alpha") == []

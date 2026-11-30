@@ -528,3 +528,13 @@ def test_snapshot_yahoo_and_quotes_scrub_nonfinite_bool_and_empty():
     assert pt_quotes.to_dict("records") == [{"code": "0700.HK", "price": 310.0}]
     assert fetch_yahoo_quotes(["0700.HK"], download=lambda *a, **k: None).empty
     assert fetch_yahoo_quotes(None).empty  # type: ignore[arg-type]
+
+
+def test_market_registry_and_suffix_guard_non_str_and_blank_heads():
+    for bad_market in (None, 123, True, float("nan"), ""):
+        with pytest.raises(ValueError, match="Unsupported market"):
+            get_market(bad_market)  # type: ignore[arg-type]
+
+    assert has_foreign_yahoo_suffix(" 0700.hk ") is True
+    for bad_code in ("   .HK", ".HK", None, 123, True, float("nan")):
+        assert has_foreign_yahoo_suffix(bad_code) is False  # type: ignore[arg-type]

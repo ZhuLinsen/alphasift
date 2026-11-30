@@ -104,7 +104,11 @@ def supported_markets() -> list[str]:
 
 
 def get_market(market: str) -> MarketSpec:
-    key = (market or "").strip().lower()
+    if not isinstance(market, str):
+        raise ValueError(
+            f"Unsupported market: {market!r} (supported: {', '.join(MARKETS)})"
+        )
+    key = market.strip().lower()
     try:
         return MARKETS[key]
     except KeyError:
@@ -115,8 +119,11 @@ def get_market(market: str) -> MarketSpec:
 
 def has_foreign_yahoo_suffix(code: str) -> bool:
     """True for symbols like ``0700.HK`` or ``005930.KS`` that must keep their suffix."""
-    head, sep, suffix = (code or "").rpartition(".")
-    return bool(sep and head and suffix.upper() in FOREIGN_YAHOO_SUFFIXES)
+    if not isinstance(code, str):
+        return False
+    cleaned = code.strip()
+    head, sep, suffix = cleaned.rpartition(".")
+    return bool(sep and head.strip() and suffix.upper() in FOREIGN_YAHOO_SUFFIXES)
 
 
 # Daily bars are final some time after the close; vendors can lag a little.
