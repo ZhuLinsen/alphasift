@@ -16,7 +16,7 @@ from alphasift.jsonutil import finite_float, safe_int
 from alphasift.market_news import fetch_region_market_news
 from alphasift.markets import get_market, latest_settled_close
 from alphasift.models import ScreenResult
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 from alphasift.source_guard import call_with_timeout
 from alphasift.store import load_screen_result
 from alphasift.timeutil import parse_timestamp
@@ -34,7 +34,7 @@ _MARKET_NEWS_TIMEOUT_SEC = 8.0
 
 
 def _normalize_markets(markets: Sequence[str] | str | None) -> list[str]:
-    if markets is None or isinstance(markets, (bool, dict)):
+    if markets is None or isinstance(markets, (bool, dict, bytes, bytearray)):
         return []
     if isinstance(markets, str):
         items: list[Any] = markets.split(",")
@@ -93,7 +93,10 @@ def load_multi_market_runs(
         return {}
 
     eff_trade_date = safe_text(trade_date) or None
-    target_runs_dir = Path(runs_dir).expanduser() if runs_dir is not None else (config.data_dir / "runs")
+    has_custom_dir = runs_dir is not None and not isinstance(runs_dir, bool) and (
+        bool(str(runs_dir).strip()) if isinstance(runs_dir, Path) else bool(safe_text(runs_dir))
+    )
+    target_runs_dir = Path(runs_dir).expanduser() if has_custom_dir else (config.data_dir / "runs")
     grouped: dict[str, list[tuple[str, ScreenResult]]] = {m: [] for m in req_markets}
     if not target_runs_dir.is_dir():
         return {m: [] for m in req_markets}
@@ -123,14 +126,19 @@ def load_multi_market_runs(
         for sd, sr in candidates:
             if target_sess and sd != target_sess:
                 continue
-            tr = safe_text(sr.track) or ("ai" if sr.llm_ranked else "rules")
-            key = (str(sr.strategy), tr)
+            tr = safe_text(sr.track).lower() or ("ai" if safe_bool(sr.llm_ranked) is True else "rules")
+            key = (safe_text(sr.strategy), tr)
             prev = by_key.get(key)
             if prev is None or _created_at_sort_key(sr.created_at) >= _created_at_sort_key(prev.created_at):
                 by_key[key] = sr
         runs = sorted(
             by_key.values(),
-            key=lambda r: (str(r.strategy), 0 if (r.track or "rules") == "rules" else 1),
+            key=lambda r: (
+                safe_text(r.strategy),
+                0
+                if (safe_text(r.track).lower() or ("ai" if safe_bool(r.llm_ranked) is True else "rules")) == "rules"
+                else 1,
+            ),
         )
         out[mkt] = runs
     return out
@@ -251,11 +259,12 @@ def render_market_digest_im_card(
     mnews_raw = digest_dict.get("market_news")
     mnews = mnews_raw.get("items") if isinstance(mnews_raw, dict) else []
     if isinstance(mnews, list) and mnews and isinstance(mnews[0], dict):
-        headline = safe_text(mnews[0].get("title"), max_len=55)
+        headline = " ".join(safe_text(mnews[0].get("title"), max_len=55).split())
         if headline:
             lines.append(f"**市场快讯**：{headline}")
 
-    detail_url = safe_text(digest_dict.get("detail_url"))
+    raw_url = digest_dict.get("detail_url")
+    detail_url = "" if isinstance(raw_url, bool) else safe_text(raw_url)
     if detail_url:
         lines.append(f"🔗 在线交互看板与历史战绩：{detail_url}")
     lines.append("注：量化形态观测与回测基准，非投资建议。")
@@ -296,7 +305,11 @@ def build_markets_digest(
 
     for mkt in req_markets:
         raw_runs = runs_map.get(mkt)
-        runs = list(raw_runs) if isinstance(raw_runs, (list, tuple)) else []
+        runs = (
+            [r for r in raw_runs if hasattr(r, "picks") and hasattr(r, "strategy")]
+            if isinstance(raw_runs, (list, tuple))
+            else []
+        )
         mkt_meta = get_market(mkt)
         sess_dates = [
             sd
@@ -323,7 +336,7 @@ def build_markets_digest(
     resolved_date = eff_trade_date or (max(session_dates) if session_dates else datetime.now(timezone.utc).date().isoformat())
 
     market_news_section: dict[str, Any] = {"items": [], "sources": [], "errors": []}
-    if include_news:
+    if safe_bool(include_news) is True:
         try:
             if regional_news_collector is not None:
                 n_items, n_sources = regional_news_collector(req_markets, limit=4)
@@ -359,7 +372,7 @@ def build_markets_digest(
         "trade_date": resolved_date,
         "market": "+".join(req_markets) or "global",
         "markets": req_markets,
-        "detail_url": safe_text(detail_url),
+        "detail_url": "" if isinstance(detail_url, bool) else safe_text(detail_url),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "strategy_display_names": display_names,
         "market_sections": sections,

@@ -393,3 +393,40 @@ def test_market_digest_rejects_corrupt_session_dates_scalar_markets_and_bool_cha
     card = render_market_digest_im_card(digest, max_chars=True)  # type: ignore[arg-type]
     assert "AlphaSift 全球市场盘后精选 (2026-11-20)" in card
 
+
+def test_market_digest_guards_bytes_markets_string_flags_and_corrupt_run_entries(tmp_path: Path) -> None:
+    from alphasift.market_digest import _normalize_markets
+
+    assert _normalize_markets(b"us") == []  # type: ignore[arg-type]
+    assert _normalize_markets(bytearray(b"hk")) == []  # type: ignore[arg-type]
+    assert load_multi_market_runs(Config(data_dir=tmp_path), markets=b"us") == {}  # type: ignore[arg-type]
+
+    cfg = Config(data_dir=tmp_path)
+    save_screen_result(
+        _make_run(
+            run_id="r_ws",
+            strategy=" us_momentum_quality ",
+            market="us",
+            track="",
+            created_at="2026-11-20T22:00:00Z",
+            picks=[Pick(rank=1, code="AAPL", name="Apple", final_score=85.0, screen_score=85.0)],
+        ),
+        data_dir=cfg.data_dir,
+    )
+    loaded = load_multi_market_runs(cfg, markets=["us"], runs_dir="")  # type: ignore[arg-type]
+    assert [r.run_id for r in loaded["us"]] == ["r_ws"]
+
+    news_called: list[bool] = []
+    digest = build_markets_digest(
+        {"us": ["not-a-run", None, *loaded["us"]]},  # type: ignore[dict-item]
+        markets=["us"],
+        detail_url=True,  # type: ignore[arg-type]
+        include_news="false",  # type: ignore[arg-type]
+        config=cfg,
+        regional_news_collector=lambda *_a, **_kw: news_called.append(True) or ([], []),
+    )
+    assert news_called == []
+    assert digest["detail_url"] == ""
+    assert digest["market_sections"][0]["strategy_count"] == 1
+    assert "🔗" not in digest["im_card_markdown"]
+
