@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from alphasift.jsonutil import finite_float, safe_int
 from alphasift.models import Pick
-from alphasift.normalize import safe_text
+from alphasift.normalize import safe_bool, safe_text
 
 _DEFAULT_RISK_PROFILE = {
     "chase_change_pct": 8.0,
@@ -68,6 +68,7 @@ def apply_risk_overlay(
     kept: list[Pick] = []
     risk_profile = _risk_profile(profile)
 
+    eff_veto = safe_bool(veto_high_risk) is True
     for pick in picks:
         points, flags = assess_pick_risk(pick, profile=risk_profile)
         penalty = min(points, max_penalty)
@@ -77,7 +78,7 @@ def apply_risk_overlay(
         pick.risk_flags = _unique([*_clean_string_items(pick.risk_flags), *flags])
         base_score = _finite_or_default(pick.final_score, 0.0)
         pick.final_score = round(base_score - penalty, 4)
-        pick.excluded_by_risk = bool(veto_high_risk) and pick.risk_level == "high"
+        pick.excluded_by_risk = eff_veto and pick.risk_level == "high"
         if pick.excluded_by_risk:
             degradation.append(f"Risk veto excluded {pick.code}: {', '.join(pick.risk_flags)}")
             continue
@@ -244,10 +245,10 @@ def assess_pick_risk(
     if signal_score is not None and signal_score < profile["weak_signal_score"]:
         points += profile["weak_signal_points"]
         flags.append("weak_daily_signal")
-    if pick.macd_status == "bearish":
+    if safe_text(pick.macd_status).lower() == "bearish":
         points += profile["macd_bearish_points"]
         flags.append("macd_bearish")
-    if pick.rsi_status == "overbought":
+    if safe_text(pick.rsi_status).lower() == "overbought":
         points += profile["rsi_overbought_points"]
         flags.append("rsi_overbought")
     llm_confidence = finite_float(pick.llm_confidence)
@@ -343,7 +344,7 @@ def summarize_portfolio_exposure(
 
     limit = max(1, safe_int(max_same_bucket, default=1))
     bucket_picks: dict[str, list[Pick]] = {}
-    selected_codes = {p.code for p in selected_picks}
+    selected_codes = {safe_text(p.code) or str(p.code) for p in selected_picks}
     for pick in selected_picks:
         _, bucket = _pick_bucket(pick, buckets=buckets)
         bucket_picks.setdefault(bucket, []).append(pick)
@@ -372,13 +373,14 @@ def summarize_portfolio_exposure(
             key=lambda p: (
                 0 if _pick_bucket(p, buckets=buckets)[1] not in active_buckets else 1,
                 -_finite_or_default(p.final_score, 0.0),
-                p.code,
+                safe_text(p.code) or str(p.code),
             ),
         )
         for cand in ordered_pool:
-            if cand.code in seen_codes:
+            cand_code = safe_text(cand.code) or str(cand.code)
+            if cand_code in seen_codes:
                 continue
-            seen_codes.add(cand.code)
+            seen_codes.add(cand_code)
             c_sector, c_bucket = _pick_bucket(cand, buckets=buckets)
             if c_bucket in overconcentrated or (
                 c_bucket != "unclassified" and len(bucket_picks.get(c_bucket, [])) >= limit

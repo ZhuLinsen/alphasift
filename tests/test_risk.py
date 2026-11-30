@@ -455,3 +455,32 @@ def test_risk_and_portfolio_overlays_guard_string_flags_and_na_sectors():
     # "N/A" llm_sector did not shadow "海洋工程"; "nan" became "unclassified"; [""] did not match anything
     assert "深海组" in exp and "N/A" not in exp and "nan" not in exp and "空匹配" not in exp
     assert "unclassified" in exp and over == []
+
+
+def test_risk_guards_string_veto_status_casing_and_whitespace_codes():
+    from alphasift.risk import summarize_portfolio_exposure
+
+    pick = Pick(
+        rank=1,
+        code=" 600036 ",
+        name="招商银行",
+        final_score=80.0,
+        screen_score=80.0,
+        change_pct=9.5,
+        volume_ratio=7.0,
+        turnover_rate=20.0,
+        macd_status=" BEARISH ",
+        rsi_status="Overbought",
+        industry="银行",
+    )
+    kept, _ = apply_risk_overlay([pick], max_penalty=12.0, veto_high_risk="false")  # type: ignore[arg-type]
+    assert len(kept) == 1
+    assert kept[0].risk_level == "high"
+    assert kept[0].excluded_by_risk is False
+    assert "macd_bearish" in kept[0].risk_flags
+    assert "rsi_overbought" in kept[0].risk_flags
+
+    dup_cand = Pick(rank=2, code="600036", name="招商银行", final_score=79.0, screen_score=79.0, industry="白酒")
+    other = Pick(rank=3, code="600519", name="贵州茅台", final_score=78.0, screen_score=78.0, industry="白酒")
+    _, _, reps = summarize_portfolio_exposure(kept, candidate_pool=[dup_cand, other], max_same_bucket=1)
+    assert [item["code"] for item in reps] == ["600519"]

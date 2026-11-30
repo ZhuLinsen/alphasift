@@ -466,3 +466,27 @@ def test_filter_guards_nullable_bool_bare_string_whitelist_limits_and_samples():
     assert wf[0]["samples"][0]["code"] == ""
     assert wf[0]["samples"][0]["name"] == ""
     assert wf[0]["samples"][0]["value"] == "[1, 2]"
+
+
+def test_filter_guards_duplicate_columns_in_masks_waterfall_and_samples():
+    dup_df = pd.DataFrame(
+        [
+            ["000001", "正常A", 12.0, 10.0, True, "bullish", "000001-dup", "正常A-dup", 5.0],
+            ["000002", "*ST坏B", 8.0, 10.0, False, "bearish", "000002-dup", "正常B-dup", 4.0],
+        ],
+        columns=["code", "name", "amount", "price", "ma_bullish", "macd_status", "code", "name", "amount"],
+    )
+    filters = HardFilterConfig(
+        exclude_st=True,
+        amount_min=10.0,
+        require_ma_bullish=True,
+        macd_status_whitelist=["bullish"],
+    )
+    kept = apply_hard_filters(dup_df, filters)
+    assert len(kept) == 1
+    assert kept.iloc[0, 0] == "000001"
+
+    wf = hard_filter_waterfall(dup_df, filters, include_quantiles=True, sample_limit=2)
+    assert len(wf) == 4
+    assert wf[0]["removed"] == 1
+    assert wf[0]["samples"][0]["code"] == "000002"
