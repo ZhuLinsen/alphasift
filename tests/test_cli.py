@@ -881,3 +881,86 @@ def test_cli_formatters_scrub_nonfinite_and_bool_values():
     pat_out = _format_pattern_scan_explain(scan, limit=True)  # type: ignore[arg-type]
     assert "000001" in pat_out and "nan" not in pat_out.lower() and "inf" not in pat_out.lower()
 
+
+def test_cli_guards_csv_windows_env_files_and_malformed_explain_payloads(monkeypatch):
+    import os
+    import types
+    import pytest
+    from alphasift.cli import (
+        _apply_env_file_args,
+        _format_audit_explain,
+        _format_daily_report_explain,
+        _format_market_stats_explain,
+        _format_radar_doctor_explain,
+        _industry_cache_history_records,
+        _parse_daily_required,
+        _parse_window_list,
+        _split_csv_args,
+    )
+
+    assert _parse_daily_required(" TRUE ") is True
+    assert _parse_daily_required("False") is False
+    assert _parse_daily_required(True) is True
+    assert _parse_daily_required(None) is None  # type: ignore[arg-type]
+
+    assert _split_csv_args("us, hk, us") == ["us", "hk"]  # type: ignore[arg-type]
+    assert _split_csv_args(["cn, us", "", "cn"]) == ["cn", "us"]
+    assert _split_csv_args(True) is None  # type: ignore[arg-type]
+
+    assert _parse_window_list("10, 5, 10") == [5, 10]
+    with pytest.raises(ValueError):
+        _parse_window_list(True)
+    with pytest.raises(ValueError, match="Invalid --window"):
+        _parse_window_list("1_0")
+
+    monkeypatch.delenv("ALPHASIFT_ENV_FILES", raising=False)
+    _apply_env_file_args("first.env")  # type: ignore[arg-type]
+    _apply_env_file_args(["first.env", " ", "second.env"])
+    assert os.environ["ALPHASIFT_ENV_FILES"] == f"first.env{os.pathsep}second.env"
+
+    assert _industry_cache_history_records({"000001": "bad"}, generated_at="2026-11-30") == []  # type: ignore[dict-item]
+
+    reg_malformed = types.SimpleNamespace(
+        trade_date="2026-11-30",
+        regime_stage="startup",
+        regime_stage_label="启动",
+        advance_ratio_pct=55.0,
+        non_st_limit_up_count=40,
+        non_st_broken_board_count=5,
+        seal_rate_pct=88.0,
+        non_st_limit_down_count=1,
+        max_consecutive_limit_up=4,
+        prev_limit_up_avg_return_pct=2.1,
+        total_amount_yi=12000.0,
+        consecutive_board_ladder=None,
+        regime_reasons="healthy breadth",
+        usage_policy="normal",
+    )
+    stats_out = _format_market_stats_explain([reg_malformed])
+    assert "ladder=无 reasons=healthy breadth" in stats_out
+
+    radar_out = _format_radar_doctor_explain({
+        "status": "ok",
+        "pack": "bad",
+        "notify": {"configured_channels": "feishu"},
+        "recommendations": "check daily pack",
+    })
+    assert "recommendation: check daily pack" in radar_out
+
+    report_out = _format_daily_report_explain({
+        "im_card_markdown": None,
+        "push": {"status": "ok", "sent": 1, "skipped": "err", "errors": "boom"},
+    })
+    assert "skipped=0 errors=0" in report_out
+
+    audit_out = _format_audit_explain({
+        "project": "alphasift",
+        "strategy_count": 0,
+        "profile_coverage": {"scoring_profile": "bad"},
+        "strengths": ["not_a_dict"],
+        "project_gaps": "not_a_list",
+        "next_priorities": ["step1"],
+    })
+    assert "scoring_profile:0/0" in audit_out
+    assert "- step1" in audit_out
+
