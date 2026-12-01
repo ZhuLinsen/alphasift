@@ -34,6 +34,20 @@ _THINK_CLOSED_RE = re.compile(r"<think>.*?</think>", flags=re.IGNORECASE | re.DO
 _THINK_UNCLOSED_TAIL_RE = re.compile(r"<think>.*$", flags=re.IGNORECASE | re.DOTALL)
 
 
+def _clean_str(value: object, *, max_len: int | None = None) -> str:
+    """Normalize scalar value to text while rejecting boolean literals."""
+    if isinstance(value, bool):
+        return ""
+    return safe_text(value, max_len=max_len)
+
+
+def _clean_narrative(value: object, *, max_len: int | None = None) -> str:
+    """Extract required LLM narrative field strictly from non-empty strings."""
+    if not isinstance(value, str):
+        return ""
+    return safe_text(value, max_len=max_len)
+
+
 def resolve_strategy_display_names(
     strategies_dir: Path | None = None,
     *,
@@ -60,8 +74,8 @@ def resolve_strategy_display_names(
     out = dict(base)
     if isinstance(overrides, dict):
         for k, v in overrides.items():
-            key_txt = safe_text(k)
-            val_txt = safe_text(v)
+            key_txt = _clean_str(k)
+            val_txt = _clean_str(v)
             if key_txt and val_txt:
                 out[key_txt] = val_txt
     return out
@@ -69,7 +83,7 @@ def resolve_strategy_display_names(
 
 def _string_flags(raw: object) -> list[str]:
     if isinstance(raw, (list, tuple, set)):
-        return [txt for item in raw if (txt := safe_text(item))]
+        return [txt for item in raw if (txt := _clean_str(item))]
     if isinstance(raw, str):
         cleaned = safe_text(raw)
         return [cleaned] if cleaned else []
@@ -78,7 +92,7 @@ def _string_flags(raw: object) -> list[str]:
 
 def _brief_bullet_list(value: object, *, limit: int = 5) -> list[str]:
     if isinstance(value, (list, tuple)):
-        return [txt for item in value if (txt := safe_text(item, max_len=200))][:limit]
+        return [txt for item in value if (txt := _clean_str(item, max_len=200))][:limit]
     if isinstance(value, str):
         cleaned = safe_text(value, max_len=200)
         return [cleaned] if cleaned else []
@@ -112,23 +126,23 @@ def build_cross_strategy_synthesis(
     for st in strategies:
         if not isinstance(st, dict):
             continue
-        strat_name = safe_text(st.get("strategy"))
-        track_name = safe_text(st.get("track")) or ("ai" if safe_bool(st.get("llm_ranked")) is True else "rules")
+        strat_name = _clean_str(st.get("strategy"))
+        track_name = _clean_str(st.get("track")) or ("ai" if safe_bool(st.get("llm_ranked")) is True else "rules")
         raw_picks = st.get("picks")
         for pk in raw_picks if isinstance(raw_picks, list) else []:
             if not isinstance(pk, dict):
                 continue
-            code = safe_text(pk.get("code"))
+            code = _clean_str(pk.get("code"))
             if not code:
                 continue
-            name = safe_text(pk.get("name"))
-            industry = safe_text(pk.get("industry"))
+            name = _clean_str(pk.get("name"))
+            industry = _clean_str(pk.get("industry"))
             score = finite_float(pk.get("final_score"))
             chg = finite_float(pk.get("change_pct"))
-            reason = safe_text(pk.get("ranking_reason"))
+            reason = _clean_str(pk.get("ranking_reason"))
             ann_flags = _string_flags(pk.get("announcement_risk_flags"))
             risk_flags = _string_flags(pk.get("risk_flags"))
-            risk_level = safe_text(pk.get("risk_level"))
+            risk_level = _clean_str(pk.get("risk_level"))
 
             entry = by_code.setdefault(
                 code,
@@ -190,12 +204,16 @@ def build_cross_strategy_synthesis(
         sorted_strats = sorted(item["strategies"])
         news_list = cand_news.get(code) if isinstance(cand_news, dict) else None
         first_news = ""
-        if isinstance(news_list, list) and news_list:
-            first_item = news_list[0]
-            if isinstance(first_item, dict):
-                first_news = safe_text(first_item.get("title"), max_len=100)
-            else:
-                first_news = safe_text(first_item, max_len=100)
+        if isinstance(news_list, list):
+            for news_item in news_list:
+                cand_headline = (
+                    _clean_str(news_item.get("title"), max_len=100)
+                    if isinstance(news_item, dict)
+                    else _clean_str(news_item, max_len=100)
+                )
+                if cand_headline:
+                    first_news = cand_headline
+                    break
         rec: dict[str, Any] = {
             "code": code,
             "name": item["name"],
@@ -236,12 +254,12 @@ def build_cross_strategy_synthesis(
         for pat in bucket_items if isinstance(bucket_items, list) else []:
             if not isinstance(pat, dict):
                 continue
-            pname = safe_text(pat.get("display_name")) or safe_text(pat.get("pattern"))
+            pname = _clean_str(pat.get("display_name")) or _clean_str(pat.get("pattern"))
             signals = pat.get("signals")
             for sig in signals if isinstance(signals, list) else []:
                 if not isinstance(sig, dict):
                     continue
-                code = safe_text(sig.get("code"))
+                code = _clean_str(sig.get("code"))
                 if code not in by_code:
                     continue
                 rec = pat_hits.setdefault(code, {"active_patterns": [], "experimental_patterns": []})
@@ -271,16 +289,16 @@ def build_cross_strategy_synthesis(
     for item in flagged_items if isinstance(flagged_items, list) else []:
         if not isinstance(item, dict):
             continue
-        code = safe_text(item.get("code"))
+        code = _clean_str(item.get("code"))
         if not code:
             continue
         flags = _string_flags(item.get("negative_event_flags"))
         risk_map[code] = {
             "code": code,
-            "name": safe_text(item.get("name")),
+            "name": _clean_str(item.get("name")),
             "severity": "high",
             "flags": flags,
-            "summary": safe_text(item.get("announcement_summary"), max_len=160),
+            "summary": _clean_str(item.get("announcement_summary"), max_len=160),
             "source": "announcement",
         }
     for code, item in by_code.items():
@@ -332,9 +350,9 @@ def _parse_brief_json(raw: str) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise ValueError("brief_json_not_object")
 
-    headline = safe_text(parsed.get("headline"))
-    regime_interp = safe_text(parsed.get("regime_interpretation"))
-    consensus_edge = safe_text(parsed.get("consensus_and_ai_edge"))
+    headline = _clean_narrative(parsed.get("headline"))
+    regime_interp = _clean_narrative(parsed.get("regime_interpretation"))
+    consensus_edge = _clean_narrative(parsed.get("consensus_and_ai_edge"))
     if not headline or not regime_interp:
         raise ValueError("brief_json_missing_required_fields")
 
@@ -358,7 +376,7 @@ def _build_rule_daily_brief(
     report_dict = report if isinstance(report, dict) else {}
     raw_reg = report_dict.get("market_regime")
     reg = raw_reg if isinstance(raw_reg, dict) else {}
-    stage_label = safe_text(reg.get("regime_stage_label")) or "-"
+    stage_label = _clean_str(reg.get("regime_stage_label")) or "-"
     adv_val = finite_float(reg.get("advance_ratio_pct"))
     adv = adv_val if adv_val is not None else 0.0
     med = finite_float(reg.get("median_return_pct"))
@@ -397,7 +415,7 @@ def _build_rule_daily_brief(
     elif consensus:
         headline += f"，跨策略共识 {len(consensus)} 只"
 
-    trade_date_lbl = safe_text(report_dict.get("trade_date")) or "-"
+    trade_date_lbl = _clean_str(report_dict.get("trade_date")) or "-"
     regime_interpretation = (
         f"{trade_date_lbl} 全市场情绪处于「{stage_label}」阶段："
         f"全市场上涨占比 {adv:.1f}%、{med_txt}，成交额 {amt_txt}；"
@@ -406,20 +424,23 @@ def _build_rule_daily_brief(
 
     parts: list[str] = []
     consensus_chips = []
+    first_consensus_label = ""
     for c in consensus[:3]:
-        c_code = safe_text(c.get("code"))
+        c_code = _clean_str(c.get("code"))
         if not c_code:
             continue
-        c_name = safe_text(c.get("name"))
+        c_name = _clean_str(c.get("name"))
         c_cnt = max(safe_int(c.get("strategy_count"), default=0), 0)
         consensus_chips.append(f"{c_code}{c_name}({c_cnt}策略)")
+        if not first_consensus_label:
+            first_consensus_label = f"{c_code} {c_name}".strip()
     if consensus_chips:
         parts.append(f"多策略共振标的前列：{'、'.join(consensus_chips)}")
     else:
         parts.append("当日各策略候选分散，未出现 ≥2 个策略共同命中的重合股")
     sector_chips = []
     for s in sectors[:3]:
-        ind = safe_text(s.get("industry")) or "未分类"
+        ind = _clean_str(s.get("industry")) or "未分类"
         share_val = finite_float(s.get("share_pct"))
         share_num = 0.0 if share_val is None else share_val
         sector_chips.append(f"{ind}({share_num}%)")
@@ -433,7 +454,7 @@ def _build_rule_daily_brief(
         cn_cmp = [
             c
             for c in track_comparison
-            if isinstance(c, dict) and safe_text(c.get("market")).lower() == "cn"
+            if isinstance(c, dict) and _clean_str(c.get("market")).lower() == "cn"
         ]
         if cn_cmp:
             parts.append(f"当前已追踪 {len(cn_cmp)} 组 CN 规则 vs AI 同日配对样本")
@@ -441,17 +462,21 @@ def _build_rule_daily_brief(
 
     risk_warnings: list[str] = []
     if is_stale:
-        pack_date = safe_text(report_dict.get("pack_trade_date")) or "-"
-        exp_date = safe_text(report_dict.get("expected_trade_date")) or "-"
+        pack_date = _clean_str(report_dict.get("pack_trade_date")) or "-"
+        exp_date = _clean_str(report_dict.get("expected_trade_date")) or "-"
         risk_warnings.append(
             f"数据包滞后（包日期 {pack_date} < 目标日 {exp_date}），盘面与形态仅供参考。"
         )
     for item in flagged[:3]:
         fl = "/".join(_string_flags(item.get("negative_event_flags"))[:2])
-        item_code = safe_text(item.get("code"))
-        item_name = safe_text(item.get("name"))
+        item_code = _clean_str(item.get("code"))
+        item_name = _clean_str(item.get("name"))
         if item_code:
-            risk_warnings.append(f"公告预警：{item_code} {item_name} 命中 [{fl}]")
+            item_label = f"{item_code} {item_name}".strip()
+            if fl:
+                risk_warnings.append(f"公告预警：{item_label} 命中 [{fl}]")
+            else:
+                risk_warnings.append(f"公告预警：{item_label} 触发负面公告排查")
     checked_count = safe_int(ann.get("checked_count"))
     if not flagged and checked_count > 0:
         risk_warnings.append(f"已抽检 {checked_count} 只核心候选，未触发减持/立案等负面关键词。")
@@ -464,13 +489,10 @@ def _build_rule_daily_brief(
         f"观察次日上涨占比能否从 {adv:.1f}% 修复、跌停家数（{ld} 只）是否收敛；",
         f"跟踪昨日涨停溢价（{prev_txt}）与连板梯队（{max_streak} 板）高度延续情况；",
     ]
-    if consensus_chips:
-        c0 = consensus[0]
-        c0_label = f"{safe_text(c0.get('code'))} {safe_text(c0.get('name'))}".strip()
-        if c0_label:
-            watch_points.append(
-                f"复盘多策略共识标的（{c0_label} 等）次日开盘承接与换手。"
-            )
+    if first_consensus_label:
+        watch_points.append(
+            f"复盘多策略共识标的（{first_consensus_label} 等）次日开盘承接与换手。"
+        )
 
     return {
         "mode": "rule_fallback",
@@ -662,7 +684,7 @@ def generate_ai_daily_brief(
 
     return {
         "mode": "llm",
-        "model": safe_text(used_model) or safe_text(model_name),
+        "model": _clean_str(used_model) or _clean_str(model_name) or None,
         "headline": parsed["headline"],
         "regime_interpretation": parsed["regime_interpretation"],
         "consensus_and_ai_edge": parsed["consensus_and_ai_edge"],

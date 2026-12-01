@@ -1235,5 +1235,90 @@ def test_daily_report_html_guards_malformed_sections_string_bools_scalar_lists_a
     assert "?pat=box%23a%26b#walk-forward-wrap" in rendered
 
 
+def test_daily_brief_guards_bool_scalars_nonstring_llm_json_and_news_scanning() -> None:
+    from alphasift.daily_brief import (
+        build_cross_strategy_synthesis,
+        generate_ai_daily_brief,
+        resolve_strategy_display_names,
+    )
+
+    display_map = resolve_strategy_display_names(overrides={True: "bad", "s1": False, "s2": "策略二"})  # type: ignore[dict-item]
+    assert "True" not in display_map and "s1" not in display_map
+    assert display_map["s2"] == "策略二"
+
+    syn = build_cross_strategy_synthesis(
+        {
+            "market_news": {
+                "candidate_news": {
+                    "000001": [None, {"title": False}, {"title": "平安银行发布三季报"}],
+                }
+            },
+            "strategies": [
+                {
+                    "strategy": "s1",
+                    "picks": [
+                        {"code": True, "name": "坏代码"},
+                        {"code": "000001", "name": "平安银行", "announcement_risk_flags": [True, "减持"], "final_score": 80},
+                    ],
+                },
+                {
+                    "strategy": "s2",
+                    "picks": [
+                        {"code": "000001", "name": "平安银行", "final_score": 84},
+                    ],
+                },
+            ],
+            "patterns": {
+                "active": [
+                    {
+                        "pattern": "box_breakout",
+                        "display_name": False,
+                        "signals": [{"code": "000001"}],
+                    }
+                ]
+            },
+        }
+    )
+    assert len(syn["consensus_picks"]) == 1
+    assert syn["consensus_picks"][0]["news_headline"] == "平安银行发布三季报"
+    assert syn["consensus_picks"][0]["announcement_risk_flags"] == ["减持"]
+    assert syn["strategy_pattern_resonance"][0]["active_patterns"] == ["box_breakout"]
+
+    fallback_brief = generate_ai_daily_brief(
+        {
+            "trade_date": False,
+            "market_regime": {"regime_stage_label": False},
+            "cross_strategy_synthesis": {
+                "consensus_picks": [{"code": "", "name": "bad"}, {"code": "000001", "name": "平安银行", "strategy_count": 2}],
+                "sector_concentration": [{"industry": False, "share_pct": 50.0}],
+            },
+            "announcement_risks": {
+                "flagged_items": [{"code": "000001", "name": "平安银行", "negative_event_flags": [True, False]}]
+            },
+        },
+        use_llm="on",
+        llm_caller=lambda _p: '{"headline": true, "regime_interpretation": 123, "risk_warnings": [true, "提示"]}',
+    )
+    assert fallback_brief["mode"] == "rule_fallback"
+    assert fallback_brief["fallback_reason"] == "llm_error:ValueError:brief_json_missing_required_fields"
+    assert not fallback_brief["headline"].startswith("盘面处于False")
+    assert "000001 平安银行" in " ".join(fallback_brief["watch_points"])
+    assert any("触发负面公告排查" in w and "[]" not in w for w in fallback_brief["risk_warnings"])
+
+    valid_llm = generate_ai_daily_brief(
+        {"trade_date": "2026-12-01"},
+        use_llm="on",
+        llm_caller=lambda _p: (
+            '{"headline": "结构轮动", "regime_interpretation": "市场温和修复", '
+            '"consensus_and_ai_edge": true, "risk_warnings": [true, "控制回撤"], "watch_points": [false, "关注量能"]}'
+        ),
+    )
+    assert valid_llm["mode"] == "llm"
+    assert valid_llm["consensus_and_ai_edge"] == "多策略结果仅作同口径跟踪对照。"
+    assert valid_llm["risk_warnings"] == ["控制回撤"]
+    assert valid_llm["watch_points"] == ["关注量能"]
+
+
+
 
 
