@@ -1341,4 +1341,54 @@ def test_server_guards_query_prefix_origin_malformed_content_length_bool_screen_
         server.server_close()
 
 
+def test_workbench_ui_js_helpers_guard_string_bools_and_scalar_str_lists() -> None:
+    import json
+    import re
+    import shutil
+    import subprocess
+
+    import pytest
+    from alphasift.workbench_ui import render_workbench_html
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not installed")
+
+    html = render_workbench_html()
+    scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.DOTALL)
+    assert scripts
+    full_js = scripts[-1]
+    start = html.index("  function finiteNum(")
+    end = html.index("  function renderHeaderAndTabs()")
+    js_slice = html[start:end]
+
+    runner = r"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+const [fullJs, sliceJs] = JSON.parse(fs.readFileSync(0, "utf8"));
+new vm.Script(fullJs);
+const ctx = {
+  SVG_NS: "http://www.w3.org/2000/svg",
+  el: () => ({ setAttribute() {}, appendChild() {} }),
+  document: { createElementNS: () => ({ setAttribute() {}, appendChild() {} }) },
+};
+const api = vm.runInNewContext(sliceJs + "\n;({ asBoolFlag, asStrList });", ctx);
+
+for (const v of [false, "false", " FALSE ", "no", "0", "", null, undefined, {}, []]) {
+  assert.strictEqual(api.asBoolFlag(v), false);
+}
+for (const v of [true, "true", " TRUE ", "yes", "on", "1", 1]) {
+  assert.strictEqual(api.asBoolFlag(v), true);
+}
+assert.deepStrictEqual(Array.from(api.asStrList("wecom")), ["wecom"]);
+assert.deepStrictEqual(Array.from(api.asStrList([" a ", null, undefined, true, false, "", "  ", "b"])), ["a", "b"]);
+for (const bad of [true, false, null, undefined, 123, {}]) {
+  assert.deepStrictEqual(Array.from(api.asStrList(bad)), []);
+}
+"""
+    proc = subprocess.run([node, "-e", runner], input=json.dumps([full_js, js_slice]), capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+
+
 

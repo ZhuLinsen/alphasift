@@ -519,6 +519,27 @@ def render_workbench_html() -> str:
     return Math.trunc(n);
   }
 
+  function asBoolFlag(v) {
+    if (typeof v === "boolean") return v;
+    if (typeof v === "number") return Number.isFinite(v) && v === 1;
+    if (typeof v === "string") {
+      const norm = v.trim().toLowerCase();
+      if (["true", "1", "yes", "on"].includes(norm)) return true;
+      if (["false", "0", "no", "off", ""].includes(norm)) return false;
+    }
+    return false;
+  }
+
+  function asStrList(v) {
+    if (Array.isArray(v)) {
+      return v
+        .filter((x) => x !== null && x !== undefined && typeof x !== "boolean" && String(x).trim() !== "")
+        .map((x) => String(x).trim());
+    }
+    if (typeof v === "string" && v.trim() !== "") return [v.trim()];
+    return [];
+  }
+
   function makeSvgKline(bars) {
     if (!Array.isArray(bars) || !bars.length) return el("span", { class: "kpi-sub", text: "-" });
     const cleanBars = [];
@@ -842,6 +863,7 @@ def render_workbench_html() -> str:
       tbl.appendChild(el("thead", null, el("tr", null, cols.map((c, idx) => el("th", { class: (idx === 0 || (idx >= 3 && idx <= 5)) ? "mono" : "", text: c })))));
       const tbody = el("tbody");
       for (const p of picks) {
+        if (!p || typeof p !== "object") continue;
         const pxNum = finiteNum(p.price);
         const chgNum = finiteNum(p.change_pct);
         const chgCls = chgNum !== null ? ("mono " + (chgNum >= 0 ? "chg-up" : "chg-down")) : "mono";
@@ -850,7 +872,7 @@ def render_workbench_html() -> str:
         const lScore = finiteNum(p.llm_score);
         const scoreCell = [el("span", { class: "mono", text: fScore !== null ? fScore.toFixed(1) : "-" })];
         if (lScore !== null) scoreCell.push(el("div", { class: "kpi-sub mono", text: "LLM " + lScore.toFixed(1) }));
-        const flags = Array.isArray(p.risk_flags) ? p.risk_flags.filter(Boolean) : [];
+        const flags = asStrList(p.risk_flags);
         const rLevel = String(p.risk_level || "").toLowerCase();
         const isBadFlag = flags.includes("red_flag_capped") || rLevel === "high";
         const riskCell = flags.length
@@ -893,31 +915,43 @@ def render_workbench_html() -> str:
     const src = state.sources || {};
 
     const mkts = Array.from(new Set(state.strategies.flatMap((s) => stratMarkets(s))));
+    const stratTotal = state.strategies.length || nonNegInt(ovSum.strategy_count, 0);
+    const patTotal = state.patterns.length || nonNegInt(radPat.total, 0);
+    const patAct = nonNegInt(radPat.active_count, 0);
+    const patExp = nonNegInt(radPat.experimental_count, 0);
+    const runTotal = state.runs.length || nonNegInt(ovSum.recent_run_count, 0);
+    const llmOn = asBoolFlag(radLlm.configured);
+    const notifyOn = asBoolFlag(radNotify.any_configured);
+    const notifyChannels = asStrList(radNotify.configured_channels);
+    const packValid = asBoolFlag(radPack.valid);
+    const packFresh = asBoolFlag(radPack.fresh);
+    const packExists = asBoolFlag(radPack.exists);
+    const parityOk = asBoolFlag(radPat.mirror_sync_ok);
     const kpiGrid = el("div", { class: "kpi-grid" }, [
       el("div", { class: "card" }, [
         el("div", { class: "kpi-label", text: t("kpi_strats") }),
-        el("div", { class: "kpi-val", text: String(state.strategies.length || ovSum.strategy_count || 0) }),
+        el("div", { class: "kpi-val", text: String(stratTotal) }),
         el("div", { class: "kpi-sub", text: (mkts.length ? mkts : ["cn","hk","us","jp","kr","tw","in"]).join(", ").toUpperCase() }),
       ]),
       el("div", { class: "card" }, [
         el("div", { class: "kpi-label", text: t("kpi_pats") }),
-        el("div", { class: "kpi-val", text: String(state.patterns.length || radPat.total || 0) }),
+        el("div", { class: "kpi-val", text: String(patTotal) }),
         el("div", {
           class: "kpi-sub",
           text: radPat.total !== undefined
-            ? String(radPat.active_count || 0) + " active · " + String(radPat.experimental_count || 0) + " experimental"
+            ? String(patAct) + " active · " + String(patExp) + " experimental"
             : "250-day next_open verified",
         }),
       ]),
       el("div", { class: "card" }, [
         el("div", { class: "kpi-label", text: t("kpi_runs") }),
-        el("div", { class: "kpi-val", text: String(state.runs.length || ovSum.recent_run_count || 0) }),
+        el("div", { class: "kpi-val", text: String(runTotal) }),
         el("div", { class: "kpi-sub", text: state.runs[0] ? String(state.runs[0].run_id || "") : "-" }),
       ]),
       el("div", { class: "card" }, [
         el("div", { class: "kpi-label", text: t("kpi_health") }),
         el("div", { class: "kpi-val", text: String(radar.status || src.status || "ok").toUpperCase() }),
-        el("div", { class: "kpi-sub", text: "LLM: " + (radLlm.configured ? String(radLlm.ai_track_mode || "configured") : "rules-only") }),
+        el("div", { class: "kpi-sub", text: "LLM: " + (llmOn ? String(radLlm.ai_track_mode || "configured") : "rules-only") }),
       ]),
     ]);
     root.appendChild(kpiGrid);
@@ -927,29 +961,29 @@ def render_workbench_html() -> str:
     const radarItems = [
       {
         label: t("radar_llm"),
-        tone: radLlm.configured ? "ok" : "warn",
-        badge: radLlm.configured ? "CONFIGURED" : "RULES",
+        tone: llmOn ? "ok" : "warn",
+        badge: llmOn ? "CONFIGURED" : "RULES",
         detail: String(radLlm.ai_track_mode || "rules_only"),
       },
       {
         label: t("radar_notify"),
-        tone: radNotify.any_configured ? "ok" : "warn",
-        badge: radNotify.any_configured ? "READY" : "NONE",
-        detail: (radNotify.configured_channels || []).length
-          ? (radNotify.configured_channels || []).join(", ")
+        tone: notifyOn ? "ok" : "warn",
+        badge: notifyOn ? "READY" : "NONE",
+        detail: notifyChannels.length
+          ? notifyChannels.join(", ")
           : "0 targets",
       },
       {
         label: t("radar_pack"),
-        tone: radPack.valid && radPack.fresh ? "ok" : radPack.exists ? "warn" : "bad",
-        badge: radPack.valid ? (radPack.fresh ? "FRESH" : "STALE") : "ABSENT",
+        tone: packValid && packFresh ? "ok" : packExists ? "warn" : "bad",
+        badge: packValid ? (packFresh ? "FRESH" : "STALE") : "ABSENT",
         detail: (radPack.trade_date || "-") + " / " + (radPack.expected_trade_date || "-"),
       },
       {
         label: t("radar_parity"),
-        tone: radPat.mirror_sync_ok ? "ok" : "bad",
-        badge: radPat.mirror_sync_ok ? "SYNCED" : "DRIFT",
-        detail: String(radPat.active_count || 0) + " active / " + String(radPat.experimental_count || 0) + " exp",
+        tone: parityOk ? "ok" : "bad",
+        badge: parityOk ? "SYNCED" : "DRIFT",
+        detail: String(patAct) + " active / " + String(patExp) + " exp",
       },
     ];
     const list = el("div");
@@ -1376,10 +1410,10 @@ def render_workbench_html() -> str:
       return;
     }
     const rep = state.activeRun;
-    const sh = rep.source_health || {};
-    const expMap = sh.portfolio_topic_exposure || {};
-    const overList = sh.overconcentrated_topics || [];
-    const repList = sh.replacement_candidates || [];
+    const sh = (rep.source_health && typeof rep.source_health === "object") ? rep.source_health : {};
+    const expMap = (sh.portfolio_topic_exposure && typeof sh.portfolio_topic_exposure === "object" && !Array.isArray(sh.portfolio_topic_exposure)) ? sh.portfolio_topic_exposure : {};
+    const overList = asStrList(sh.overconcentrated_topics);
+    const repList = Array.isArray(sh.replacement_candidates) ? sh.replacement_candidates.filter((c) => c && typeof c === "object") : [];
 
     const expCard = el("div", { class: "card", style: "margin-bottom:14px;" }, [
       el("h3", { class: "section-title", text: t("exposure_title") }),
@@ -1388,7 +1422,7 @@ def render_workbench_html() -> str:
     if (bucketEntries.length) {
       const badges = el("div", { style: "margin-bottom:8px;" });
       for (const [bName, info] of bucketEntries) {
-        const tone = info && info.overconcentrated ? "bad" : "accent";
+        const tone = asBoolFlag(info && info.overconcentrated) ? "bad" : "accent";
         const bCount = nonNegInt(info && info.count, 0);
         const shareNum = finiteNum(info && info.share_pct);
         const shareTxt = shareNum !== null ? (Number.isInteger(shareNum) ? String(shareNum) : shareNum.toFixed(1)) : "0";
@@ -1400,11 +1434,11 @@ def render_workbench_html() -> str:
       expCard.appendChild(el("div", { style: "margin:6px 0;" }, [makeBadge("Overconcentrated: " + overList.join(", "), "bad")]));
     }
     if (repList.length) {
-      expCard.appendChild(el("div", { class: "kpi-sub", text: "Replacements: " + repList.map((c) => c.code + " " + c.name + " (" + c.bucket + ")").join(" · ") }));
+      expCard.appendChild(el("div", { class: "kpi-sub", text: "Replacements: " + repList.map((c) => String(c.code || "") + " " + String(c.name || "") + " (" + String(c.bucket || "") + ")").join(" · ") }));
     }
     root.appendChild(expCard);
 
-    const picks = rep.top_picks || [];
+    const picks = Array.isArray(rep.top_picks) ? rep.top_picks : [];
     const picksCard = el("div", { class: "card" }, [el("h3", { class: "section-title", text: t("picks_title") })]);
     const tblWrap = el("div", { class: "table-wrap" });
     const table = el("table");
@@ -1412,6 +1446,7 @@ def render_workbench_html() -> str:
     table.appendChild(el("thead", null, el("tr", null, pkCols.map((c, idx) => el("th", { class: idx === 0 || idx === 3 ? "mono" : "", text: c })))));
     const tbody = el("tbody");
     for (const p of picks) {
+      if (!p || typeof p !== "object") continue;
       const alignSt = p.topic_alignment_status || "unassessed";
       const alignTone = alignSt === "aligned" ? "ok" : alignSt === "unmatched" ? "warn" : "";
       const riskLvl = p.risk_level || "unassessed";
@@ -1421,16 +1456,16 @@ def render_workbench_html() -> str:
       const scoreTxt = scoreVal !== null ? (Number.isInteger(scoreVal) ? String(scoreVal) : scoreVal.toFixed(1)) : "-";
       tbody.appendChild(el("tr", null, [
         el("td", { class: "mono", text: rankVal !== null ? String(rankVal) : "-" }),
-        el("td", null, [el("strong", { text: String(p.name || p.code) }), el("div", { class: "kpi-sub mono", text: String(p.code || "") })]),
+        el("td", null, [el("strong", { text: String(p.name || p.code || "") }), el("div", { class: "kpi-sub mono", text: String(p.code || "") })]),
         el("td", { text: String(p.industry || "-") }),
         el("td", { class: "mono", text: scoreTxt }),
         el("td", null, [
           makeBadge(alignSt, alignTone),
-          el("span", { class: "kpi-sub", text: (p.matched_topics || []).join(", ") }),
+          el("span", { class: "kpi-sub", text: asStrList(p.matched_topics).join(", ") }),
         ]),
         el("td", null, [
           makeBadge(riskLvl, riskTone),
-          el("span", { class: "kpi-sub", text: (p.risk_flags || []).slice(0, 2).join(", ") }),
+          el("span", { class: "kpi-sub", text: asStrList(p.risk_flags).slice(0, 2).join(", ") }),
         ]),
       ]));
     }
@@ -1476,15 +1511,17 @@ def render_workbench_html() -> str:
     tbl.appendChild(el("thead", null, el("tr", null, mCols.map((c, idx) => el("th", { class: idx === 1 || idx === 3 ? "mono" : "", text: c })))));
     const tbody = el("tbody");
     for (const spec of mkts) {
+      if (!spec || typeof spec !== "object") continue;
       const session = String(spec.session_open || "-") + "-" + String(spec.session_close || "-");
       const bench = spec.benchmark_name || spec.benchmark || "-";
+      const hasPack = asBoolFlag(spec.supports_daily_pack);
       tbody.appendChild(el("tr", null, [
         el("td", null, [el("strong", { text: String(spec.id || "").toUpperCase() }), el("span", { class: "kpi-sub", style: "margin-left:6px;", text: String(spec.name || "") })]),
         el("td", { class: "mono", text: String(spec.currency || "-") }),
         el("td", { class: "kpi-sub mono", text: String(spec.timezone || "-") }),
         el("td", { class: "mono", text: session }),
         el("td", { text: String(bench) }),
-        el("td", null, makeBadge(spec.supports_daily_pack ? t("yes_lbl") : t("no_lbl"), spec.supports_daily_pack ? "ok" : "")),
+        el("td", null, makeBadge(hasPack ? t("yes_lbl") : t("no_lbl"), hasPack ? "ok" : "")),
       ]));
     }
     tbl.appendChild(tbody);
@@ -1564,6 +1601,7 @@ def render_workbench_html() -> str:
     const grid = el("div", { class: "cards" });
     let anyPick = false;
     for (const sec of sections) {
+      if (!sec || typeof sec !== "object") continue;
       const top = Array.isArray(sec.top_picks) ? sec.top_picks : [];
       if (top.length) anyPick = true;
       const secStratCount = nonNegInt(sec.strategy_count, 0);
@@ -1581,14 +1619,14 @@ def render_workbench_html() -> str:
         tbl.appendChild(el("thead", null, el("tr", null, dCols.map((c, idx) => el("th", { class: idx >= 2 ? "mono" : "", text: c })))));
         const tbody = el("tbody");
         for (const p of top) {
+          if (!p || typeof p !== "object") continue;
           const avgScoreNum = finiteNum(p.avg_final_score);
           const scoreTxt = avgScoreNum !== null ? avgScoreNum.toFixed(1) : "-";
           const chgNum = finiteNum(p.change_pct);
           const chgCls = chgNum !== null ? ("mono " + (chgNum >= 0 ? "chg-up" : "chg-down")) : "mono";
           const chgTxt = chgNum !== null ? ((chgNum > 0 ? "+" : "") + chgNum.toFixed(2) + "%") : "-";
-          const stratList = Array.isArray(p.strategy_display_names) && p.strategy_display_names.length
-            ? p.strategy_display_names
-            : (p.strategies || []);
+          const dispStrats = asStrList(p.strategy_display_names);
+          const stratList = dispStrats.length ? dispStrats : asStrList(p.strategies);
           const stratCount = nonNegInt(p.strategy_count, 1);
           tbody.appendChild(el("tr", null, [
             el("td", null, [el("strong", { text: String(p.name || p.code || "") }), el("div", { class: "kpi-sub mono", text: String(p.code || "") })]),
