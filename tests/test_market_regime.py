@@ -341,3 +341,32 @@ def test_market_regime_guards_string_is_st_bool_indices_and_amount_overflow() ->
     assert snap.total_amount_yi is None
     encoded = json.dumps(snap.to_dict(), allow_nan=False)
     assert '"total_amount_yi": null' in encoded
+
+
+def test_market_regime_nonscalar_dates_ladder_keys_and_float_indices() -> None:
+    meta_rows = [
+        {"code": "000001", "name": "平安银行", "is_st": False, "list_date": ["2015-01-01"]},
+    ]
+    pack = _make_pack(["2026-11-18"], ["000001"], meta_rows=meta_rows)
+    _set_bar(pack, 0, 0, o=10.0, h=10.2, lo=9.9, c=10.1, pc=10.0)
+    pack.matrices["volume"] = pack.matrices["volume"].astype(np.float64)
+    pack.matrices["volume"][0, 0] = 1e308
+    pack.matrices["amount"] = pack.matrices["amount"].astype(np.float64)
+    pack.matrices["amount"][0, 0] = np.nan
+
+    snap = compute_market_regime(pack, as_of_index=np.int64(-1))
+    assert snap.trade_date == "2026-11-18"
+    assert snap.total_amount_yi is None
+
+    with pytest.raises(ValueError, match="not found"):
+        compute_market_regime(pack, trade_date=["2026-11-18"])  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="as_of_index"):
+        compute_market_regime(pack, as_of_index=0.5)  # type: ignore[arg-type]
+
+    snap.consecutive_board_ladder = {True: 1, 2: "3", None: 4}  # type: ignore[dict-item]
+    dumped = snap.to_dict()
+    assert dumped["consecutive_board_ladder"] == {"2": 3}
+
+    snap.consecutive_board_ladder = None  # type: ignore[assignment]
+    assert snap.to_dict()["consecutive_board_ladder"] == {}
+
