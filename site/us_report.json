@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "object": "MarketDigest",
-  "trade_date": "2026-11-30",
+  "trade_date": "2026-12-01",
   "market": "us",
   "markets": [
     "us"
   ],
   "detail_url": "",
-  "generated_at": "2026-11-30T22:34:49.378632+00:00",
+  "generated_at": "2026-12-01T22:37:29.824393+00:00",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
     "blue_chip_income": "蓝筹收益质量",
@@ -27,18 +27,18 @@
       "market": "us",
       "market_name": "美股",
       "benchmark": "S&P 500 (SPY)",
-      "trade_date": "2026-11-30",
+      "trade_date": "2026-12-01",
       "strategy_count": 2,
       "strategies": [
         {
-          "run_id": "b4cf00cd388b",
+          "run_id": "3945441800b5",
           "strategy": "global_value",
           "display_name": "全球低估值",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-11-30T22:34:43.099956+00:00",
+          "created_at": "2026-12-01T22:37:12.615839+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
@@ -47,13 +47,13 @@
               "code": "FIS",
               "name": "Fidelity National Information Services, Inc.",
               "industry": "Technology",
-              "price": 27.6,
-              "pe_ratio": 4.1,
-              "pb_ratio": 0.88,
-              "market_cap_yi": 142.3,
-              "final_score": 80.53,
-              "screen_score": 76.93,
-              "change_pct": -2.16,
+              "price": 26.71,
+              "pe_ratio": 4.0,
+              "pb_ratio": 0.85,
+              "market_cap_yi": 137.7,
+              "final_score": 80.24,
+              "screen_score": 76.64,
+              "change_pct": -3.22,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "超跌反转+流动性因子靠前",
@@ -64,50 +64,50 @@
               "code": "PBR-A",
               "name": "Petróleo Brasileiro S.A. - Petrobras",
               "industry": "Energy",
-              "price": 14.98,
-              "pe_ratio": 3.5,
+              "price": 14.94,
+              "pe_ratio": 3.6,
               "pb_ratio": 0.96,
-              "market_cap_yi": 1025.6,
-              "final_score": 77.86,
-              "screen_score": 75.46,
-              "change_pct": -0.07,
+              "market_cap_yi": 1022.9,
+              "final_score": 78.33,
+              "screen_score": 75.93,
+              "change_pct": -0.27,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "市值规模+估值因子靠前",
+              "ranking_reason": "市值规模+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 3,
-              "code": "KSS",
-              "name": "Kohl's Corporation",
-              "industry": "Consumer Cyclical",
-              "price": 27.73,
-              "pe_ratio": 6.0,
-              "pb_ratio": 0.72,
-              "market_cap_yi": 31.4,
-              "final_score": 77.21,
-              "screen_score": 74.81,
-              "change_pct": -0.14,
+              "code": "CMCSA",
+              "name": "Comcast Corporation",
+              "industry": "Communication Services",
+              "price": 25.35,
+              "pe_ratio": 8.0,
+              "pb_ratio": 0.97,
+              "market_cap_yi": 900.2,
+              "final_score": 75.83,
+              "screen_score": 75.83,
+              "change_pct": -0.98,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "估值+流动性因子靠前",
+              "ranking_reason": "流动性+市值规模因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "CMCSA",
-              "name": "Comcast Corporation",
-              "industry": "Communication Services",
-              "price": 25.6,
-              "pe_ratio": 8.0,
-              "pb_ratio": 0.98,
-              "market_cap_yi": 909.1,
-              "final_score": 76.87,
-              "screen_score": 75.67,
-              "change_pct": -1.84,
+              "code": "BBD",
+              "name": "Banco Bradesco S.A.",
+              "industry": "Financial Services",
+              "price": 2.74,
+              "pe_ratio": 6.1,
+              "pb_ratio": 0.75,
+              "market_cap_yi": 305.9,
+              "final_score": 75.74,
+              "screen_score": 74.54,
+              "change_pct": -4.53,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "市值规模+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
@@ -115,13 +115,13 @@
               "code": "PBR",
               "name": "Petróleo Brasileiro S.A. - Petrobras",
               "industry": "Energy",
-              "price": 16.77,
+              "price": 16.87,
               "pe_ratio": 4.0,
               "pb_ratio": 1.08,
-              "market_cap_yi": 1080.7,
-              "final_score": 75.42,
-              "screen_score": 75.42,
-              "change_pct": -0.42,
+              "market_cap_yi": 1087.2,
+              "final_score": 75.32,
+              "screen_score": 75.32,
+              "change_pct": 0.6,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "市值规模+流动性因子靠前",
@@ -130,97 +130,99 @@
           ]
         },
         {
-          "run_id": "81940d2b4bcf",
+          "run_id": "ffd444c53e6b",
           "strategy": "us_momentum_quality",
           "display_name": "US Momentum Quality",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-11-30T22:34:43.155582+00:00",
+          "created_at": "2026-12-01T22:37:12.674082+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "C",
-              "name": "Citigroup Inc.",
-              "industry": "Financial Services",
-              "price": 117.12,
-              "pe_ratio": 11.2,
-              "pb_ratio": 1.01,
-              "market_cap_yi": 1938.6,
-              "final_score": 81.37,
-              "screen_score": 78.97,
-              "change_pct": 1.32,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 2,
-              "code": "DIS",
-              "name": "The Walt Disney Company",
-              "industry": "Communication Services",
-              "price": 128.59,
-              "pe_ratio": 22.6,
-              "pb_ratio": 2.0,
-              "market_cap_yi": 2196.4,
-              "final_score": 78.8,
-              "screen_score": 78.8,
-              "change_pct": 1.06,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 3,
-              "code": "HON",
-              "name": "Honeywell International Inc.",
-              "industry": "Industrials",
-              "price": 228.18,
-              "pe_ratio": 11.1,
-              "pb_ratio": 3.23,
-              "market_cap_yi": 724.1,
-              "final_score": 76.89,
-              "screen_score": 76.89,
-              "change_pct": -0.13,
+              "code": "CCL",
+              "name": "Carnival Corporation Ltd.",
+              "industry": "Consumer Cyclical",
+              "price": 29.88,
+              "pe_ratio": 13.1,
+              "pb_ratio": 2.85,
+              "market_cap_yi": 401.8,
+              "final_score": 75.88,
+              "screen_score": 75.88,
+              "change_pct": 4.33,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
               "announcement_risk_flags": []
             },
             {
-              "rank": 4,
-              "code": "VLO",
-              "name": "Valero Energy Corporation",
-              "industry": "Energy",
-              "price": 339.65,
-              "pe_ratio": 7.7,
-              "pb_ratio": 3.39,
-              "market_cap_yi": 947.2,
-              "final_score": 76.89,
-              "screen_score": 76.89,
-              "change_pct": 3.11,
+              "rank": 2,
+              "code": "NTAP",
+              "name": "NetApp, Inc.",
+              "industry": "Technology",
+              "price": 179.74,
+              "pe_ratio": 25.4,
+              "pb_ratio": 23.56,
+              "market_cap_yi": 353.0,
+              "final_score": 73.97,
+              "screen_score": 74.17,
+              "change_pct": 6.23,
+              "risk_level": "low",
+              "risk_flags": [
+                "high_pb"
+              ],
+              "ranking_reason": "流动性+活跃度因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
+              "rank": 3,
+              "code": "HPE",
+              "name": "Hewlett Packard Enterprise Company",
+              "industry": "Technology",
+              "price": 46.67,
+              "pe_ratio": 15.2,
+              "pb_ratio": 2.23,
+              "market_cap_yi": 614.2,
+              "final_score": 73.17,
+              "screen_score": 73.17,
+              "change_pct": 4.52,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+市值规模因子靠前",
               "announcement_risk_flags": []
             },
             {
-              "rank": 5,
-              "code": "EOG",
-              "name": "EOG Resources, Inc.",
-              "industry": "Energy",
-              "price": 151.52,
+              "rank": 4,
+              "code": "UAL",
+              "name": "United Airlines Holdings, Inc.",
+              "industry": "Industrials",
+              "price": 107.18,
               "pe_ratio": 9.8,
-              "pb_ratio": 2.38,
-              "market_cap_yi": 785.6,
-              "final_score": 76.8,
-              "screen_score": 76.8,
-              "change_pct": 1.9,
+              "pb_ratio": 1.96,
+              "market_cap_yi": 348.2,
+              "final_score": 72.62,
+              "screen_score": 72.62,
+              "change_pct": 0.37,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "流动性+活跃度因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
+              "rank": 5,
+              "code": "URI",
+              "name": "United Rentals, Inc.",
+              "industry": "Industrials",
+              "price": 1121.49,
+              "pe_ratio": 24.7,
+              "pb_ratio": 7.17,
+              "market_cap_yi": 694.4,
+              "final_score": 72.51,
+              "screen_score": 72.51,
+              "change_pct": 3.86,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+市值规模因子靠前",
@@ -230,24 +232,6 @@
         }
       ],
       "top_picks": [
-        {
-          "code": "C",
-          "name": "Citigroup Inc.",
-          "industry": "Financial Services",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 81.37,
-          "price": 117.12,
-          "pe_ratio": 11.2,
-          "pb_ratio": 1.01,
-          "change_pct": 1.32,
-          "ranking_reason": "流动性+市值规模因子靠前"
-        },
         {
           "code": "FIS",
           "name": "Fidelity National Information Services, Inc.",
@@ -259,30 +243,12 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 80.53,
-          "price": 27.6,
-          "pe_ratio": 4.1,
-          "pb_ratio": 0.88,
-          "change_pct": -2.16,
+          "avg_final_score": 80.24,
+          "price": 26.71,
+          "pe_ratio": 4.0,
+          "pb_ratio": 0.85,
+          "change_pct": -3.22,
           "ranking_reason": "超跌反转+流动性因子靠前"
-        },
-        {
-          "code": "DIS",
-          "name": "The Walt Disney Company",
-          "industry": "Communication Services",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 78.8,
-          "price": 128.59,
-          "pe_ratio": 22.6,
-          "pb_ratio": 2.0,
-          "change_pct": 1.06,
-          "ranking_reason": "流动性+市值规模因子靠前"
         },
         {
           "code": "PBR-A",
@@ -295,35 +261,17 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 77.86,
-          "price": 14.98,
-          "pe_ratio": 3.5,
+          "avg_final_score": 78.33,
+          "price": 14.94,
+          "pe_ratio": 3.6,
           "pb_ratio": 0.96,
-          "change_pct": -0.07,
-          "ranking_reason": "市值规模+估值因子靠前"
+          "change_pct": -0.27,
+          "ranking_reason": "市值规模+流动性因子靠前"
         },
         {
-          "code": "KSS",
-          "name": "Kohl's Corporation",
+          "code": "CCL",
+          "name": "Carnival Corporation Ltd.",
           "industry": "Consumer Cyclical",
-          "strategy_count": 1,
-          "strategies": [
-            "global_value"
-          ],
-          "strategy_display_names": [
-            "全球低估值"
-          ],
-          "avg_final_score": 77.21,
-          "price": 27.73,
-          "pe_ratio": 6.0,
-          "pb_ratio": 0.72,
-          "change_pct": -0.14,
-          "ranking_reason": "估值+流动性因子靠前"
-        },
-        {
-          "code": "HON",
-          "name": "Honeywell International Inc.",
-          "industry": "Industrials",
           "strategy_count": 1,
           "strategies": [
             "us_momentum_quality"
@@ -331,12 +279,66 @@
           "strategy_display_names": [
             "US Momentum Quality"
           ],
-          "avg_final_score": 76.89,
-          "price": 228.18,
-          "pe_ratio": 11.1,
-          "pb_ratio": 3.23,
-          "change_pct": -0.13,
+          "avg_final_score": 75.88,
+          "price": 29.88,
+          "pe_ratio": 13.1,
+          "pb_ratio": 2.85,
+          "change_pct": 4.33,
           "ranking_reason": "流动性+活跃度因子靠前"
+        },
+        {
+          "code": "CMCSA",
+          "name": "Comcast Corporation",
+          "industry": "Communication Services",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 75.83,
+          "price": 25.35,
+          "pe_ratio": 8.0,
+          "pb_ratio": 0.97,
+          "change_pct": -0.98,
+          "ranking_reason": "流动性+市值规模因子靠前"
+        },
+        {
+          "code": "BBD",
+          "name": "Banco Bradesco S.A.",
+          "industry": "Financial Services",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 75.74,
+          "price": 2.74,
+          "pe_ratio": 6.1,
+          "pb_ratio": 0.75,
+          "change_pct": -4.53,
+          "ranking_reason": "市值规模+流动性因子靠前"
+        },
+        {
+          "code": "PBR",
+          "name": "Petróleo Brasileiro S.A. - Petrobras",
+          "industry": "Energy",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 75.32,
+          "price": 16.87,
+          "pe_ratio": 4.0,
+          "pb_ratio": 1.08,
+          "change_pct": 0.6,
+          "ranking_reason": "市值规模+流动性因子靠前"
         }
       ]
     }
@@ -347,6 +349,6 @@
     "errors": []
   },
   "degradation": [],
-  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-11-30)｜美股**\n- **美股**（2 组策略 · 2026-11-30）：C Citigrou(81.4分)、FIS Fidelity(80.5分)、DIS The Walt(78.8分)\n注：量化形态观测与回测基准，非投资建议。",
-  "im_card_chars": 146
+  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-01)｜美股**\n- **美股**（2 组策略 · 2026-12-01）：FIS Fidelity(80.2分)、PBR-A Petróleo(78.3分)、CCL Carnival(75.9分)\n注：量化形态观测与回测基准，非投资建议。",
+  "im_card_chars": 150
 }
