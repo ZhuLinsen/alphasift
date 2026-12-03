@@ -1,0 +1,30 @@
+{
+  "schema_version": 3,
+  "run_id": "1ed1371b2495",
+  "strategy": "momentum_quality",
+  "market": "cn",
+  "strategy_version": "1.3",
+  "strategy_category": "framework",
+  "created_at": "2026-12-03T10:38:09.637998+00:00",
+  "picks": 5,
+  "snapshot_count": 5579,
+  "after_filter_count": 14,
+  "snapshot_source": "em_datacenter",
+  "source_error_count": 0,
+  "source_errors": [],
+  "degradation_count": 0,
+  "degradation": [],
+  "llm_ranked": false,
+  "llm_coverage": null,
+  "daily_enriched": true,
+  "daily_enrich_count": 445,
+  "daily_source_counts": {
+    "pack": 445
+  },
+  "daily_quality_flag_counts": {},
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "path": "track/data/runs/1ed1371b2495.json",
+  "report_path": "track/data/runs/1ed1371b2495.md"
+}

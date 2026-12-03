@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "run_id": "af065da4d04e",
+  "strategy": "global_value",
+  "market": "hk",
+  "strategy_version": "1.1",
+  "strategy_category": "value",
+  "created_at": "2026-12-03T10:45:11.493748+00:00",
+  "picks": 5,
+  "snapshot_count": 570,
+  "after_filter_count": 263,
+  "snapshot_source": "yahoo_screener",
+  "source_error_count": 0,
+  "source_errors": [],
+  "degradation_count": 0,
+  "degradation": [],
+  "llm_ranked": false,
+  "llm_coverage": null,
+  "daily_enriched": false,
+  "daily_enrich_count": 0,
+  "daily_source_counts": {},
+  "daily_quality_flag_counts": {},
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "path": "track/data/runs/af065da4d04e.json",
+  "report_path": "track/data/runs/af065da4d04e.md"
+}
