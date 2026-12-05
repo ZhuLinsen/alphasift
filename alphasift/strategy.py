@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """Strategy YAML loader."""
 
+import copy
 import hashlib
 import logging
 import math
 from dataclasses import asdict, fields
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -1151,3 +1153,131 @@ def _optional_mapping(
         raise ValueError(f"Invalid {key} section in strategy file: {filepath}")
     _raise_unknown_keys(value, allowed_keys, f"{key} section of {filepath.name}")
     return value
+
+
+_OVERRIDE_NUMERIC_FILTERS = {
+    "price_min",
+    "price_max",
+    "amount_min",
+    "avg_amount_usd_min",
+    "market_cap_min",
+    "market_cap_max",
+    "pe_ttm_min",
+    "pe_ttm_max",
+    "pb_min",
+    "pb_max",
+    "volume_ratio_min",
+    "turnover_rate_min",
+    "change_pct_min",
+    "change_pct_max",
+    "change_60d_min",
+    "change_60d_max",
+}
+_OVERRIDE_BOOL_FILTERS = {"exclude_st", "require_ma_bullish", "require_price_above_ma20"}
+_ALLOWED_OVERRIDE_KEYS = {"hard_filters", "factor_weights", "max_same_bucket", "tech_weight"}
+
+
+def apply_strategy_overrides(strat: Strategy, overrides: dict[str, Any] | None) -> Strategy:
+    """Return a deep-copied Strategy with strictly validated in-memory parameter overrides."""
+    if not overrides:
+        return strat
+    if not isinstance(overrides, dict):
+        raise ValueError("strategy_overrides must be a JSON object")
+    unknown_top = sorted(set(overrides.keys()) - _ALLOWED_OVERRIDE_KEYS)
+    if unknown_top:
+        raise ValueError(f"Unknown strategy_overrides keys: {', '.join(unknown_top)}")
+
+    cloned = copy.deepcopy(strat)
+    hf = cloned.screening.hard_filters
+
+    if "hard_filters" in overrides and overrides["hard_filters"] is not None:
+        raw_hf = overrides["hard_filters"]
+        if not isinstance(raw_hf, dict):
+            raise ValueError("strategy_overrides.hard_filters must be an object")
+        allowed_hf = _OVERRIDE_NUMERIC_FILTERS | _OVERRIDE_BOOL_FILTERS
+        unknown_hf = sorted(set(raw_hf.keys()) - allowed_hf)
+        if unknown_hf:
+            raise ValueError(f"Unsupported hard_filters override(s): {', '.join(unknown_hf)}")
+        for k, v in raw_hf.items():
+            if k in _OVERRIDE_BOOL_FILTERS:
+                if not isinstance(v, bool):
+                    raise ValueError(f"hard_filters.{k} override must be a boolean")
+                setattr(hf, k, v)
+            else:
+                if v is None or v == "":
+                    setattr(hf, k, None)
+                else:
+                    num = finite_float(v)
+                    if num is None:
+                        raise ValueError(f"hard_filters.{k} override must be a finite number or null")
+                    setattr(hf, k, num)
+
+    if "factor_weights" in overrides and overrides["factor_weights"] is not None:
+        raw_fw = overrides["factor_weights"]
+        if not isinstance(raw_fw, dict):
+            raise ValueError("strategy_overrides.factor_weights must be an object")
+        merged_fw = dict(cloned.screening.factor_weights or {})
+        for k, v in raw_fw.items():
+            key_txt = safe_text(k, max_len=48)
+            if not key_txt or isinstance(k, bool):
+                raise ValueError(f"Invalid factor_weights key: {k!r}")
+            num = finite_float(v)
+            if num is None or num < 0.0 or num > 100.0:
+                raise ValueError(f"factor_weights.{key_txt} must be a finite number between 0 and 100")
+            merged_fw[key_txt] = round(num, 4)
+        cloned.screening.factor_weights = merged_fw
+
+    if "tech_weight" in overrides and overrides["tech_weight"] is not None:
+        tw = finite_float(overrides["tech_weight"])
+        if tw is None or tw < 0.0 or tw > 1.0:
+            raise ValueError("strategy_overrides.tech_weight must be between 0.0 and 1.0")
+        cloned.screening.tech_weight = round(tw, 4)
+
+    if "max_same_bucket" in overrides and overrides["max_same_bucket"] is not None:
+        raw_mb = overrides["max_same_bucket"]
+        if isinstance(raw_mb, bool) or not isinstance(raw_mb, int) or raw_mb < 1 or raw_mb > 10:
+            raise ValueError("strategy_overrides.max_same_bucket must be an integer between 1 and 10")
+        profile = dict(cloned.screening.portfolio_profile or {})
+        profile["max_same_bucket"] = raw_mb
+        if "mode" not in profile:
+            profile["mode"] = "hard_cap"
+        cloned.screening.portfolio_profile = profile
+
+    return cloned
+
+
+def strategy_to_yaml(strat: Strategy, *, custom_name: str | None = None) -> str:
+    """Serialize a Strategy (including any in-memory overrides) to valid AlphaSift strategy YAML."""
+    name = safe_text(custom_name, max_len=64) if custom_name else strat.name
+    hf_dict = {
+        k: v
+        for k, v in asdict(strat.screening.hard_filters).items()
+        if v is not None and not (k in {"require_ma_bullish", "require_price_above_ma20"} and v is False)
+    }
+    screening_payload: dict[str, Any] = {
+        "enabled": bool(strat.screening.enabled),
+        "market_scope": list(strat.screening.market_scope or ["cn"]),
+        "hard_filters": hf_dict,
+        "tech_weight": float(strat.screening.tech_weight),
+        "factor_weights": dict(strat.screening.factor_weights or {}),
+    }
+    for prof_key in ("scoring_profile", "risk_profile", "portfolio_profile", "scorecard_profile", "event_profile"):
+        prof_val = getattr(strat.screening, prof_key, None)
+        if prof_val:
+            screening_payload[prof_key] = prof_val
+    if strat.screening.ranking_hints:
+        screening_payload["ranking_hints"] = strat.screening.ranking_hints
+    screening_payload["max_output"] = int(strat.screening.max_output)
+
+    doc: dict[str, Any] = {
+        "name": name,
+        "display_name": strat.display_name,
+        "description": strat.description,
+        "version": str(strat.version),
+        "category": strat.category,
+        "tags": list(strat.tags or []),
+        "style": {k: v for k, v in asdict(strat.style).items() if v},
+        "screening": screening_payload,
+    }
+    return yaml.safe_dump(doc, allow_unicode=True, sort_keys=False)
+

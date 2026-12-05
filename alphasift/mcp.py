@@ -19,6 +19,7 @@ from urllib.parse import urlparse
 from alphasift import __version__
 from alphasift.config import Config
 from alphasift.daily_report import build_daily_report, load_daily_report_runs
+from alphasift.diagnose import diagnose_stock
 from alphasift.doctor import doctor_data_sources
 from alphasift.jsonutil import dumps_strict_json, json_safe
 from alphasift.market_digest import build_markets_digest, load_multi_market_runs
@@ -423,6 +424,54 @@ def _tool_definitions() -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "alphasift_diagnose_stock",
+            "description": (
+                "Run a read-only 3D single-stock diagnostic: quote/technical profile, 20-day K-line bars, "
+                "overhead supply %, pass/fail hard-filter audit across all eligible YAML strategies, "
+                "CN pattern hits, red-flag risk cap check (<=35), and recent saved run appearances."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "Stock code or ticker (e.g. '600519', '000001', 'NVDA', '0700.HK').",
+                    },
+                    "market": {
+                        "type": "string",
+                        "default": "cn",
+                        "description": "Target market code: cn (default), us, hk, jp, kr, tw, in.",
+                    },
+                    "include_announcements": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "CN only: fetch recent announcements to scan negative event keywords.",
+                    },
+                    "allow_live_fetch": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "Allow live snapshot/history network fallback when offline pack/runs lack quote data.",
+                    },
+                    "runs_limit": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "default": 30,
+                        "description": "Number of recent saved runs to scan for appearances (0-100).",
+                    },
+                    "bars_limit": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 60,
+                        "default": 20,
+                        "description": "Number of trailing daily OHLCV bars to return (5-60).",
+                    },
+                },
+                "required": ["code"],
+                "additionalProperties": False,
+            },
+        },
     ]
 
 
@@ -561,7 +610,26 @@ class MCPServer:
             "alphasift_markets_digest": self._handle_markets_digest,
             "alphasift_daily_report": self._handle_daily_report,
             "alphasift_markets": self._handle_markets,
+            "alphasift_diagnose_stock": self._handle_diagnose_stock,
         }
+
+    def _handle_diagnose_stock(self, args: dict[str, Any]) -> Any:
+        code = _require_str(args, "code")
+        market = (_optional_str(args, "market") or "cn").lower()
+        get_market(market)
+        include_ann = _optional_bool(args, "include_announcements", False)
+        allow_live = _optional_bool(args, "allow_live_fetch", False)
+        runs_limit = _clamp_int(args.get("runs_limit"), default=30, minimum=0, maximum=100)
+        bars_limit = _clamp_int(args.get("bars_limit"), default=20, minimum=5, maximum=60)
+        return diagnose_stock(
+            code,
+            market=market,
+            config=self.config,
+            include_announcements=include_ann,
+            allow_live_fetch=allow_live,
+            runs_limit=runs_limit,
+            bars_limit=bars_limit,
+        )
 
     def _handle_markets(self, args: dict[str, Any]) -> Any:
         market = _optional_str(args, "market").lower()

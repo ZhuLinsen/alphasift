@@ -132,6 +132,47 @@ def render_workbench_html() -> str:
   details.raw-toggle { margin-top: 10px; font-size: 12px; color: var(--muted); }
   details.raw-toggle summary { cursor: pointer; font-weight: 600; }
   .chg-up { color: var(--up); } .chg-down { color: var(--down); }
+  .stock-link-btn {
+    background: transparent; border: 0; padding: 0; margin: 0; font: inherit;
+    color: var(--ink); text-align: left; cursor: pointer; display: inline-flex; flex-direction: column;
+  }
+  .stock-link-btn:hover strong { color: var(--accent-hi); text-decoration: underline; }
+  details.tuner-box {
+    margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--surface-2);
+  }
+  details.tuner-box summary { cursor: pointer; font-size: 13px; font-weight: 650; color: var(--ink); }
+  .tuner-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 10px; margin-top: 10px;
+  }
+  .tuner-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  .tuner-field input[type="number"] {
+    background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+    border-radius: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 12px; width: 100%;
+  }
+  .tuner-field input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .funnel-row {
+    display: grid; grid-template-columns: 180px 1fr 90px; gap: 8px; align-items: center;
+    font-size: 12px; margin: 5px 0;
+  }
+  .funnel-track { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .funnel-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .diag-backdrop {
+    position: fixed; inset: 0; z-index: 80; background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .diag-backdrop.hidden { display: none; }
+  .diag-modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 820px; width: 100%; max-height: calc(100vh - 32px); overflow-y: auto;
+    padding: 18px 20px; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+  }
+  .kline-lg { width: 100%; max-width: 440px; height: 90px; display: block; }
+  .diag-strat-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12.5px;
+  }
 </style>
 </head>
 <body>
@@ -162,6 +203,8 @@ def render_workbench_html() -> str:
   <section id="panel-digest" class="hidden"></section>
   <section id="panel-mcp" class="hidden"></section>
 </div>
+
+<div class="diag-backdrop hidden" id="diag-modal" role="dialog" aria-modal="true"></div>
 
 <script>
 (function () {
@@ -220,9 +263,38 @@ def render_workbench_html() -> str:
       digest_card_title: "IM Push Card Preview (<1200 chars)",
       copy_card: "Copy IM Card",
       mcp_title: "STDIO MCP Client Configuration (Antigravity / Claude Code / Cursor / Codex / OpenClaw)",
-      mcp_caps: "14 read-only tools · 4 resources · Zero-dependency STDIO JSON-RPC 2.0 (never spends LLM credits by default)",
+      mcp_caps: "15 read-only tools · 4 resources · 4 prompts · Zero-dependency STDIO JSON-RPC 2.0 (never spends LLM credits by default)",
       mcp_tools_lbl: "Highlighted Tools",
       mcp_resources_lbl: "Read-only Resources",
+      diag_bar_ph: "3D Stock Check: ticker (e.g. 600519 / 000001 / NVDA)...",
+      diag_btn: "Diagnose Stock",
+      diag_ann_lbl: "Scan CN announcements",
+      diag_live_lbl: "Allow live fetch",
+      diag_title: "3D Stock Diagnosis",
+      diag_loading: "Running 3D stock diagnostic...",
+      diag_close: "Close",
+      diag_risk_cap: "RED-FLAG CAP ACTIVE (<=35)",
+      diag_risk_ok: "No unresolved red flags",
+      diag_strat_title: "Strategy Hard-Filter Eligibility Audit",
+      diag_pat_title: "Stateless Pattern Hits",
+      diag_hist_title: "Recent Saved Run Appearances",
+      diag_none: "None recorded",
+      diag_pass: "PASS",
+      diag_partial: "PARTIAL",
+      diag_fail: "FAIL",
+      tuner_toggle: "Visual Strategy Parameter Tuner & YAML Export",
+      tuner_hint: "Adjust bounds or factor weights in-memory without modifying disk files, run live funnel diff, and export valid strategy YAML.",
+      tuner_reset: "Reset Defaults",
+      tuner_export_yaml: "Download YAML",
+      tuner_copy_yaml: "Copy YAML",
+      tuner_pe_max: "Max PE (TTM)",
+      tuner_pb_max: "Max PB",
+      tuner_mv_min: "Min Market Cap (Yi)",
+      tuner_chg_max: "Max Daily Chg %",
+      tuner_bucket_max: "Max Same Sector Bucket",
+      tuner_exclude_st: "Exclude ST Stocks",
+      tuner_weights_lbl: "Factor Weights",
+      funnel_title: "Hard-Filter Waterfall Funnel",
       markets_reg_title: "Supported Markets Registry (/markets)",
       cols_mkt: ["Market", "Currency", "Timezone", "Session", "Benchmark", "Daily Pack"],
       codex_title: "Codex CLI Quick Add",
@@ -310,9 +382,38 @@ def render_workbench_html() -> str:
       digest_card_title: "IM 推送卡片预览（<1200 字）",
       copy_card: "复制卡片",
       mcp_title: "STDIO MCP 客户端配置 (Antigravity / Claude Code / Cursor / Codex / OpenClaw)",
-      mcp_caps: "14 个只读工具 · 4 项资源 · 零依赖 STDIO JSON-RPC 2.0（默认零 LLM 消耗）",
+      mcp_caps: "15 个只读工具 · 4 项资源 · 4 预设 Prompt · 零依赖 STDIO JSON-RPC 2.0（默认零 LLM 消耗）",
       mcp_tools_lbl: "核心工具一览",
       mcp_resources_lbl: "只读资源列表",
+      diag_bar_ph: "单股三维体检：输入代码（如 600519 / 000001 / NVDA）…",
+      diag_btn: "三维体检",
+      diag_ann_lbl: "查实时公告雷",
+      diag_live_lbl: "允许实时行情兜底",
+      diag_title: "单股三维诊断报告",
+      diag_loading: "正在执行单股三维诊断…",
+      diag_close: "关闭",
+      diag_risk_cap: "触发红线封顶 (<=35)",
+      diag_risk_ok: "暂未发现未消除重大利空",
+      diag_strat_title: "全策略硬过滤命中与剔除原因体检",
+      diag_pat_title: "无状态 K 线形态命中",
+      diag_hist_title: "历史保存运行入榜轨迹",
+      diag_none: "暂无记录",
+      diag_pass: "通过",
+      diag_partial: "部分字段缺省",
+      diag_fail: "未通过",
+      tuner_toggle: "🎛️ 可视化策略调参工坊与 YAML 导出",
+      tuner_hint: "在内存中实时调整过滤阈值、行业上限与因子权重（不改原文件），即时查看筛选漏斗并一键导出可用策略 YAML。",
+      tuner_reset: "恢复策略默认",
+      tuner_export_yaml: "下载自定义 YAML",
+      tuner_copy_yaml: "复制 YAML",
+      tuner_pe_max: "PE 上限 (TTM)",
+      tuner_pb_max: "PB 上限",
+      tuner_mv_min: "最小市值 (亿元)",
+      tuner_chg_max: "当日最大涨幅 %",
+      tuner_bucket_max: "同行业桶上限",
+      tuner_exclude_st: "剔除 ST 风险股",
+      tuner_weights_lbl: "核心因子权重",
+      funnel_title: "硬过滤筛选漏斗（Waterfall）",
       markets_reg_title: "支持市场规范注册表 (/markets)",
       cols_mkt: ["市场", "币种", "时区", "交易时段", "基准指数", "离线日线包"],
       codex_title: "Codex CLI 一键接入",
@@ -386,6 +487,26 @@ def render_workbench_html() -> str:
     screenData: null,
     screenErr: "",
     screenReqId: 0,
+    tunerOpen: false,
+    tunerStrategy: "",
+    tunerDirty: false,
+    tunerState: {
+      pe_ttm_max: "",
+      pb_max: "",
+      market_cap_min_yi: "",
+      change_pct_max: "",
+      max_same_bucket: "",
+      exclude_st: true,
+      factor_weights: {},
+    },
+    diagCode: "",
+    diagIncludeAnn: false,
+    diagAllowLive: true,
+    diagOpen: false,
+    diagLoading: false,
+    diagData: null,
+    diagErr: "",
+    diagReqId: 0,
     overview: null,
     strategies: [],
     markets: [],
@@ -540,6 +661,37 @@ def render_workbench_html() -> str:
     return [];
   }
 
+  function buildTunerOverridesPayload(ts) {
+    if (!ts || typeof ts !== "object") return null;
+    const hf = {};
+    const numFields = [
+      ["pe_ttm_max", "pe_ttm_max", 1],
+      ["pb_max", "pb_max", 1],
+      ["market_cap_min_yi", "market_cap_min", 1e8],
+      ["change_pct_max", "change_pct_max", 1],
+    ];
+    for (const [srcKey, dstKey, mult] of numFields) {
+      const raw = ts[srcKey];
+      if (raw === null || raw === undefined || String(raw).trim() === "") continue;
+      const n = finiteNum(raw);
+      if (n !== null) hf[dstKey] = Number((n * mult).toFixed(4));
+    }
+    if (typeof ts.exclude_st === "boolean") hf.exclude_st = ts.exclude_st;
+    const out = {};
+    if (Object.keys(hf).length) out.hard_filters = hf;
+    const mb = finiteNum(ts.max_same_bucket);
+    if (mb !== null && mb >= 1 && mb <= 10) out.max_same_bucket = Math.trunc(mb);
+    if (ts.factor_weights && typeof ts.factor_weights === "object") {
+      const fw = {};
+      for (const [k, v] of Object.entries(ts.factor_weights)) {
+        const wn = finiteNum(v);
+        if (wn !== null && wn >= 0 && wn <= 100) fw[String(k)] = Number(wn.toFixed(4));
+      }
+      if (Object.keys(fw).length) out.factor_weights = fw;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
   function makeSvgKline(bars) {
     if (!Array.isArray(bars) || !bars.length) return el("span", { class: "kpi-sub", text: "-" });
     const cleanBars = [];
@@ -647,6 +799,211 @@ def render_workbench_html() -> str:
     return state.strategies.filter((s) => stratMarkets(s).map((x) => String(x).toLowerCase()).includes(clean));
   }
 
+  async function loadStrategyDefaultsForTuner(stratName) {
+    if (!stratName) return;
+    try {
+      const payload = await fetchJson("/strategy?name=" + encodeURIComponent(stratName));
+      const strat = (payload && payload.strategy) || payload || {};
+      const scr = strat.screening || {};
+      const hf = scr.hard_filters || {};
+      const pp = scr.portfolio_profile || {};
+      const mvMin = finiteNum(hf.market_cap_min);
+      state.tunerStrategy = stratName;
+      state.tunerDirty = false;
+      state.tunerState = {
+        pe_ttm_max: hf.pe_ttm_max !== null && hf.pe_ttm_max !== undefined ? String(hf.pe_ttm_max) : "",
+        pb_max: hf.pb_max !== null && hf.pb_max !== undefined ? String(hf.pb_max) : "",
+        market_cap_min_yi: mvMin !== null ? String(Number((mvMin > 1e5 ? mvMin / 1e8 : mvMin).toFixed(2))) : "",
+        change_pct_max: hf.change_pct_max !== null && hf.change_pct_max !== undefined ? String(hf.change_pct_max) : "",
+        max_same_bucket: pp.max_same_bucket !== null && pp.max_same_bucket !== undefined ? String(pp.max_same_bucket) : "",
+        exclude_st: hf.exclude_st !== undefined ? Boolean(hf.exclude_st) : true,
+        factor_weights: Object.assign({}, scr.factor_weights || {}),
+      };
+      renderScreen();
+    } catch (_) {}
+  }
+
+  async function openDiagnosis(code, market) {
+    const cleanCode = String(code || "").trim();
+    if (!cleanCode) return;
+    const reqId = ++state.diagReqId;
+    const mkt = String(market || state.screenMarket || "cn").toLowerCase();
+    state.diagCode = cleanCode;
+    state.diagOpen = true;
+    state.diagLoading = true;
+    state.diagData = null;
+    state.diagErr = "";
+    renderDiagnosisModal();
+    try {
+      const qs = new URLSearchParams({
+        code: cleanCode,
+        market: mkt,
+        announcements: state.diagIncludeAnn ? "1" : "0",
+        live: state.diagAllowLive ? "1" : "0",
+      });
+      const data = await fetchJson("/diagnose?" + qs.toString());
+      if (reqId !== state.diagReqId) return;
+      state.diagData = data;
+    } catch (err) {
+      if (reqId !== state.diagReqId) return;
+      state.diagErr = String(err.message || err);
+    } finally {
+      if (reqId === state.diagReqId) {
+        state.diagLoading = false;
+        renderDiagnosisModal();
+      }
+    }
+  }
+
+  function closeDiagnosis() {
+    state.diagOpen = false;
+    renderDiagnosisModal();
+  }
+
+  function renderDiagnosisModal() {
+    const modal = document.getElementById("diag-modal");
+    if (!modal) return;
+    if (!state.diagOpen) {
+      modal.classList.add("hidden");
+      clear(modal);
+      return;
+    }
+    modal.classList.remove("hidden");
+    clear(modal);
+    const box = el("div", { class: "diag-modal" });
+    const closeBtn = el("button", { type: "button", class: "mini-btn", id: "btn-close-diag", text: t("diag_close") });
+    closeBtn.addEventListener("click", closeDiagnosis);
+
+    if (state.diagLoading) {
+      box.appendChild(el("div", { class: "card-head-row" }, [
+        el("h3", { class: "section-title", text: t("diag_title") + " · " + state.diagCode }),
+        closeBtn,
+      ]));
+      box.appendChild(el("div", { class: "empty", text: t("diag_loading") }));
+      modal.appendChild(box);
+      return;
+    }
+    if (state.diagErr || !state.diagData) {
+      box.appendChild(el("div", { class: "card-head-row" }, [
+        el("h3", { class: "section-title", text: t("diag_title") + " · " + state.diagCode }),
+        closeBtn,
+      ]));
+      box.appendChild(el("div", { class: "card bad", text: t("err_prefix") + (state.diagErr || "no data") }));
+      modal.appendChild(box);
+      return;
+    }
+
+    const d = state.diagData;
+    const prof = d.profile || {};
+    const risk = d.risk_audit || {};
+    const ssum = d.strategy_summary || {};
+    const px = finiteNum(prof.price);
+    const chg = finiteNum(prof.change_pct);
+    const pe = finiteNum(prof.pe_ratio);
+    const pb = finiteNum(prof.pb_ratio);
+    const mv = finiteNum(prof.market_cap_yi);
+    const oh = finiteNum(prof.overhead_supply_pct);
+
+    box.appendChild(el("div", { class: "card-head-row", style: "margin-bottom:10px;" }, [
+      el("div", null, [
+        el("h3", { class: "section-title", style: "margin-bottom:2px;", text: (prof.name ? (prof.name + " · ") : "") + String(d.code || "") + " (" + String(d.market || "").toUpperCase() + ")" }),
+        el("div", { class: "kpi-sub", text: (prof.industry || "-") + (prof.trade_date ? (" · " + prof.trade_date) : "") }),
+      ]),
+      closeBtn,
+    ]));
+
+    // KPI strip
+    box.appendChild(el("div", { class: "kpi-grid", style: "margin-bottom:12px;" }, [
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: "Price / Chg%" }),
+        el("div", { class: "kpi-val mono", text: px !== null ? px.toFixed(2) : "-" }),
+        el("div", { class: "kpi-sub mono " + (chg !== null ? (chg >= 0 ? "chg-up" : "chg-down") : ""), text: chg !== null ? ((chg > 0 ? "+" : "") + chg.toFixed(2) + "%") : "-" }),
+      ]),
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: "PE / PB / MV" }),
+        el("div", { class: "kpi-val mono", style: "font-size:18px;", text: (pe !== null ? pe.toFixed(1) : "-") + " / " + (pb !== null ? pb.toFixed(2) : "-") }),
+        el("div", { class: "kpi-sub mono", text: mv !== null ? (mv.toFixed(1) + " Yi") : "-" }),
+      ]),
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: "60D Overhead" }),
+        el("div", { class: "kpi-val mono", text: oh !== null ? (oh.toFixed(1) + "%") : "-" }),
+        el("div", { class: "kpi-sub", text: asBoolFlag(prof.price_above_ma20) ? "Above MA20" : "-" }),
+      ]),
+      el("div", { class: "card" }, [
+        el("div", { class: "kpi-label", text: "Risk / Red-Flag" }),
+        el("div", { style: "margin-top:4px;" }, [
+          makeBadge(asBoolFlag(risk.red_flag_cap_triggered) ? t("diag_risk_cap") : t("diag_risk_ok"), asBoolFlag(risk.red_flag_cap_triggered) ? "bad" : "ok"),
+        ]),
+        el("div", { class: "kpi-sub", style: "margin-top:4px;", text: asStrList(risk.announcement_risk_flags).join(", ") || "-" }),
+      ]),
+    ]));
+
+    // Enlarged 20-day K-line SVG if available
+    if (Array.isArray(d.kline_bars) && d.kline_bars.length) {
+      const kSvg = makeSvgKline(d.kline_bars);
+      if (kSvg && kSvg.tagName && kSvg.tagName.toLowerCase() === "svg") {
+        kSvg.setAttribute("class", "kline-lg");
+        box.appendChild(el("div", { class: "card", style: "margin-bottom:12px;" }, [
+          el("div", { class: "kpi-label", text: "20D OHLCV K-Line (" + d.kline_bars.length + " bars)" }),
+          kSvg,
+        ]));
+      }
+    }
+
+    // Strategy eligibility checklist
+    const stratCard = el("div", { class: "card", style: "margin-bottom:12px;" }, [
+      el("div", { class: "card-head-row" }, [
+        el("h4", { class: "section-title", text: t("diag_strat_title") }),
+        el("span", { class: "kpi-sub mono", text: nonNegInt(ssum.passed, 0) + " pass / " + nonNegInt(ssum.partial_pass, 0) + " partial / " + nonNegInt(ssum.failed, 0) + " fail" }),
+      ]),
+    ]);
+    const auditRows = Array.isArray(d.strategy_audit) ? d.strategy_audit : [];
+    if (!auditRows.length) {
+      stratCard.appendChild(el("div", { class: "empty", text: t("diag_none") }));
+    } else {
+      for (const item of auditRows) {
+        const st = String(item.status || "fail");
+        const bTone = st === "pass" ? "ok" : (st === "partial_pass" ? "warn" : "bad");
+        const bLbl = st === "pass" ? t("diag_pass") : (st === "partial_pass" ? t("diag_partial") : t("diag_fail"));
+        const failList = asStrList(item.failed_filters);
+        const missList = asStrList(item.missing_fields);
+        const detailTxt = failList.length ? failList.join(" · ") : (missList.length ? ("missing: " + missList.join(", ")) : "");
+        stratCard.appendChild(el("div", { class: "diag-strat-row" }, [
+          el("div", null, [
+            makeBadge(bLbl, bTone),
+            el("strong", { text: String(item.display_name || item.strategy || "") }),
+            el("span", { class: "kpi-sub mono", style: "margin-left:6px;", text: String(item.strategy || "") }),
+          ]),
+          el("div", { class: "kpi-sub mono", text: detailTxt }),
+        ]));
+      }
+    }
+    box.appendChild(stratCard);
+
+    // Pattern hits & historical appearances
+    const pats = Array.isArray(d.pattern_hits) ? d.pattern_hits : [];
+    const apps = Array.isArray(d.recent_appearances) ? d.recent_appearances : [];
+    const botGrid = el("div", { class: "grid-2" }, [
+      el("div", { class: "card" }, [
+        el("h4", { class: "section-title", text: t("diag_pat_title") }),
+        ...(pats.length
+          ? pats.map((p) => el("div", { class: "kpi-sub", style: "margin:4px 0;" }, [
+              makeBadge(String(p.status || "experimental"), p.status === "active" ? "ok" : "warn"),
+              el("span", { text: String(p.display_name || p.pattern || "") + " (" + String(p.trade_date || "") + ")" }),
+            ]))
+          : [el("div", { class: "kpi-sub", text: t("diag_none") })]),
+      ]),
+      el("div", { class: "card" }, [
+        el("h4", { class: "section-title", text: t("diag_hist_title") }),
+        ...(apps.length
+          ? apps.slice(0, 6).map((a) => el("div", { class: "kpi-sub mono", style: "margin:4px 0;", text: String(a.date || "") + " · " + String(a.strategy_display_name || a.strategy || "") + " (" + String(a.track || "rules").toUpperCase() + ") #" + nonNegInt(a.rank, 0) }))
+          : [el("div", { class: "kpi-sub", text: t("diag_none") })]),
+      ]),
+    ]);
+    box.appendChild(botGrid);
+    modal.appendChild(box);
+  }
+
   async function runLiveScreen() {
     const reqId = ++state.screenReqId;
     const avail = strategiesForMarket(state.screenMarket);
@@ -659,14 +1016,19 @@ def render_workbench_html() -> str:
     state.screenErr = "";
     renderScreen();
     try {
-      const data = await postJson("/api/screen", {
+      const overrides = state.tunerDirty ? buildTunerOverridesPayload(state.tunerState) : null;
+      const reqBody = {
         market: state.screenMarket,
         strategy: chosen,
         max_output: state.screenMaxOutput,
         use_llm: state.screenUseLlm,
         save_run: state.screenSaveRun,
         llm_context: state.screenContext,
-      });
+        explain_filters: true,
+        include_yaml: true,
+      };
+      if (overrides) reqBody.strategy_overrides = overrides;
+      const data = await postJson("/api/screen", reqBody);
       if (reqId !== state.screenReqId) return;
       state.screenData = data;
       if (state.screenSaveRun) {
@@ -763,7 +1125,10 @@ def render_workbench_html() -> str:
       }
       renderScreen();
     });
-    stratSel.addEventListener("change", function () { state.screenStrategy = stratSel.value; });
+    stratSel.addEventListener("change", function () {
+      state.screenStrategy = stratSel.value;
+      if (state.tunerOpen) loadStrategyDefaultsForTuner(state.screenStrategy);
+    });
     maxSel.addEventListener("change", function () { state.screenMaxOutput = Number(maxSel.value) || 5; });
     cbSave.addEventListener("change", function () { state.screenSaveRun = cbSave.checked; });
     cbLlm.addEventListener("change", function () { state.screenUseLlm = cbLlm.checked; });
@@ -787,6 +1152,93 @@ def render_workbench_html() -> str:
 
     ctrlCard.appendChild(formRow);
     ctrlCard.appendChild(ctxRow);
+
+    // Quick 3D stock diagnosis bar
+    const diagInput = el("input", {
+      type: "text",
+      id: "diag-code-input",
+      placeholder: t("diag_bar_ph"),
+      value: state.diagCode,
+    });
+    diagInput.addEventListener("input", function () { state.diagCode = diagInput.value; });
+    diagInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && diagInput.value.trim()) openDiagnosis(diagInput.value, state.screenMarket);
+    });
+    const cbAnn = el("input", { type: "checkbox", id: "diag-ann-cb" });
+    cbAnn.checked = Boolean(state.diagIncludeAnn);
+    cbAnn.addEventListener("change", function () { state.diagIncludeAnn = cbAnn.checked; });
+    const cbLive = el("input", { type: "checkbox", id: "diag-live-cb" });
+    cbLive.checked = Boolean(state.diagAllowLive);
+    cbLive.addEventListener("change", function () { state.diagAllowLive = cbLive.checked; });
+    const diagBtn = el("button", { type: "button", id: "btn-diagnose-stock", text: t("diag_btn") });
+    diagBtn.addEventListener("click", function () {
+      if (state.diagCode.trim()) openDiagnosis(state.diagCode, state.screenMarket);
+    });
+    ctrlCard.appendChild(el("div", { class: "toolbar", style: "margin-top:10px;margin-bottom:0;" }, [
+      diagInput,
+      el("label", { class: "chk-lbl" }, [cbAnn, el("span", { text: t("diag_ann_lbl") })]),
+      el("label", { class: "chk-lbl" }, [cbLive, el("span", { text: t("diag_live_lbl") })]),
+      diagBtn,
+    ]));
+
+    // Collapsible visual strategy parameter tuner
+    const tunerBox = el("details", { class: "tuner-box", id: "strategy-tuner" });
+    if (state.tunerOpen) tunerBox.open = true;
+    tunerBox.addEventListener("toggle", function () {
+      state.tunerOpen = tunerBox.open;
+      if (tunerBox.open && state.tunerStrategy !== state.screenStrategy) {
+        loadStrategyDefaultsForTuner(state.screenStrategy);
+      }
+    });
+    tunerBox.appendChild(el("summary", { text: t("tuner_toggle") + (state.tunerDirty ? " *" : "") }));
+    tunerBox.appendChild(el("div", { class: "kpi-sub", style: "margin-top:6px;", text: t("tuner_hint") }));
+    const ts = state.tunerState;
+    const makeNumField = (key, label, stepVal) => {
+      const inp = el("input", { type: "number", step: stepVal || "any", value: ts[key] === undefined ? "" : String(ts[key]) });
+      inp.addEventListener("input", function () {
+        state.tunerState[key] = inp.value;
+        state.tunerDirty = true;
+      });
+      return el("label", { class: "tuner-field" }, [el("span", { text: label }), inp]);
+    };
+    const tunerGrid = el("div", { class: "tuner-grid" }, [
+      makeNumField("pe_ttm_max", t("tuner_pe_max"), "1"),
+      makeNumField("pb_max", t("tuner_pb_max"), "0.1"),
+      makeNumField("market_cap_min_yi", t("tuner_mv_min"), "5"),
+      makeNumField("change_pct_max", t("tuner_chg_max"), "0.5"),
+      makeNumField("max_same_bucket", t("tuner_bucket_max"), "1"),
+    ]);
+    const cbSt = el("input", { type: "checkbox" });
+    cbSt.checked = Boolean(ts.exclude_st);
+    cbSt.addEventListener("change", function () {
+      state.tunerState.exclude_st = cbSt.checked;
+      state.tunerDirty = true;
+    });
+    tunerGrid.appendChild(el("label", { class: "chk-lbl", style: "align-self:end;padding-bottom:4px;" }, [cbSt, el("span", { text: t("tuner_exclude_st") })]));
+    tunerBox.appendChild(tunerGrid);
+
+    const fwEntries = Object.entries(ts.factor_weights || {});
+    if (fwEntries.length) {
+      const fwGrid = el("div", { class: "tuner-grid" });
+      for (const [fk, fv] of fwEntries.slice(0, 6)) {
+        const valLbl = el("span", { class: "mono", text: fk + ": " + Number(fv || 0).toFixed(2) });
+        const slider = el("input", { type: "range", min: "0", max: "1", step: "0.02", value: String(finiteNum(fv) ?? 0) });
+        slider.addEventListener("input", function () {
+          const nv = Number(slider.value);
+          state.tunerState.factor_weights[fk] = nv;
+          state.tunerDirty = true;
+          valLbl.textContent = fk + ": " + nv.toFixed(2);
+        });
+        fwGrid.appendChild(el("label", { class: "tuner-field" }, [valLbl, slider]));
+      }
+      tunerBox.appendChild(el("div", { class: "kpi-label", style: "margin-top:10px;", text: t("tuner_weights_lbl") }));
+      tunerBox.appendChild(fwGrid);
+    }
+
+    const resetTunerBtn = el("button", { type: "button", class: "mini-btn", style: "margin-top:10px;", text: t("tuner_reset") });
+    resetTunerBtn.addEventListener("click", function () { loadStrategyDefaultsForTuner(state.screenStrategy); });
+    tunerBox.appendChild(resetTunerBtn);
+    ctrlCard.appendChild(tunerBox);
     root.appendChild(ctrlCard);
 
     const outBox = el("div", { id: "screen-result-box" });
@@ -844,14 +1296,59 @@ def render_workbench_html() -> str:
       outBox.appendChild(degCard);
     }
 
+    const wfSteps = Array.isArray(payload.filter_waterfall)
+      ? payload.filter_waterfall
+      : (Array.isArray(res.filter_waterfall) ? res.filter_waterfall : []);
+    if (wfSteps.length) {
+      const snapTotal = Math.max(1, nonNegInt(res.snapshot_count, 1));
+      const wfCard = el("div", { class: "card", style: "margin-bottom:14px;" }, [
+        el("h4", { class: "section-title", text: t("funnel_title") }),
+      ]);
+      for (const step of wfSteps.slice(0, 10)) {
+        if (!step || typeof step !== "object") continue;
+        const afterN = nonNegInt(step.after, 0);
+        const remN = nonNegInt(step.removed, 0);
+        const pctW = Math.min(100, Math.max(2, Math.round((afterN / snapTotal) * 100)));
+        wfCard.appendChild(el("div", { class: "funnel-row" }, [
+          el("span", { class: "mono", text: String(step.label || step.filter || "-") }),
+          el("div", { class: "funnel-track" }, [el("div", { class: "funnel-fill", style: "width:" + pctW + "%" })]),
+          el("span", { class: "mono kpi-sub", style: "text-align:right;", text: afterN + " (-" + remN + ")" }),
+        ]));
+      }
+      outBox.appendChild(wfCard);
+    }
+
     const resCard = el("div", { class: "card" });
+    const actionBtns = [];
+    if (payload.effective_yaml) {
+      const btnCopyYaml = el("button", { type: "button", class: "mini-btn", text: t("tuner_copy_yaml") });
+      btnCopyYaml.addEventListener("click", function () {
+        copyText(String(payload.effective_yaml), btnCopyYaml, t("tuner_copy_yaml"));
+      });
+      const btnDlYaml = el("button", { type: "button", class: "mini-btn", text: t("tuner_export_yaml") });
+      btnDlYaml.addEventListener("click", function () {
+        try {
+          const blob = new Blob([String(payload.effective_yaml)], { type: "text/yaml;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = String(res.strategy || "custom_strategy") + (state.tunerDirty ? "_custom.yaml" : ".yaml");
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        } catch (_) {}
+      });
+      actionBtns.push(btnCopyYaml, btnDlYaml);
+    }
     const btnCopyRes = el("button", { type: "button", class: "mini-btn", text: t("copy_json") });
     btnCopyRes.addEventListener("click", function () {
       copyText(JSON.stringify(res, null, 2), btnCopyRes, t("copy_json"));
     });
+    actionBtns.push(btnCopyRes);
     resCard.appendChild(el("div", { class: "card-head-row" }, [
       el("h3", { class: "section-title", text: String(res.strategy || "") + " (" + String(res.market || "").toUpperCase() + ")" }),
-      btnCopyRes,
+      el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;" }, actionBtns),
     ]));
 
     if (!picks.length) {
@@ -879,9 +1376,16 @@ def render_workbench_html() -> str:
           ? flags.slice(0, 3).map((fl) => makeBadge(String(fl), isBadFlag ? "bad" : "warn"))
           : [makeBadge(t("scr_clean"), "ok")];
         const reasonTxt = String(p.ranking_reason || p.llm_thesis || p.risk_summary || "-");
+        const stockBtn = el("button", { type: "button", class: "stock-link-btn" }, [
+          el("strong", { text: String(p.name || p.code || "") }),
+          el("div", { class: "kpi-sub mono", text: String(p.code || "") }),
+        ]);
+        stockBtn.addEventListener("click", function () {
+          openDiagnosis(p.code, res.market || state.screenMarket);
+        });
         tbody.appendChild(el("tr", null, [
           el("td", { class: "mono", text: String(nonNegInt(p.rank, 0)) }),
-          el("td", null, [el("strong", { text: String(p.name || p.code || "") }), el("div", { class: "kpi-sub mono", text: String(p.code || "") })]),
+          el("td", null, [stockBtn]),
           el("td", { text: String(p.industry || "-") }),
           el("td", { class: "mono", text: pxNum !== null ? pxNum.toFixed(2) : "-" }),
           el("td", { class: chgCls, text: chgTxt }),
@@ -1711,7 +2215,7 @@ def render_workbench_html() -> str:
     const eps = (state.index && state.index.endpoints) || [
       "/health", "/overview", "/markets", "/strategies", "/patterns", "/patterns/replay", "/runs",
       "/doctor/radar", "/doctor/data-sources", "/result-schema", "/daily-report-schema",
-      "/daily-report", "/daily-report.html", "/markets-digest",
+      "/daily-report", "/daily-report.html", "/markets-digest", "/diagnose",
     ];
     const box = el("div");
     for (const ep of eps) {
@@ -1785,8 +2289,28 @@ def render_workbench_html() -> str:
   });
   document.getElementById("btn-theme").addEventListener("click", function () {
     state.theme = state.theme === "dark" ? "light" : "dark";
-    applyTheme();
+    const diagBackdrop = document.getElementById("diag-modal");
+  if (diagBackdrop) {
+    diagBackdrop.addEventListener("click", function (ev) {
+      if (ev.target === diagBackdrop) closeDiagnosis();
+    });
+  }
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && state.diagOpen) closeDiagnosis();
+  });
+
+  applyTheme();
     syncUrl();
+  });
+
+  const diagBackdrop = document.getElementById("diag-modal");
+  if (diagBackdrop) {
+    diagBackdrop.addEventListener("click", function (ev) {
+      if (ev.target === diagBackdrop) closeDiagnosis();
+    });
+  }
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && state.diagOpen) closeDiagnosis();
   });
 
   applyTheme();

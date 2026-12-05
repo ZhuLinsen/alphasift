@@ -514,6 +514,15 @@ def main():
     ntfy_test.add_argument("--dry-run", action="store_true", help="演练流程，不发送实际 HTTP 请求")
     ntfy_test.add_argument("--json", action="store_true", help="以 JSON 输出")
 
+    chkp = sub.add_parser("check", help="单股三维体检：行情/K线、全策略硬过滤命中与失败原因、形态与公告排雷")
+    chkp.add_argument("code", help="股票代码（如 600519 / 000001 / NVDA / 0700.HK）")
+    chkp.add_argument("--market", default="cn", help="市场代码：cn/us/hk/jp/kr/tw/in（默认 cn）")
+    chkp.add_argument("--pack-dir", default=None, help="A 股离线日线包目录（默认自动读取 data/pack/cn）")
+    chkp.add_argument("--announcements", action="store_true", help="A 股开启实时公告负面关键词排查")
+    chkp.add_argument("--no-live", action="store_true", help="仅使用离线日线包与本地历史运行记录，不发网络请求")
+    chkp.add_argument("--runs-limit", type=int, default=30, help="检索最近 N 条本地已保存运行记录（默认 30）")
+    chkp.add_argument("--json", action="store_true", help="以严格 JSON 输出完整诊断结果")
+
     args = parser.parse_args()
     _apply_env_file_args(args.env_file)
 
@@ -558,6 +567,27 @@ def main():
             print("\n".join(screen_result_to_jsonl(result)))
         else:
             print(dumps_strict_json(asdict(result), indent=2))
+
+    elif args.command == "check":
+        from alphasift.diagnose import diagnose_stock, render_diagnosis_markdown
+
+        config = Config.from_env()
+        try:
+            diag = diagnose_stock(
+                args.code,
+                market=args.market,
+                config=config,
+                pack_dir_override=Path(args.pack_dir) if args.pack_dir else None,
+                include_announcements=bool(args.announcements),
+                allow_live_fetch=not bool(args.no_live),
+                runs_limit=args.runs_limit,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.json:
+            print(dumps_strict_json(diag, indent=2))
+        else:
+            print(render_diagnosis_markdown(diag))
 
     elif args.command == "markets":
         from alphasift.markets import MARKETS, get_market

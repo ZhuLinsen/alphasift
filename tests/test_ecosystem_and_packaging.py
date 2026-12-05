@@ -107,7 +107,7 @@ def test_top_level_public_api_exports_and_import_order() -> None:
 
     all_exports = alphasift.__all__
     assert len(all_exports) == len(set(all_exports))
-    assert len(all_exports) == 39
+    assert len(all_exports) == 43
     for sym in all_exports:
         assert getattr(alphasift, sym, None) is not None, f"Missing or None export: {sym}"
 
@@ -125,6 +125,10 @@ def test_top_level_public_api_exports_and_import_order() -> None:
         "load_cn_benchmark": "alphasift.pattern_replay",
         "render_replay_markdown": "alphasift.pattern_replay",
         "replay_patterns": "alphasift.pattern_replay",
+        "diagnose_stock": "alphasift.diagnose",
+        "render_diagnosis_markdown": "alphasift.diagnose",
+        "apply_strategy_overrides": "alphasift.strategy",
+        "strategy_to_yaml": "alphasift.strategy",
     }
     for sym, mod_name in expected_origin.items():
         assert sym in all_exports

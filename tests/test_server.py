@@ -674,7 +674,10 @@ def test_http_workbench_ui_content_negotiation_security_headers_and_js_syntax(tm
     assert "loadMarketsDigest" in html_text
     assert "/markets-digest?markets=" in html_text
     assert "btn-load-digest" in html_text
-    assert "14 read-only tools · 4 resources" in html_text
+    assert "15 read-only tools · 4 resources · 4 prompts" in html_text
+    assert 'id="diag-modal"' in html_text
+    assert 'id: "strategy-tuner"' in html_text
+    assert 'id: "btn-diagnose-stock"' in html_text
     assert "mcp_resources_lbl" in html_text
     assert "alphasift://markets" in html_text
     assert "markets-registry-card" in html_text
@@ -1373,7 +1376,7 @@ const ctx = {
   el: () => ({ setAttribute() {}, appendChild() {} }),
   document: { createElementNS: () => ({ setAttribute() {}, appendChild() {} }) },
 };
-const api = vm.runInNewContext(sliceJs + "\n;({ asBoolFlag, asStrList });", ctx);
+const api = vm.runInNewContext(sliceJs + "\n;({ asBoolFlag, asStrList, buildTunerOverridesPayload });", ctx);
 
 for (const v of [false, "false", " FALSE ", "no", "0", "", null, undefined, {}, []]) {
   assert.strictEqual(api.asBoolFlag(v), false);
@@ -1386,6 +1389,20 @@ assert.deepStrictEqual(Array.from(api.asStrList([" a ", null, undefined, true, f
 for (const bad of [true, false, null, undefined, 123, {}]) {
   assert.deepStrictEqual(Array.from(api.asStrList(bad)), []);
 }
+const ov = api.buildTunerOverridesPayload({
+  pe_ttm_max: "25",
+  pb_max: "2.5",
+  market_cap_min_yi: "50",
+  change_pct_max: "",
+  max_same_bucket: "2",
+  exclude_st: true,
+  factor_weights: { value: "0.4", bad: "NaN" },
+});
+assert.strictEqual(ov.hard_filters.pe_ttm_max, 25);
+assert.strictEqual(ov.hard_filters.market_cap_min, 5000000000);
+assert.strictEqual(ov.max_same_bucket, 2);
+assert.strictEqual(ov.factor_weights.value, 0.4);
+assert.strictEqual(api.buildTunerOverridesPayload(null), null);
 """
     proc = subprocess.run([node, "-e", runner], input=json.dumps([full_js, js_slice]), capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout

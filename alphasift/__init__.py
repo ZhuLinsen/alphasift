@@ -28,7 +28,14 @@ from alphasift.notify import push_daily_report
 from alphasift.pattern_replay import load_cn_benchmark, render_replay_markdown, replay_patterns
 from alphasift.patterns import list_patterns, scan_patterns
 from alphasift.performance_history import build_strategy_performance_summary
-from alphasift.strategy import compare_strategies, list_strategies, strategy_facets
+from alphasift.diagnose import diagnose_stock, render_diagnosis_markdown
+from alphasift.strategy import (
+    apply_strategy_overrides,
+    compare_strategies,
+    list_strategies,
+    strategy_facets,
+    strategy_to_yaml,
+)
 from alphasift.audit import audit_project
 from alphasift.overview import build_overview
 from alphasift.run_history import build_strategy_run_summary
@@ -63,9 +70,13 @@ __all__ = [
     "render_replay_markdown",
     "replay_patterns",
     "build_strategy_performance_summary",
+    "apply_strategy_overrides",
+    "diagnose_stock",
     "list_strategies",
     "compare_strategies",
+    "render_diagnosis_markdown",
     "strategy_facets",
+    "strategy_to_yaml",
     "get_strategy_template",
     "list_strategy_templates",
     "audit_project",

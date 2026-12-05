@@ -51,7 +51,7 @@ from alphasift.risk import (
 )
 from alphasift.scorer import compute_screen_scores, explain_topic_alignment, factor_score_columns
 from alphasift.snapshot import _missing_required_columns, fetch_snapshot_with_fallback
-from alphasift.strategy import load_all_strategies
+from alphasift.strategy import apply_strategy_overrides, load_all_strategies
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +82,7 @@ def screen(
     snapshot_df: pd.DataFrame | None = None,
     allow_snapshot_refetch: bool = True,
     daily_pack: DailyPack | None = None,
+    strategy_overrides: dict[str, object] | None = None,
 ) -> ScreenResult:
     """Execute stock screening with the given strategy.
 
@@ -135,7 +136,7 @@ def screen(
         available = ", ".join(strategies.keys()) or "(none)"
         raise ValueError(f"Strategy '{strategy}' not found. Available: {available}")
 
-    strat = strategies[strategy]
+    strat = apply_strategy_overrides(strategies[strategy], strategy_overrides)
     screening = strat.screening
     if market not in screening.market_scope:
         raise ValueError(

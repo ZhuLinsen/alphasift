@@ -23,6 +23,7 @@ import pandas as pd
 from alphasift.config import Config
 from alphasift.daily_report import build_daily_report, load_daily_report_runs
 from alphasift.daily_report_html import _safe_detail_url, render_daily_report_html
+from alphasift.diagnose import diagnose_stock
 from alphasift.doctor import doctor_data_sources, doctor_radar_readiness
 from alphasift.market_digest import build_markets_digest, load_multi_market_runs
 from alphasift.market_regime import compute_market_regime, compute_market_regime_series
@@ -40,7 +41,15 @@ from alphasift.result_schema import daily_report_schema, screen_result_schema
 from alphasift.run_history import build_strategy_run_summary
 from alphasift.source_history import build_data_source_history
 from alphasift.store import list_saved_runs, load_screen_result, save_screen_result
-from alphasift.strategy import compare_strategies, list_strategies, match_strategies, strategy_facets
+from alphasift.strategy import (
+    apply_strategy_overrides,
+    compare_strategies,
+    list_strategies,
+    load_all_strategies,
+    match_strategies,
+    strategy_facets,
+    strategy_to_yaml,
+)
 from alphasift.strategy_cards import build_strategy_cards
 from alphasift.strategy_templates import get_strategy_template, list_strategy_templates
 from alphasift.workbench_ui import render_workbench_html
@@ -63,6 +72,27 @@ def build_api_response(
         return 200, _index_payload()
     if path == "/health":
         return 200, {"status": "ok", "service": "alphasift", "schema_version": 1}
+    if path == "/diagnose":
+        code_arg = _single(params, "code")
+        if not code_arg:
+            return 400, {"error": "missing_code", "message": "Query parameter 'code' is required."}
+        market_arg = (_single(params, "market") or "cn").lower()
+        include_ann = _bool_param(params, "announcements", False)
+        allow_live = _bool_param(params, "live", False)
+        runs_limit = _int_param(params, "runs_limit", 30, min_val=0, max_val=100)
+        bars_limit = _int_param(params, "bars_limit", 20, min_val=5, max_val=60)
+        try:
+            return 200, diagnose_stock(
+                code_arg,
+                market=market_arg,
+                config=config,
+                include_announcements=include_ann,
+                allow_live_fetch=allow_live,
+                runs_limit=runs_limit,
+                bars_limit=bars_limit,
+            )
+        except ValueError as exc:
+            return 400, {"error": "invalid_request", "message": str(exc)}
     if path == "/result-schema":
         return 200, screen_result_schema()
     if path == "/daily-report-schema":
@@ -669,8 +699,27 @@ def build_screen_post_response(
     max_output = max(1, min(safe_int(body.get("max_output"), default=5), 20))
     use_llm = safe_bool(body.get("use_llm")) is True
     save_run = safe_bool(body.get("save_run")) is True
+    explain_filters = safe_bool(body.get("explain_filters")) is True
+    include_yaml = safe_bool(body.get("include_yaml")) is True
     raw_ctx = body.get("llm_context")
     llm_context = None if isinstance(raw_ctx, bool) else (safe_text(raw_ctx, max_len=500) or None)
+    raw_overrides = body.get("strategy_overrides")
+    if raw_overrides is not None and not isinstance(raw_overrides, dict):
+        return 400, {"error": "invalid_overrides", "message": "Field 'strategy_overrides' must be a JSON object."}
+    strategy_overrides = raw_overrides if raw_overrides else None
+    effective_yaml: str | None = None
+    if strategy_overrides is not None or include_yaml:
+        try:
+            all_strats = load_all_strategies(config.strategies_dir)
+            base_strat = all_strats[strategy_name]
+            eff_strat = apply_strategy_overrides(base_strat, strategy_overrides)
+            eff_strat.screening.max_output = max_output
+            effective_yaml = strategy_to_yaml(
+                eff_strat,
+                custom_name=f"{strategy_name}_custom" if strategy_overrides else strategy_name,
+            )
+        except (KeyError, ValueError) as exc:
+            return 400, {"error": "invalid_overrides", "message": str(exc)}
 
     try:
         result = screen(
@@ -679,19 +728,42 @@ def build_screen_post_response(
             max_output=max_output,
             use_llm=use_llm,
             llm_context=llm_context,
+            explain_filters=explain_filters or (strategy_overrides is not None),
             post_analyzers=["scorecard"],
             config=config,
+            strategy_overrides=strategy_overrides,
         )
         if save_run:
             save_screen_result(result, data_dir=config.data_dir)
     except (ValueError, RuntimeError, PackError, OSError) as exc:
         return 400, {"error": "screen_failed", "message": str(exc)}
 
-    return 200, {
+    wf_steps: list[dict[str, Any]] = []
+    for note in (result.degradation or []):
+        note_txt = str(note or "")
+        for prefix in ("Snapshot hard-filter waterfall: ", "Daily hard-filter waterfall: "):
+            if note_txt.startswith(prefix):
+                body_str = note_txt[len(prefix):]
+                for part in body_str.split("; "):
+                    m = re.match(r"^(\S+)\s+(\d+)->(\d+)\s+removed=(\d+)", part.strip())
+                    if m:
+                        wf_steps.append({
+                            "label": m.group(1),
+                            "before": int(m.group(2)),
+                            "after": int(m.group(3)),
+                            "removed": int(m.group(4)),
+                        })
+
+    resp_payload: dict[str, Any] = {
         "schema_version": 1,
         "saved": save_run,
         "result": asdict(result),
     }
+    if wf_steps:
+        resp_payload["filter_waterfall"] = wf_steps
+    if effective_yaml is not None:
+        resp_payload["effective_yaml"] = effective_yaml
+    return 200, resp_payload
 
 
 def serve_api(
@@ -899,6 +971,7 @@ def _index_payload() -> dict[str, Any]:
             "/daily-report",
             "/daily-report.html",
             "/markets-digest",
+            "/diagnose",
         ],
         "post_endpoints": [
             "/api/screen",

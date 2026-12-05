@@ -42,6 +42,7 @@ def test_mcp_initialize_tools_and_resources(tmp_path):
         "alphasift_markets_digest",
         "alphasift_daily_report",
         "alphasift_markets",
+        "alphasift_diagnose_stock",
     }
 
     res_list = server.handle_request({"jsonrpc": "2.0", "id": 4, "method": "resources/list"})
@@ -243,7 +244,7 @@ def test_mcp_stdio_subprocess_supports_line_and_content_length_framing(tmp_path)
         decoded_msgs.append(json.loads(raw[body_start : body_start + length].decode("utf-8")))
         pos = body_start + length
     assert [m["id"] for m in decoded_msgs] == [10, 11]
-    assert len(decoded_msgs[1]["result"]["tools"]) == 14
+    assert len(decoded_msgs[1]["result"]["tools"]) == 15
 
 
 def test_mcp_round9_security_and_strict_schema_validation(tmp_path):
