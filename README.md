@@ -2,7 +2,7 @@
 
 Every trading day after the close, a GitHub Action runs each built-in strategy with `--no-llm --save-run` and commits the saved run here. Picks are never edited afterwards; the git history is the timestamped record. Each pick is then measured at T+5 / T+10 / T+20 trading days against its market benchmark.
 
-**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · Updated 2026-12-04T22:34:46+00:00 · 390 saved runs
+**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · Updated 2026-12-05T02:27:12+00:00 · 390 saved runs
 
 > For research only, not investment advice. From 2026-11-21, entry uses `next_open` (explicitly tracking one-price limit-up untradable blocks); legacy pre-switch runs used signal-day `close`. Returns deduct round-trip costs, ignore dividends, and small samples are noisy.
 
@@ -30,11 +30,11 @@ Every trading day after the close, a GitHub Action runs each built-in strategy w
 | cn | 缩量回踩 | 18 | 64 | -0.72% | 48% | 5 | +5.05% | 100% |
 | cn | 放量突破 [AI] | 3 | 0 | – | – | 0 | – | – |
 | cn | 放量突破 | 18 | 26 | -4.62% | 27% | 1 | -8.51% | 0% |
-| hk | 全球低估值 | 18 | 60 | +0.64% | 57% | 5 | +2.39% | 80% |
-| in | 全球低估值 | 17 | 55 | -1.22% | 33% | 0 | – | – |
-| jp | 全球低估值 | 17 | 55 | -0.56% | 45% | 5 | +2.35% | 60% |
-| kr | 全球低估值 | 18 | 60 | +1.85% | 68% | 5 | +2.78% | 80% |
-| tw | 全球低估值 | 18 | 60 | -1.31% | 33% | 5 | -3.45% | 20% |
+| hk | 全球低估值 | 18 | 65 | +0.87% | 60% | 5 | +2.39% | 80% |
+| in | 全球低估值 | 17 | 60 | -0.94% | 35% | 5 | -3.06% | 20% |
+| jp | 全球低估值 | 17 | 60 | -0.72% | 43% | 5 | +2.35% | 60% |
+| kr | 全球低估值 | 18 | 65 | +1.64% | 65% | 5 | +2.78% | 80% |
+| tw | 全球低估值 | 18 | 65 | -1.37% | 32% | 5 | -3.45% | 20% |
 | us | 全球低估值 | 17 | 60 | +0.68% | 50% | 0 | – | – |
 | us | US Momentum Quality | 17 | 60 | -0.52% | 53% | 0 | – | – |
 
