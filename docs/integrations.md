@@ -10,7 +10,7 @@
 
 ## 1. Connect Coding Agents (`Antigravity`, `Claude Code`, `Cursor`, `Codex`, `OpenClaw`)
 
-AlphaSift ships both a portable [SKILL.md](../SKILL.md) and a **zero-dependency STDIO MCP Server** (`14` read-only tools + `4` resources).
+AlphaSift ships both a portable [SKILL.md](../SKILL.md) and a **zero-dependency STDIO MCP Server** (`14` read-only tools + `4` resources + `4` preset workflow prompts: `cn_post_close_audit`, `pattern_walk_forward_check`, `rules_vs_ai_attribution`, `global_market_screen`).
 
 ### Zero-Install JSON Config (`uvx`)
 

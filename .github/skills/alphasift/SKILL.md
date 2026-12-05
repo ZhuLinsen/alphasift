@@ -75,7 +75,7 @@ alphasift daily-report --pack-dir data/pack/cn --output-html report.html --push
 alphasift notify status
 alphasift notify test --dry-run
 alphasift markets --json
-alphasift mcp   # Exposes 14 tools (incl. alphasift_replay_patterns, alphasift_markets_digest, alphasift_daily_report) & 4 resources (incl. alphasift://patterns, alphasift://markets)
+alphasift mcp   # Exposes 14 tools (incl. alphasift_replay_patterns, alphasift_markets_digest, alphasift_daily_report), 4 resources (incl. alphasift://patterns, alphasift://markets) & 4 workflow prompts (cn_post_close_audit, pattern_walk_forward_check, rules_vs_ai_attribution, global_market_screen)
 alphasift ui    # Launch local interactive 7-market Web Screening Studio (/ui)
 alphasift serve --host 127.0.0.1 --port 8765
 ```
