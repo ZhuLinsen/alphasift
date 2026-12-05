@@ -1063,12 +1063,13 @@ const I18N = {
     watch_rem_aria: "移出自选",
     watch_empty_tip: "自选列表为空：点击下方任意股票代码旁的 ☆ 即可保存在本地浏览器中追踪。",
     watch_no_hit: "当前视图中暂无自选标的命中。",
-    ai_zone_title: "AI 重排有效区 vs 规则占优区（T+{w} 实时超额对照）",
+    ai_zone_title: "AI 重排 vs 纯规则同日配对图谱（T+{w} 严格同日超额）",
     ai_zone_lead: "AI 领跑",
     ai_zone_lag: "规则占优",
     ai_zone_tie: "基本持平",
-    ai_zone_caveat: "配对 {p} 日（样本积累中）",
-    ai_zone_paired_ok: "配对 {p} 日",
+    ai_zone_pending: "同日 {p}/{m} 日",
+    ai_zone_caveat: "同日配对 {p}/{m} 日（满 {m} 日解锁胜负结论）",
+    ai_zone_paired_ok: "严格同日配对 {p} 日",
     ai_zone_rules_lbl: "纯规则",
     ai_zone_ai_lbl: "AI 重排",
     loading: "加载中",
@@ -1363,12 +1364,13 @@ const I18N = {
     watch_rem_aria: "Remove from watchlist",
     watch_empty_tip: "Your local watchlist is empty — click ☆ next to any ticker below to pin & track it.",
     watch_no_hit: "None of your watchlisted tickers appeared in this view.",
-    ai_zone_title: "Where AI Re-Ranking Helps vs Lags (Live T+{w} Excess)",
+    ai_zone_title: "Same-Day Paired AI vs Rules Spectrum (T+{w} Excess)",
     ai_zone_lead: "AI Ahead",
     ai_zone_lag: "Rules Ahead",
     ai_zone_tie: "Even",
-    ai_zone_caveat: "{p} paired days (accumulating)",
-    ai_zone_paired_ok: "{p} paired days",
+    ai_zone_pending: "{p}/{m} paired d",
+    ai_zone_caveat: "{p}/{m} same-day paired days (verdict unlocks at {m}d)",
+    ai_zone_paired_ok: "{p} same-day paired days",
     ai_zone_rules_lbl: "Rules",
     ai_zone_ai_lbl: "AI",
     loading: "Loading",
@@ -1663,12 +1665,13 @@ const I18N = {
     watch_rem_aria: "ウォッチリストから解除",
     watch_empty_tip: "ウォッチリストは空です。銘柄横の ☆ を押すとブラウザに保存されます。",
     watch_no_hit: "現在の表示内にウォッチ銘柄の該当はありません。",
-    ai_zone_title: "AI 再ランク有効領域 vs ルール優位領域（T+{w} 超過リターン）",
+    ai_zone_title: "同日ペア AI 再ランク vs ルール比較（T+{w} 超過リターン）",
     ai_zone_lead: "AI 優位",
     ai_zone_lag: "ルール優位",
     ai_zone_tie: "拮抗",
-    ai_zone_caveat: "同日 {p} 日（蓄積中）",
-    ai_zone_paired_ok: "同日 {p} 日",
+    ai_zone_pending: "同日 {p}/{m} 日",
+    ai_zone_caveat: "同日ペア {p}/{m} 日（{m} 日達成で判定表示）",
+    ai_zone_paired_ok: "同日ペア {p} 日",
     ai_zone_rules_lbl: "ルール",
     ai_zone_ai_lbl: "AI",
     loading: "読込中",
@@ -2257,57 +2260,57 @@ function filterRunsByWatchlist(runs, watchList) {
   return out;
 }
 
-function buildAiVsRulesZones(scorecard, trackComparison, win) {
+function buildAiVsRulesZones(_scorecard, trackComparison, win) {
   const w = String(win || "5");
-  const sc = Array.isArray(scorecard) ? scorecard : [];
   const tc = Array.isArray(trackComparison) ? trackComparison : [];
-  const pairedMap = {};
+  const zones = [];
   for (const item of tc) {
     if (!item || typeof item !== "object") continue;
-    const key = `${item.market || ""}:${item.strategy || ""}`;
-    const wObj = (item.windows && item.windows[w]) || {};
-    pairedMap[key] = {
-      pairedDays: nonNegInt(wObj.paired_days ?? item.common_days, 0),
-      sampleSufficient: asBoolFlag(wObj.sample_sufficient),
-    };
-  }
-  const byKey = {};
-  for (const row of sc) {
-    if (!row || typeof row !== "object") continue;
-    const mkt = typeof row.market === "string" ? row.market.trim() : "";
-    const strat = typeof row.strategy === "string" ? row.strategy.trim() : "";
-    const tr = row.track === "ai" ? "ai" : "rules";
+    const mkt = typeof item.market === "string" ? item.market.trim() : "";
+    const strat = typeof item.strategy === "string" ? item.strategy.trim() : "";
     if (!mkt || !strat) continue;
-    const wObj = (row.windows && row.windows[w]) || {};
-    const evalN = nonNegInt(wObj.evaluated, 0);
-    const excess = finiteNum(wObj.average_excess_return_pct);
-    if (evalN < 5 || excess === null) continue;
-    const key = `${mkt}:${strat}`;
-    if (!byKey[key]) byKey[key] = { market: mkt, strategy: strat, rules: null, ai: null };
-    byKey[key][tr] = {
-      excessPct: excess,
-      returnPct: finiteNum(wObj.average_return_pct),
-      beatRate: finiteNum(wObj.beat_rate),
-      evaluated: evalN,
-    };
-  }
-  const zones = [];
-  for (const key of Object.keys(byKey)) {
-    const entry = byKey[key];
-    if (!entry.rules || !entry.ai) continue;
-    const diff = Number((entry.ai.excessPct - entry.rules.excessPct).toFixed(2));
-    const pInfo = pairedMap[key] || { pairedDays: 0, sampleSufficient: false };
+    const wObj = (item.windows && item.windows[w]) || {};
+    const pairedDays = nonNegInt(wObj.paired_days, 0);
+    const minPairedDays = nonNegInt(wObj.min_paired_days, 10) || 10;
+    const rulesMatched = nonNegInt(wObj.rules_matched, 0);
+    const aiMatched = nonNegInt(wObj.ai_matched, 0);
+    const rulesExcess = finiteNum(wObj.rules_excess_pct);
+    const aiExcess = finiteNum(wObj.ai_excess_pct);
+    if (pairedDays <= 0 || rulesMatched <= 0 || aiMatched <= 0 || rulesExcess === null || aiExcess === null) {
+      continue;
+    }
+    const sampleSufficient = asBoolFlag(wObj.sample_sufficient) && pairedDays >= minPairedDays;
+    const pairedDiffPct = Number((aiExcess - rulesExcess).toFixed(2));
+    const reportedDelta = finiteNum(wObj.ai_minus_rules_pct);
+    const diffPct = sampleSufficient
+      ? (reportedDelta !== null ? Number(reportedDelta.toFixed(2)) : pairedDiffPct)
+      : null;
     zones.push({
-      market: entry.market,
-      strategy: entry.strategy,
-      rules: entry.rules,
-      ai: entry.ai,
-      diffPct: diff,
-      pairedDays: pInfo.pairedDays,
-      sampleSufficient: pInfo.sampleSufficient,
+      market: mkt,
+      strategy: strat,
+      rules: {
+        excessPct: Number(rulesExcess.toFixed(2)),
+        evaluated: rulesMatched,
+      },
+      ai: {
+        excessPct: Number(aiExcess.toFixed(2)),
+        evaluated: aiMatched,
+      },
+      pairedDiffPct,
+      diffPct,
+      pairedDays,
+      minPairedDays,
+      sampleSufficient,
+      aiWinDays: nonNegInt(wObj.ai_win_days, 0),
+      aiWinDayRate: finiteNum(wObj.ai_win_day_rate),
     });
   }
-  zones.sort((a, b) => b.diffPct - a.diffPct || String(a.strategy).localeCompare(String(b.strategy)));
+  zones.sort(
+    (a, b) =>
+      (b.sampleSufficient ? 1 : 0) - (a.sampleSufficient ? 1 : 0)
+      || b.pairedDiffPct - a.pairedDiffPct
+      || String(a.strategy).localeCompare(String(b.strategy))
+  );
   return zones;
 }
 
@@ -3362,15 +3365,18 @@ function renderTrackComparison() {
         </div>`;
       };
       const cardsHtml = zones.map((z) => {
-        const badgeCls = z.diffPct > 0.2 ? "active" : z.diffPct < -0.2 ? "bad" : "exp";
-        const badgeTxt = z.diffPct > 0.2 ? t("ai_zone_lead") : z.diffPct < -0.2 ? t("ai_zone_lag") : t("ai_zone_tie");
-        const caveat = z.pairedDays > 0
-          ? (z.sampleSufficient ? t("ai_zone_paired_ok", { p: z.pairedDays }) : t("ai_zone_caveat", { p: z.pairedDays }))
-          : "";
+        const hasVerdict = z.sampleSufficient && z.diffPct !== null;
+        const badgeCls = !hasVerdict ? "exp" : (z.diffPct > 0.2 ? "active" : z.diffPct < -0.2 ? "bad" : "exp");
+        const badgeTxt = !hasVerdict
+          ? t("ai_zone_pending", { p: z.pairedDays, m: z.minPairedDays })
+          : `${z.diffPct > 0.2 ? t("ai_zone_lead") : z.diffPct < -0.2 ? t("ai_zone_lag") : t("ai_zone_tie")} ${z.diffPct > 0 ? "+" : ""}${z.diffPct.toFixed(2)}%`;
+        const caveat = z.sampleSufficient
+          ? t("ai_zone_paired_ok", { p: z.pairedDays })
+          : t("ai_zone_caveat", { p: z.pairedDays, m: z.minPairedDays });
         return `<button type="button" class="ai-zone-card" data-zone-mkt="${esc(z.market)}" data-zone-strat="${esc(z.strategy)}">
           <div class="ai-zone-top">
             <span><strong>${sname(z.strategy)}</strong> <span class="dim small">${esc(mname(z.market))}</span></span>
-            <span class="badge ${badgeCls}">${esc(badgeTxt)} ${z.diffPct > 0 ? "+" : ""}${z.diffPct.toFixed(2)}%</span>
+            <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
           </div>
           ${barRow(t("ai_zone_ai_lbl"), z.ai.excessPct, z.ai.evaluated)}
           ${barRow(t("ai_zone_rules_lbl"), z.rules.excessPct, z.rules.evaluated)}

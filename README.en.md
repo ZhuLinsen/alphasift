@@ -79,7 +79,7 @@
 </details>
 
 > [!IMPORTANT]
-> 🧪 **250-Day Walk-Forward Empirical Check (5,577 CN Equities · 180 Sessions · `next_open` + HAC / BH-FDR)**: Testing 9 classic textbook candlestick setups (Box Breakout, Three White Soldiers, Shooting Star, etc.) with strict zero-snooping rules yielded **`0/9` unfiltered graduates** (negative net drift across all 9 blindly) — turning positive only under out-of-sample H1→H2 regime + low-overhead filtering. [Read the empirical study →](docs/pattern-regime-research.md)
+> 🧪 **250-Day Walk-Forward Empirical Check (5,582 CN Equities · 180 Sessions · `next_open` + HAC / BH-FDR)**: Testing 9 classic textbook candlestick setups (Box Breakout, Three White Soldiers, Shooting Star, etc.) with strict zero-snooping rules yielded **`0/9` unfiltered graduates** (negative daily-mean drift across all 9, all BH-FDR `q = 1.0`); even after out-of-sample **H1→H2 regime** + **low-overhead (`<15%`)** joint gating, **8/9** remain negative or zero-signal (only `bottom_volume_yang` turns `+1.92%`, `t=1.56`, still insignificant). [Read the empirical study →](docs/pattern-regime-research.md)
 
 ---
 
@@ -97,7 +97,7 @@ Most AI stock tools stop at chatting over a pre-picked watchlist or cherry-picki
 
 ### 1. Connect to Antigravity, Claude Code, Cursor, Codex, or OpenClaw (Native MCP + Skill)
 
-Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift` first) to expose `14` read-only tools, `4` resources, and `4` preset research prompts (`cn_post_close_audit`, `pattern_walk_forward_check`, `rules_vs_ai_attribution`, `global_market_screen`; runs local `scorecard` without outbound notifications):
+Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift` first) to expose `15` read-only tools, `4` resources, and `4` preset research prompts (`cn_post_close_audit`, `pattern_walk_forward_check`, `rules_vs_ai_attribution`, `global_market_screen`; runs local `scorecard` without outbound notifications):
 
 ```json
 {
@@ -187,12 +187,12 @@ LLM_MODEL=deepseek/deepseek-chat
 | **Scope** | Manual UI filters on 1 market | Deep debate or alerts on pre-picked tickers | Local data download & custom `.py` backtests | **Full-market screening across 7 markets + `alphasift ui` Studio** |
 | **Determinism & Diversity** | Opaque UI presets | Prompt-driven debate / watchlist rules | User-coded scripts | **12 auditable YAML rules + 8-bucket sector cap (overlap 24.9%→1.8%)** |
 | **AI Cost & Guardrails** | None | High token cost if run blindly across markets | No built-in filing filter | **0-key L1 funnel; optional L2 red-flag cap (`<= 35` in Python)** |
-| **Audit & Agent Stack** | None | Single-ticker reports or live trade workspace | Offline single backtests | **Public `next_open` T+5/10/20 ledger + 14-tool MCP / Skill** |
+| **Audit & Agent Stack** | None | Single-ticker reports or live trade workspace | Offline single backtests | **Public `next_open` T+5/10/20 ledger + 15-tool MCP / Skill** |
 
 > 💡 **Better Together**: Run **AlphaSift** (`--no-llm`) first to filter `5,000+` stocks down to 5 diversified, red-flag-clean picks, then feed those tickers into `TradingAgents`, `OpenAlice`, or `daily_stock_analysis` for deep debate. See [docs/integrations.md](docs/integrations.md).
 
 - **Orthogonal CN Strategy Suite**: Restructuring all 10 CN strategies with 8-bucket hard sector caps (`max_same_bucket: 1`) cut mean pairwise strategy overlap across 3 local 250D snapshots from **8.0%–24.9% -> 0.9%–1.8%** (`max` **100% -> 20%**) and bank concentration from **22%–31.1% -> 4.0%–9.1%**.
-- **Empirically Audited 250D Pattern Radar**: Across `2026-02-05 .. 2026-11-06` (`180` sessions, `5,218` A-shares, `next_open` entry vs CSI 300 and All-A equal-weight, **9** stateless YAMLs), patterns graduate to `active` only when simultaneously passing matched `T+5 N >= 200`, positive net excess after `25bp` round-trip costs vs both benchmarks, Bartlett Newey-West HAC `t >= 2.0`, BH-FDR `q <= 0.05`, and same-sign positive split-half stability (`H1/H2 >= 15d & >= 30`). Currently **`three_white_soldiers_pullback`**, **`three_white_soldiers`**, **`ma20_shrink_pullback`**, **`steady_trend_breakout`**, and the remaining 5 patterns all stay in **`experimental`** observation while disclosing net excess and statistical diagnostics; negative-expectancy patterns auto-collapse in daily report cards.
+- **Empirically Audited 250D Pattern Radar**: Across `2026-02-27 .. 2026-11-20` (`180` sessions, `5,582` A-shares, `next_open` entry vs CSI 300 and All-A equal-weight, **9** stateless YAMLs), patterns graduate to `active` only when simultaneously passing matched `T+5 N >= 200`, positive net excess after `25bp` round-trip costs vs both benchmarks, Bartlett Newey-West HAC `t >= 2.0`, BH-FDR `q <= 0.05`, and same-sign positive split-half stability (`H1/H2 >= 15d & >= 30`). Currently **`three_white_soldiers_pullback`**, **`three_white_soldiers`**, **`ma20_shrink_pullback`**, **`steady_trend_breakout`**, and the remaining 5 patterns all stay in **`experimental`** observation (`0/9` passed) while disclosing net excess and statistical diagnostics; negative-expectancy patterns auto-collapse in daily report cards.
 
 ```
 +-------------------------------------------------------------------+

@@ -663,18 +663,65 @@ assert.strictEqual(filtered[0].picks.length, 1);
 assert.strictEqual(filtered[0].picks[0].code, "000001");
 
 const scorecard = [
+  // Unpaired scorecard intentionally disagrees in sign with same-day paired track_comparison:
+  // buildAiVsRulesZones MUST ignore unpaired scorecard averages and use strictly paired windows.
   { market: "cn", strategy: "capital_heat", track: "ai", windows: { "5": { evaluated: 25, average_excess_return_pct: 4.14, beat_rate: 0.68 } } },
-  { market: "cn", strategy: "capital_heat", track: "rules", windows: { "5": { evaluated: 50, average_excess_return_pct: 0.50, beat_rate: 0.54 } } },
+  { market: "cn", strategy: "capital_heat", track: "rules", windows: { "5": { evaluated: 65, average_excess_return_pct: -0.23, beat_rate: 0.54 } } },
   { market: "cn", strategy: "blue_chip", track: "ai", windows: { "5": { evaluated: 20, average_excess_return_pct: -4.11, beat_rate: 0.20 } } },
   { market: "cn", strategy: "blue_chip", track: "rules", windows: { "5": { evaluated: 50, average_excess_return_pct: 0.30, beat_rate: 0.62 } } },
   { market: "us", strategy: "us_mom", track: "rules", windows: { "5": { evaluated: 30, average_excess_return_pct: 1.20, beat_rate: 0.60 } } },
 ];
-const zones = api.buildAiVsRulesZones(scorecard, [{ market: "cn", strategy: "capital_heat", common_days: 5, windows: { "5": { paired_days: 5, sample_sufficient: false } } }], "5");
+const trackComparison = [
+  {
+    market: "cn",
+    strategy: "capital_heat",
+    common_days: 10,
+    windows: {
+      "5": {
+        paired_days: 5,
+        min_paired_days: 10,
+        sample_sufficient: false,
+        rules_matched: 25,
+        ai_matched: 25,
+        rules_excess_pct: 8.582,
+        ai_excess_pct: 4.1427,
+        ai_minus_rules_pct: null,
+      },
+    },
+  },
+  {
+    market: "cn",
+    strategy: "oversold_reversal",
+    common_days: 12,
+    windows: {
+      "5": {
+        paired_days: 11,
+        min_paired_days: 10,
+        sample_sufficient: true,
+        rules_matched: 55,
+        ai_matched: 55,
+        rules_excess_pct: 1.25,
+        ai_excess_pct: 2.75,
+        ai_minus_rules_pct: 1.50,
+      },
+    },
+  },
+];
+const zones = api.buildAiVsRulesZones(scorecard, trackComparison, "5");
 assert.strictEqual(zones.length, 2);
-assert.strictEqual(zones[0].strategy, "capital_heat");
-assert.strictEqual(zones[0].diffPct, 3.64);
-assert.strictEqual(zones[1].strategy, "blue_chip");
-assert.strictEqual(zones[1].diffPct, -4.41);
+// Sufficient paired strategy sorts first with unlocked diffPct
+assert.strictEqual(zones[0].strategy, "oversold_reversal");
+assert.strictEqual(zones[0].sampleSufficient, true);
+assert.strictEqual(zones[0].diffPct, 1.5);
+assert.strictEqual(zones[0].pairedDiffPct, 1.5);
+// Insufficient paired strategy uses strict paired bars (AI 4.14 vs Rules 8.58 -> pairedDiffPct -4.44, NOT fake +4.37!)
+// and keeps diffPct null until >=10 paired days
+assert.strictEqual(zones[1].strategy, "capital_heat");
+assert.strictEqual(zones[1].sampleSufficient, false);
+assert.strictEqual(zones[1].rules.excessPct, 8.58);
+assert.strictEqual(zones[1].ai.excessPct, 4.14);
+assert.strictEqual(zones[1].pairedDiffPct, -4.44);
+assert.strictEqual(zones[1].diffPct, null);
 
 const brief = api.buildShareBriefData(
   { run_count: 390, markets: [{ id: "cn" }, { id: "us" }], scorecard, days: [{ date: "2026-12-04" }] },
