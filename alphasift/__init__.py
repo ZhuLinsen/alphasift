@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """alphasift — 自动选股 Skill"""
 
-__version__ = "0.3.2"
+__version__ = "0.4.0"
 
 from alphasift.pipeline import screen
 from alphasift.evaluate import evaluate_saved_run, evaluate_saved_runs

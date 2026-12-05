@@ -97,7 +97,7 @@
 
 ### 1. 一行接入 Antigravity / Claude Code / Cursor / Codex / OpenClaw（原生 MCP + Skill）
 
-支持用 **`uvx` 零安装直连**，或先 `pip install alphasift` 后在客户端加入 5 行 JSON，即可让 AI 助手直接调用 `14` 个只读量化工具与 `4` 项资源（默认不触发外发推送）：
+支持用 **`uvx` 零安装直连**，或先 `pip install alphasift` 后在客户端加入 5 行 JSON，即可让 AI 助手直接调用 `14` 个只读量化工具、`4` 项资源与 `4` 个预设投研 Prompt 模板（`cn_post_close_audit`、`pattern_walk_forward_check`、`rules_vs_ai_attribution`、`global_market_screen`，默认不触发外发推送）：
 
 ```json
 {
@@ -118,7 +118,7 @@
 
 ### 2. 本机命令行、交互式 Web 工作台 & Docker
 
-可直接从 [PyPI (`alphasift`)](https://pypi.org/project/alphasift/) 一键安装（或从 [`v0.3.2` Release](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.3.2) / 源码可编辑安装）：
+可直接从 [PyPI (`alphasift`)](https://pypi.org/project/alphasift/) 一键安装（或从 [`v0.4.0` Release](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.4.0) / 源码可编辑安装）：
 
 ```bash
 # 方式 A：从 PyPI 安装（推荐，支持 pip / uvx）

@@ -97,7 +97,7 @@ Most AI stock tools stop at chatting over a pre-picked watchlist or cherry-picki
 
 ### 1. Connect to Antigravity, Claude Code, Cursor, Codex, or OpenClaw (Native MCP + Skill)
 
-Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift` first) to expose `14` read-only tools and `4` resources (runs local `scorecard` without outbound notifications):
+Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift` first) to expose `14` read-only tools, `4` resources, and `4` preset research prompts (`cn_post_close_audit`, `pattern_walk_forward_check`, `rules_vs_ai_attribution`, `global_market_screen`; runs local `scorecard` without outbound notifications):
 
 ```json
 {
@@ -118,7 +118,7 @@ Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift`
 
 ### 2. Local CLI, Interactive Web Workbench (`/ui`) & Docker
 
-Install directly from [PyPI (`alphasift`)](https://pypi.org/project/alphasift/), the [`v0.3.2` Release wheel](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.3.2), or editable source checkout:
+Install directly from [PyPI (`alphasift`)](https://pypi.org/project/alphasift/), the [`v0.4.0` Release wheel](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.4.0), or editable source checkout:
 
 ```bash
 # Option A: Install from PyPI (supports pip / uvx)

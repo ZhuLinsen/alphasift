@@ -97,7 +97,7 @@
 
 ### 1. Antigravity・Claude Code・Cursor・Codex・OpenClaw と連携（ネイティブ MCP）
 
-**`uvx` による事前インストール不要の直結**（または `pip install alphasift` 後）で、`14` ツール + `4` リソースの読み取り専用 STDIO MCP サーバーを 5 行の JSON で利用できます（外部通知は送信しません）：
+**`uvx` による事前インストール不要の直結**（または `pip install alphasift` 後）で、`14` ツール + `4` リソース + `4` 種の定型リサーチプロンプト（`cn_post_close_audit`、`pattern_walk_forward_check`、`rules_vs_ai_attribution`、`global_market_screen`）を備えた読み取り専用 STDIO MCP サーバーを 5 行の JSON で利用できます（外部通知は送信しません）：
 
 ```json
 {
@@ -118,7 +118,7 @@
 
 ### 2. ローカル CLI・Web Workbench (`/ui`)・Docker
 
-[PyPI (`alphasift`)](https://pypi.org/project/alphasift/)、[`v0.3.2` Release](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.3.2) の wheel、またはリポジトリから開発インストールできます：
+[PyPI (`alphasift`)](https://pypi.org/project/alphasift/)、[`v0.4.0` Release](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.4.0) の wheel、またはリポジトリから開発インストールできます：
 
 ```bash
 # 方法 A：PyPI からインストール（pip / uvx 対応）

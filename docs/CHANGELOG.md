@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## v0.4.0 (2026-12-05)
+
+- **公开看板三大高转化与留存交互特性（`https://alphasift.zhulinsen.tech/`）**：
+  - **纯前端战报分享图卡（`#btn-export-card` + `#share-modal`）**：零后端实时生成 `1200×675` 实盘战报 PNG（含 A 股盘面情绪宽度、T+N 领跑策略与诚实落后项），支持一键下载 PNG 与复制中/英/日 Markdown 战报摘要。
+  - **本地浏览器自选星标（`localStorage` + `#watchlist-only-btn`）**：支持在最新选股与按日回看列表中星标收藏股票代码、自动统计今日命中数、一键仅看自选并高亮命中行。
+  - **「AI 领跑区 vs 规则占优区」实时策略超额对照条（`#ai-zone-strip`）**：在「规则榜 vs AI 榜」模块顶部并排可视化所有双轨策略的 T+N 实时超额分化，点击任意卡片直接下钻策略明细。
+- **MCP 2024-11-05 预设投研 Prompt 工作流（`prompts/list` & `prompts/get`）**：
+  - `alphasift mcp` 升级至 **`14` 只读工具 + `4` 资源 + `4` 预设投研 Prompt**（`cn_post_close_audit`、`pattern_walk_forward_check`、`rules_vs_ai_attribution`、`global_market_screen`），面向 Antigravity、Claude Code、Cursor、Codex 与 OpenClaw 提供零交易边界的开箱研究工作流，并对所有参数执行严格类型与安全校验。
+- **全链路防御性与边界鲁棒性加固（64 次提交累计）**：
+  - 完成 `daily_brief`、`market_regime`、`workbench_ui`、`track_record`（含 `track_record_page.html`）、`daily_report` 及 HTML、`pack_features`、`market_digest`、`context`、`valuation_kr`、`snapshots`、`store`、`post_analysis`、`cards`/`overview`、`market_news`、`mcp` 等全栈模块的布尔/非有限数/畸形载荷防崩与严格 RFC 8259 JSON 校验加固。
+  - 全量单元测试扩展至 **846+ 项通过**，同步更新 `server.json` 与 `SKILL.md` / `.github/skills/alphasift/SKILL.md` 镜像。
+
 ## v0.3.2 (2026-11-28)
 
 - **Purged Walk-Forward 时间边界严格隔离与回放联动**：
