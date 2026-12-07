@@ -1,0 +1,748 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5579,
+  "after_filter_count": 6,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "603883",
+      "name": "老百姓",
+      "final_score": 89.1376,
+      "screen_score": 83.22930932,
+      "llm_score": 88.0,
+      "ranking_reason": "145家机构扎堆调研，量比3.31且突破20日平台，均线多头排列顺畅。",
+      "risk_summary": "短期涨幅较大可能面临获利盘回吐压力。",
+      "price": 15.87,
+      "change_pct": 6.51,
+      "amount": 577655966.0,
+      "total_mv": 12166562454.0,
+      "turnover_rate": 4.85,
+      "volume_ratio": 3.31,
+      "pe_ratio": 25.83684478,
+      "pb_ratio": 1.82175528,
+      "industry": "医药商业",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 20.493,
+      "signal_score": 93.1726,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 3.186,
+      "range_20d_pct": 15.1625,
+      "volume_ratio_20d": 2.9707,
+      "body_pct": 6.6532,
+      "pullback_to_ma20_pct": 8.2796,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 37.3008,
+      "max_drawdown_20d_pct": -4.1583,
+      "atr_20_pct": 3.2703,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 51.5417,
+        "liquidity": 100.0,
+        "momentum": 87.1322,
+        "reversal": 5.0,
+        "activity": 82.0784,
+        "stability": 63.6507,
+        "size": 83.3333,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.88,
+      "llm_sector": "医药商业",
+      "llm_theme": "高股息与机构调研共振突破",
+      "llm_tags": [
+        "突破",
+        "高股息",
+        "流动性",
+        "sector:医药商业",
+        "theme:高股息与机构调研共振突破",
+        "style_fit:完美契合长横盘放量突破策略要求"
+      ],
+      "llm_catalysts": [
+        "股份回购推进",
+        "机构密集调研"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘整理20日后放量大阳突破，机构高度关注叠加高分红回购催化。",
+      "llm_style_fit": "完美契合长横盘放量突破策略要求",
+      "llm_watch_items": [
+        "回购执行进度",
+        "医药板块成交持续性"
+      ],
+      "llm_invalidators": [
+        "放量跌破MA20支撑",
+        "药房门诊统筹政策利空"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "600258",
+      "name": "首旅酒店",
+      "final_score": 80.2837,
+      "screen_score": 73.13949303733335,
+      "llm_score": 75.0,
+      "ranking_reason": "PE仅17.8倍估值安全垫厚，放量突破年线带动板块估值修复。",
+      "risk_summary": "商旅及出游消费复苏斜率可能偏缓。",
+      "price": 13.99,
+      "change_pct": 4.64,
+      "amount": 467428284.0,
+      "total_mv": 15621277733.0,
+      "turnover_rate": 3.03,
+      "volume_ratio": 2.13,
+      "pe_ratio": 17.78973025,
+      "pb_ratio": 1.25526706,
+      "industry": "休闲服务",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 17.0711,
+      "signal_score": 79.9749,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 1.7455,
+      "range_20d_pct": 12.1309,
+      "volume_ratio_20d": 1.8798,
+      "body_pct": 5.03,
+      "pullback_to_ma20_pct": 5.565,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 29.1199,
+      "max_drawdown_20d_pct": -3.5088,
+      "atr_20_pct": 3.1237,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 90.375,
+        "liquidity": 83.3333,
+        "momentum": 73.758,
+        "reversal": 5.0,
+        "activity": 72.9854,
+        "stability": 67.677,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.8,
+      "llm_sector": "休闲服务",
+      "llm_theme": "低估值酒店龙头长线走稳",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "突破",
+        "sector:休闲服务",
+        "theme:低估值酒店龙头长线走稳",
+        "style_fit:符合稳健型横盘放量突破选股逻辑"
+      ],
+      "llm_catalysts": [
+        "元旦春节旅游旺季预热",
+        "闲置资金现金管理收益"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "价值因子评分极高，横盘20日后带量突破年线长线筑底完成。",
+      "llm_style_fit": "符合稳健型横盘放量突破选股逻辑",
+      "llm_watch_items": [
+        "RevPAR恢复数据",
+        "假日预订数据"
+      ],
+      "llm_invalidators": [
+        "失守MA20均线",
+        "核心经营数据持续下滑"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality、capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 6.4
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality",
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality",
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "002043",
+      "name": "兔宝宝",
+      "final_score": 76.5143,
+      "screen_score": 68.857188048,
+      "llm_score": 78.0,
+      "ranking_reason": "技术形态扎实突破年线，无负面情报，K线实体饱满动量健康。",
+      "risk_summary": "地产后周期复苏不及预期影响主营需求。",
+      "price": 13.78,
+      "change_pct": 6.41,
+      "amount": 330078836.44,
+      "total_mv": 11434016734.0,
+      "turnover_rate": 3.02,
+      "volume_ratio": 2.64,
+      "pe_ratio": 20.89947991,
+      "pb_ratio": 3.34598459,
+      "industry": "其他建材",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 8.2482,
+      "signal_score": 88.8869,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 2.6826,
+      "range_20d_pct": 16.2521,
+      "volume_ratio_20d": 2.2978,
+      "body_pct": 7.3209,
+      "pullback_to_ma20_pct": 8.053,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 33.7113,
+      "max_drawdown_20d_pct": -4.0,
+      "atr_20_pct": 4.1401,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 48.4583,
+        "liquidity": 50.0,
+        "momentum": 82.6243,
+        "reversal": 5.0,
+        "activity": 75.2635,
+        "stability": 63.4364,
+        "size": 66.6667,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.82,
+      "llm_sector": "其他建材",
+      "llm_theme": "年线突破与平台整理修复",
+      "llm_tags": [
+        "突破",
+        "趋势",
+        "sector:其他建材",
+        "theme:年线突破与平台整理修复",
+        "style_fit:高度契合横盘突破与年线起爆特征"
+      ],
+      "llm_catalysts": [
+        "地产链政策支持",
+        "产业投资基金赋能"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "充分横盘20日后放量长阳突破年线，量比2.64均线顺畅向上。",
+      "llm_style_fit": "高度契合横盘突破与年线起爆特征",
+      "llm_watch_items": [
+        "年线站稳确认度",
+        "建材需求高频数据"
+      ],
+      "llm_invalidators": [
+        "假突破跌回年线下方",
+        "成交量急剧萎缩"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 4,
+      "code": "002956",
+      "name": "西麦食品",
+      "final_score": 71.5261,
+      "screen_score": 67.21023362933335,
+      "llm_score": 68.0,
+      "ranking_reason": "食品板块逆市走强形成协同，整理天数达标但尚未形成大幅向上脱离。",
+      "risk_summary": "原材料成本波动及终端动销竞争加剧。",
+      "price": 20.45,
+      "change_pct": 4.87,
+      "amount": 221351670.72,
+      "total_mv": 6391558318.0,
+      "turnover_rate": 3.51,
+      "volume_ratio": 2.73,
+      "pe_ratio": 24.00734704,
+      "pb_ratio": 3.70172242,
+      "industry": "食品",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 21.9439,
+      "signal_score": 93.6804,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -0.3897,
+      "range_20d_pct": 19.887,
+      "volume_ratio_20d": 2.4362,
+      "body_pct": 5.0874,
+      "pullback_to_ma20_pct": 7.4732,
+      "consolidation_days_20d": 13,
+      "volatility_20d_pct": 42.3024,
+      "max_drawdown_20d_pct": -10.0798,
+      "atr_20_pct": 3.8191,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 35.0,
+        "liquidity": 33.3333,
+        "momentum": 85.4115,
+        "reversal": 5.0,
+        "activity": 77.4359,
+        "stability": 68.6316,
+        "size": 50.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.75,
+      "llm_sector": "食品",
+      "llm_theme": "大众消费复苏与板块共振",
+      "llm_tags": [
+        "趋势",
+        "事件",
+        "sector:食品",
+        "theme:大众消费复苏与板块共振",
+        "style_fit:符合均线顺畅与平台蓄势标准但突破力度稍弱"
+      ],
+      "llm_catalysts": [
+        "快消品旺季备货",
+        "渠道下沉增量"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘整理13日，受益于食品饮料板块资金逆市流入带来的修复机会。",
+      "llm_style_fit": "符合均线顺畅与平台蓄势标准但突破力度稍弱",
+      "llm_watch_items": [
+        "食品饮料板块资金动向",
+        "新品推广反馈"
+      ],
+      "llm_invalidators": [
+        "板块热度快速退潮",
+        "跌破平台下轨"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 5,
+      "code": "002033",
+      "name": "丽江股份",
+      "final_score": 54.5757,
+      "screen_score": 54.959531002666665,
+      "llm_score": 58.0,
+      "ranking_reason": "成交额偏小且未实现实质性脱离，60日动量为负拖累整体排序。",
+      "risk_summary": "冬季属于西南高海拔景区淡季，基本面催化偏弱。",
+      "price": 8.38,
+      "change_pct": 3.33,
+      "amount": 172108892.61,
+      "total_mv": 4604732158.0,
+      "turnover_rate": 3.78,
+      "volume_ratio": 2.22,
+      "pe_ratio": 18.54839269,
+      "pb_ratio": 1.77547428,
+      "industry": "休闲服务",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -8.3151,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -0.8284,
+      "range_20d_pct": 5.9343,
+      "volume_ratio_20d": 2.3766,
+      "body_pct": 3.8414,
+      "pullback_to_ma20_pct": 2.0955,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 19.5877,
+      "max_drawdown_20d_pct": -3.7126,
+      "atr_20_pct": 1.6766,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 76.9167,
+        "liquidity": 16.6667,
+        "momentum": 59.58,
+        "reversal": 5.0,
+        "activity": 76.0938,
+        "stability": 69.21,
+        "size": 16.6667,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.7,
+      "llm_sector": "休闲服务",
+      "llm_theme": "景区低位弱势震荡筑底",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "sector:休闲服务",
+        "theme:景区低位弱势震荡筑底",
+        "style_fit:具备横盘但突破力度不足，偏向弱势防御"
+      ],
+      "llm_catalysts": [
+        "冰雪旅游主题催化",
+        "索道客流超预期"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘时间充分但动量较弱，处于均线纠缠中的防御性补涨。",
+      "llm_style_fit": "具备横盘但突破力度不足，偏向弱势防御",
+      "llm_watch_items": [
+        "景区客流恢复率",
+        "跟风首旅联动效果"
+      ],
+      "llm_invalidators": [
+        "跌破低位震荡箱体",
+        "成交量持续低迷"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [
+        "portfolio_sector_concentration:休闲服务"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 5.0,
+      "portfolio_flags": [
+        "portfolio_sector_concentration:休闲服务",
+        "portfolio_sector_cap:休闲服务"
+      ],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.4
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "5cdc40ab4be8-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "大盘普跌下消费与医药防御板块放量异动，适合横盘突破策略筛选强个股。",
+  "llm_selection_logic": "优先横盘超10天且放量有效突破标的，重奖机构共识与分红回购，一票否决诉讼等红旗标的。",
+  "llm_portfolio_risk": "消费及内需标的集中度偏高，受宏观消费复苏节奏及板块冲高回落风险影响较大。",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=6",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 4 candidates)",
+    "LLM context truncated: trimmed=candidate_collected_context"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 38,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [
+    "Portfolio concentration bucket=休闲服务: penalized=1, codes=002033:休闲服务(-5.0)",
+    "Portfolio concentration bucket=消费: penalized=1, codes=002570:食品(-5.0)",
+    "Portfolio hard cap bucket=休闲服务: max=1, deferred=002033",
+    "Portfolio hard cap bucket=消费: max=1, deferred=002570"
+  ],
+  "saved_path": "track/data/runs/5cdc40ab4be8-ai.json",
+  "created_at": "2026-12-07T10:40:07.006210+00:00",
+  "portfolio_topic_exposure": {
+    "休闲服务": {
+      "count": 2,
+      "share_pct": 40.0,
+      "codes": [
+        "600258",
+        "002033"
+      ],
+      "overconcentrated": true
+    },
+    "医药": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "603883"
+      ],
+      "overconcentrated": false
+    },
+    "地产链": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "002043"
+      ],
+      "overconcentrated": false
+    },
+    "消费": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "002956"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [
+    "休闲服务"
+  ],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 38
+  },
+  "daily_quality_flag_counts": {}
+}
