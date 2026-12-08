@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import base64
 import hashlib
+import hmac
 import html
 import json
 import math
+import os
 from dataclasses import asdict
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -56,6 +59,14 @@ from alphasift.workbench_ui import render_workbench_html
 
 _MAX_POST_BODY_BYTES = 32_768
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_API_REDACTED_PATH_KEYS = frozenset({
+    "saved_path",
+    "path",
+    "report_path",
+    "fallback_snapshot_path",
+    "daily_history_cache_dir",
+    "directory",
+})
 
 
 def build_api_response(
@@ -122,13 +133,16 @@ def build_api_response(
                 "strategy": strategy_arg,
             }
         try:
-            return 200, build_overview(
-                config,
-                strategy_name=strategy_arg,
-                runs_limit=_int_param(params, "runs_limit", 5, min_val=1, max_val=200),
-                live_data_check=_bool_param(params, "live", False),
-                strategy_match=_strategy_match_params(params),
-                match_limit=_int_param(params, "match_limit", 5, min_val=1, max_val=100),
+            return 200, _redact_api_paths(
+                build_overview(
+                    config,
+                    strategy_name=strategy_arg,
+                    runs_limit=_int_param(params, "runs_limit", 5, min_val=1, max_val=200),
+                    live_data_check=_bool_param(params, "live", False),
+                    strategy_match=_strategy_match_params(params),
+                    match_limit=_int_param(params, "match_limit", 5, min_val=1, max_val=100),
+                ),
+                data_dir=config.data_dir,
             )
         except ValueError as exc:
             return 400, {"error": "invalid_request", "message": str(exc)}
@@ -219,17 +233,20 @@ def build_api_response(
                 "message": str(exc),
                 "strategy": strategy_name or "",
             }
-        return 200, {
-            "schema_version": 1,
-            "status": result.get("status"),
-            "config": result.get("config", {}),
-            "strategy_requirements": result.get("strategy_requirements", {}),
-            "strategy_coverage": result.get("strategy_coverage", []),
-            "strategy_readiness_summary": result.get("strategy_readiness_summary", {}),
-            "health_summary": result.get("health_summary", {}),
-            "freshness_summary": result.get("freshness_summary", {}),
-            "recommendations": result.get("recommendations", []),
-        }
+        return 200, _redact_api_paths(
+            {
+                "schema_version": 1,
+                "status": result.get("status"),
+                "config": result.get("config", {}),
+                "strategy_requirements": result.get("strategy_requirements", {}),
+                "strategy_coverage": result.get("strategy_coverage", []),
+                "strategy_readiness_summary": result.get("strategy_readiness_summary", {}),
+                "health_summary": result.get("health_summary", {}),
+                "freshness_summary": result.get("freshness_summary", {}),
+                "recommendations": result.get("recommendations", []),
+            },
+            data_dir=config.data_dir,
+        )
     if path == "/strategy-templates":
         return 200, {"schema_version": 1, "templates": list_strategy_templates()}
     if path == "/strategy-template":
@@ -270,14 +287,17 @@ def build_api_response(
             strategy=_single(params, "strategy") or None,
         )
     if path == "/runs":
-        return 200, {
-            "schema_version": 1,
-            "runs": list_saved_runs(
-                data_dir=config.data_dir,
-                limit=_int_param(params, "limit", 20, min_val=1, max_val=200),
-                strategy=_single(params, "strategy") or None,
-            ),
-        }
+        return 200, _redact_api_paths(
+            {
+                "schema_version": 1,
+                "runs": list_saved_runs(
+                    data_dir=config.data_dir,
+                    limit=_int_param(params, "limit", 20, min_val=1, max_val=200),
+                    strategy=_single(params, "strategy") or None,
+                ),
+            },
+            data_dir=config.data_dir,
+        )
     if path == "/report":
         run_ref = _single(params, "run")
         if not run_ref:
@@ -287,11 +307,18 @@ def build_api_response(
             run = load_screen_result(safe_run_path, data_dir=config.data_dir)
         except ValueError as exc:
             return 400, {"error": "invalid_run_id", "message": str(exc), "run": run_ref}
-        except FileNotFoundError as exc:
-            return 404, {"error": "run_not_found", "message": str(exc), "run": run_ref}
-        return 200, build_run_report_payload(
-            run,
-            max_picks=_int_param(params, "max_picks", 10, min_val=1, max_val=200),
+        except FileNotFoundError:
+            return 404, {
+                "error": "run_not_found",
+                "message": f"Saved run '{run_ref}' was not found.",
+                "run": run_ref,
+            }
+        return 200, _redact_api_paths(
+            build_run_report_payload(
+                run,
+                max_picks=_int_param(params, "max_picks", 10, min_val=1, max_val=200),
+            ),
+            data_dir=config.data_dir,
         )
     if path == "/doctor/data-sources":
         try:
@@ -308,12 +335,15 @@ def build_api_response(
             )
         except ValueError as exc:
             return 400, {"error": "invalid_request", "message": str(exc)}
-        return 200, result.to_dict()
+        return 200, _redact_api_paths(result.to_dict(), data_dir=config.data_dir)
     if path == "/doctor/radar":
         try:
-            return 200, doctor_radar_readiness(
-                config,
-                trade_date=_single(params, "trade_date") or None,
+            return 200, _redact_api_paths(
+                doctor_radar_readiness(
+                    config,
+                    trade_date=_single(params, "trade_date") or None,
+                ),
+                data_dir=config.data_dir,
             )
         except ValueError as exc:
             return 400, {"error": "invalid_request", "message": str(exc)}
@@ -605,21 +635,150 @@ def _is_loopback_host(host: str) -> bool:
     return cleaned in _LOOPBACK_HOSTS
 
 
-def _is_allowed_local_origin(origin: str) -> bool:
+def _parse_allowed_hosts(extra_hosts: Iterable[str] | str | None = None) -> frozenset[str]:
+    """Return allowed HTTP Host / Origin hostnames (always includes loopback hosts)."""
+    hosts = set(_LOOPBACK_HOSTS)
+    raw = os.environ.get("ALPHASIFT_ALLOWED_HOSTS", "") if extra_hosts is None else extra_hosts
+    items = raw.split(",") if isinstance(raw, str) else list(raw)
+    for item in items:
+        if not isinstance(item, str):
+            continue
+        cleaned = item.strip().lower()
+        if cleaned.startswith("[") and cleaned.endswith("]"):
+            cleaned = cleaned[1:-1].strip()
+        if (
+            not cleaned
+            or "*" in cleaned
+            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in cleaned)
+            or any(ch in cleaned for ch in ("@", "/", "\\", "?", "#"))
+        ):
+            continue
+        probe = f"[{cleaned}]" if ":" in cleaned else cleaned
+        try:
+            parsed = urlparse(f"http://{probe}")
+            hostname = (parsed.hostname or "").lower()
+            _ = parsed.port
+        except ValueError:
+            continue
+        if hostname and hostname == cleaned and parsed.path == "" and parsed.username is None:
+            hosts.add(hostname)
+    return frozenset(hosts)
+
+
+def _is_allowed_host_header(
+    host_header: str,
+    *,
+    allowed_hosts: frozenset[str] = _LOOPBACK_HOSTS,
+) -> bool:
+    """Strictly validate an HTTP Host header against the allowed hostnames."""
+    if not isinstance(host_header, str):
+        return False
+    text = host_header.strip()
+    if (
+        not text
+        or text.endswith(":")
+        or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in text)
+        or any(ch in text for ch in ("@", "/", "\\", "?", "#"))
+    ):
+        return False
+    try:
+        parsed = urlparse(f"http://{text}")
+        hostname = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return False
+    if port is not None and (port < 1 or port > 65535):
+        return False
+    return (
+        bool(hostname)
+        and parsed.username is None
+        and parsed.password is None
+        and parsed.path == ""
+        and parsed.params == ""
+        and parsed.query == ""
+        and parsed.fragment == ""
+        and hostname in allowed_hosts
+    )
+
+
+def _is_allowed_local_origin(
+    origin: str,
+    *,
+    allowed_hosts: frozenset[str] = _LOOPBACK_HOSTS,
+) -> bool:
     text = str(origin or "").strip()
     if not text:
         return True
     try:
         parsed = urlparse(text)
         hostname = (parsed.hostname or "").lower()
+        port = parsed.port
     except ValueError:
+        return False
+    if port is not None and (port < 1 or port > 65535):
         return False
     return (
         parsed.scheme.lower() in {"http", "https"}
         and parsed.username is None
         and parsed.password is None
-        and hostname in _LOOPBACK_HOSTS
+        and parsed.path == ""
+        and parsed.params == ""
+        and parsed.query == ""
+        and parsed.fragment == ""
+        and hostname in allowed_hosts
     )
+
+
+def _extract_request_token(headers: Any) -> str:
+    """Extract an optional bearer or X-AlphaSift-Token header value."""
+    auth_values = headers.get_all("Authorization") or []
+    if len(auth_values) == 1:
+        raw_auth = str(auth_values[0]).strip()
+        parts = raw_auth.split(None, 1)
+        if len(parts) == 2 and parts[0].lower() == "bearer":
+            token = parts[1].strip()
+            if token:
+                return token
+    token_values = headers.get_all("X-AlphaSift-Token") or []
+    if len(token_values) == 1:
+        token = str(token_values[0]).strip()
+        if token:
+            return token
+    return ""
+
+
+def _sanitize_local_path_value(value: Any, *, data_dir: Path) -> str:
+    """Convert local filesystem paths to safe relative-to-data_dir or basename strings."""
+    if value is None:
+        return ""
+    raw = str(value).strip()
+    if not raw:
+        return ""
+    try:
+        data_root = data_dir.resolve()
+        candidate = Path(raw).resolve()
+        if candidate.is_relative_to(data_root):
+            rel = candidate.relative_to(data_root).as_posix()
+            return rel if rel and rel != "." else data_root.name
+    except (OSError, ValueError):
+        pass
+    normalized = raw.replace("\\", "/").rstrip("/")
+    return normalized.rsplit("/", 1)[-1] if "/" in normalized else normalized
+
+
+def _redact_api_paths(payload: Any, *, data_dir: Path) -> Any:
+    """Recursively strip host-absolute filesystem paths from HTTP API JSON payloads."""
+    if isinstance(payload, dict):
+        out: dict[str, Any] = {}
+        for key, val in payload.items():
+            if key in _API_REDACTED_PATH_KEYS and isinstance(val, (str, Path)):
+                out[key] = _sanitize_local_path_value(val, data_dir=data_dir)
+            else:
+                out[key] = _redact_api_paths(val, data_dir=data_dir)
+        return out
+    if isinstance(payload, list):
+        return [_redact_api_paths(item, data_dir=data_dir) for item in payload]
+    return payload
 
 
 def build_screen_post_response(
@@ -757,7 +916,7 @@ def build_screen_post_response(
     resp_payload: dict[str, Any] = {
         "schema_version": 1,
         "saved": save_run,
-        "result": asdict(result),
+        "result": _redact_api_paths(asdict(result), data_dir=config.data_dir),
     }
     if wf_steps:
         resp_payload["filter_waterfall"] = wf_steps
@@ -773,6 +932,8 @@ def serve_api(
     port: int = 8765,
     open_browser: bool = False,
     allow_screen: bool | None = None,
+    allowed_hosts: Iterable[str] | str | None = None,
+    api_token: str | None = None,
 ) -> None:
     """Start the local AlphaSift HTTP API and Workbench UI."""
     clean_host = safe_text(host) or "127.0.0.1"
@@ -782,7 +943,12 @@ def serve_api(
     if eff_port < 0 or eff_port > 65535:
         raise ValueError(f"Invalid port: {port!r}")
     eff_allow_screen = _is_loopback_host(clean_host) if allow_screen is None else (safe_bool(allow_screen) is True)
-    handler = _handler_for_config(config, allow_screen=eff_allow_screen)
+    handler = _handler_for_config(
+        config,
+        allow_screen=eff_allow_screen,
+        allowed_hosts=allowed_hosts,
+        api_token=api_token,
+    )
     server = ThreadingHTTPServer((clean_host, eff_port), handler)
     display_host = (
         "127.0.0.1"
@@ -804,9 +970,58 @@ def serve_api(
         server.server_close()
 
 
-def _handler_for_config(config: Config, *, allow_screen: bool = True):
+def _handler_for_config(
+    config: Config,
+    *,
+    allow_screen: bool = True,
+    allowed_hosts: Iterable[str] | str | None = None,
+    api_token: str | None = None,
+):
+    eff_allowed_hosts = _parse_allowed_hosts(allowed_hosts)
+    eff_api_token = (
+        os.environ.get("ALPHASIFT_API_TOKEN", "").strip()
+        if api_token is None
+        else str(api_token).strip()
+    )
+
     class AlphaSiftApiHandler(BaseHTTPRequestHandler):
         server_version = "AlphaSiftAPI/1"
+
+        def _validate_request_security(self, *, path: str, send_body: bool) -> bool:
+            host_headers = self.headers.get_all("Host") or []
+            if len(host_headers) != 1 or not _is_allowed_host_header(
+                host_headers[0], allowed_hosts=eff_allowed_hosts
+            ):
+                self._send_json(
+                    403,
+                    {"error": "forbidden_host", "message": "Request Host header is not allowed."},
+                    send_body=send_body,
+                )
+                return False
+            origin_headers = self.headers.get_all("Origin") or []
+            if len(origin_headers) > 1 or (
+                len(origin_headers) == 1
+                and not _is_allowed_local_origin(origin_headers[0], allowed_hosts=eff_allowed_hosts)
+            ):
+                self._send_json(
+                    403,
+                    {"error": "forbidden_origin", "message": "Cross-origin requests are not allowed."},
+                    send_body=send_body,
+                )
+                return False
+            if eff_api_token and path != "/health":
+                provided = _extract_request_token(self.headers)
+                if not provided or not hmac.compare_digest(
+                    provided.encode("utf-8"), eff_api_token.encode("utf-8")
+                ):
+                    self._send_json(
+                        401,
+                        {"error": "unauthorized", "message": "Missing or invalid API token."},
+                        extra_headers={"WWW-Authenticate": 'Bearer realm="AlphaSift"'},
+                        send_body=send_body,
+                    )
+                    return False
+            return True
 
         def do_GET(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler.
             self._serve_request(send_body=True)
@@ -816,14 +1031,10 @@ def _handler_for_config(config: Config, *, allow_screen: bool = True):
 
         def do_POST(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler.
             parsed = urlparse(self.path)
+            if not self._validate_request_security(path=parsed.path, send_body=True):
+                return
             if parsed.path != "/api/screen":
                 self._send_json(404, {"error": "not_found", "path": parsed.path})
-                return
-            if not _is_allowed_local_origin(self.headers.get("Origin", "")):
-                self._send_json(
-                    403,
-                    {"error": "forbidden_origin", "message": "Cross-origin POST requests are not allowed."},
-                )
                 return
             raw_len = self.headers.get("Content-Length")
             if raw_len is not None:
@@ -858,6 +1069,8 @@ def _handler_for_config(config: Config, *, allow_screen: bool = True):
 
         def _serve_request(self, *, send_body: bool) -> None:
             parsed = urlparse(self.path)
+            if not self._validate_request_security(path=parsed.path, send_body=send_body):
+                return
             vary_accept = parsed.path == "/"
             try:
                 if parsed.path in {"/ui", "/daily-report.html"} or (
@@ -899,8 +1112,7 @@ def _handler_for_config(config: Config, *, allow_screen: bool = True):
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
-            if vary_accept:
-                self.send_header("Vary", "Accept")
+            self.send_header("Vary", "Accept, Origin" if vary_accept else "Origin")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
@@ -921,15 +1133,18 @@ def _handler_for_config(config: Config, *, allow_screen: bool = True):
             payload: dict[str, Any],
             *,
             vary_accept: bool = False,
+            extra_headers: dict[str, str] | None = None,
             send_body: bool = True,
         ) -> None:
             body = dumps_strict_json(payload, indent=2).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
-            if vary_accept:
-                self.send_header("Vary", "Accept")
+            self.send_header("Vary", "Accept, Origin" if vary_accept else "Origin")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if extra_headers:
+                for hdr_k, hdr_v in extra_headers.items():
+                    self.send_header(hdr_k, hdr_v)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             if send_body:

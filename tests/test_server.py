@@ -743,14 +743,14 @@ def test_http_workbench_ui_content_negotiation_security_headers_and_js_syntax(tm
             assert "'unsafe-inline'" not in csp.split("style-src")[0]
             assert "AlphaSift" in resp.read().decode("utf-8")
 
-        # 2. GET / with Accept: text/html serves Workbench UI + Vary: Accept
+        # 2. GET / with Accept: text/html serves Workbench UI + Vary: Accept, Origin
         req_html = urllib.request.Request(
             f"http://127.0.0.1:{port}/",
             headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"},
         )
         with urllib.request.urlopen(req_html, timeout=5) as resp:
             assert "text/html" in resp.headers.get("Content-Type", "")
-            assert resp.headers.get("Vary") == "Accept"
+            assert resp.headers.get("Vary") == "Accept, Origin"
 
         # 3. GET / with Accept: text/html;q=0, application/json OR ?format=json serves pure JSON without wildcard CORS
         req_qzero = urllib.request.Request(
@@ -759,7 +759,7 @@ def test_http_workbench_ui_content_negotiation_security_headers_and_js_syntax(tm
         )
         with urllib.request.urlopen(req_qzero, timeout=5) as resp:
             assert "application/json" in resp.headers.get("Content-Type", "")
-            assert resp.headers.get("Vary") == "Accept"
+            assert resp.headers.get("Vary") == "Accept, Origin"
             assert resp.headers.get("Access-Control-Allow-Origin") is None
 
         req_json = urllib.request.Request(
@@ -1406,6 +1406,198 @@ assert.strictEqual(api.buildTunerOverridesPayload(null), null);
 """
     proc = subprocess.run([node, "-e", runner], input=json.dumps([full_js, js_slice]), capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
+
+
+def test_http_host_origin_dns_rebinding_path_redaction_and_token_auth(tmp_path):
+    import http.client
+    from http.server import ThreadingHTTPServer
+    import json
+    import threading
+    import alphasift.server as server_mod
+
+    save_screen_result(
+        ScreenResult(
+            strategy="dual_low",
+            market="cn",
+            run_id="demo-20261207-run001",
+            snapshot_source="sina",
+            picks=[Pick(rank=1, code="000001", name="平安银行", final_score=80, screen_score=80)],
+        ),
+        data_dir=tmp_path,
+    )
+    cfg = _config(tmp_path)
+
+    # Unit checks for Host & Origin validators
+    assert server_mod._is_allowed_host_header("127.0.0.1:8765") is True
+    assert server_mod._is_allowed_host_header("localhost:8765") is True
+    assert server_mod._is_allowed_host_header("[::1]:8765") is True
+    assert server_mod._is_allowed_host_header("[::1]") is True
+    for bad_host in (
+        "",
+        "attacker-rebind.example.net",
+        "attacker-rebind.example.net:8765",
+        "localhost.evil.com:8765",
+        "127.0.0.1.evil.com",
+        "192.168.1.50:8765",
+        "0.0.0.0:8765",
+        "127.0.0.1@evil.example",
+        "127.0.0.1:99999",
+        "127.0.0.1:",
+        "127.0.0.1:8765/runs",
+    ):
+        assert server_mod._is_allowed_host_header(bad_host) is False, f"Should reject host: {bad_host!r}"
+
+    assert server_mod._is_allowed_local_origin("null") is False
+    assert server_mod._is_allowed_local_origin("http://127.0.0.1:8765/path") is False
+    assert server_mod._is_allowed_local_origin("http://127.0.0.1:8765") is True
+    parsed_hosts = server_mod._parse_allowed_hosts("quant.internal, *, bad/host, 10.0.0.5")
+    assert "quant.internal" in parsed_hosts and "10.0.0.5" in parsed_hosts and "*" not in parsed_hosts
+
+    # 1. Default loopback-protected server (no API token)
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        server_mod._handler_for_config(cfg, allow_screen=True, api_token="", allowed_hosts=""),
+    )
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+
+        # Evil DNS-rebind Host blocked across GET, HEAD, and POST
+        for method, route in (
+            ("GET", "/runs"),
+            ("GET", "/report?run=demo-20261207-run001"),
+            ("GET", "/strategies"),
+            ("GET", "/ui"),
+            ("HEAD", "/runs"),
+            ("POST", "/api/screen"),
+        ):
+            conn.request(
+                method,
+                route,
+                body=b"{}" if method == "POST" else None,
+                headers={"Host": "attacker-rebind.example.net"},
+            )
+            resp = conn.getresponse()
+            raw = resp.read().decode("utf-8")
+            assert resp.status == 403, f"{method} {route} expected 403, got {resp.status}"
+            assert resp.getheader("Vary") == "Origin"
+            if method != "HEAD":
+                assert json.loads(raw)["error"] == "forbidden_host"
+
+        # Cross-origin Origin header blocked on GET and HEAD (including Origin: null)
+        for bad_origin in ("https://evil.example", "null"):
+            for method, route in (("GET", "/runs"), ("GET", "/report?run=demo-20261207-run001"), ("HEAD", "/strategies")):
+                conn.request(method, route, headers={"Origin": bad_origin})
+                resp = conn.getresponse()
+                raw = resp.read().decode("utf-8")
+                assert resp.status == 403
+                assert resp.getheader("Access-Control-Allow-Origin") is None
+                if method != "HEAD":
+                    assert json.loads(raw)["error"] == "forbidden_origin"
+
+        # Legitimate loopback GET succeeds AND redacts host-absolute filesystem paths
+        conn.request("GET", "/runs", headers={"Origin": f"http://localhost:{port}"})
+        r_runs = conn.getresponse()
+        runs_raw = r_runs.read().decode("utf-8")
+        assert r_runs.status == 200
+        assert r_runs.getheader("Vary") == "Origin"
+        assert r_runs.getheader("Access-Control-Allow-Origin") is None
+        assert str(tmp_path) not in runs_raw
+        runs_data = json.loads(runs_raw)
+        assert runs_data["runs"][0]["path"] == "runs/demo-20261207-run001.json"
+
+        conn.request("GET", "/report?run=demo-20261207-run001")
+        r_rep = conn.getresponse()
+        rep_raw = r_rep.read().decode("utf-8")
+        assert r_rep.status == 200
+        assert str(tmp_path) not in rep_raw
+        rep_data = json.loads(rep_raw)
+        assert rep_data["run"]["saved_path"] == "runs/demo-20261207-run001.json"
+
+        # 404 run_not_found also leaks no host filesystem path
+        conn.request("GET", "/report?run=does-not-exist-999")
+        r_404 = conn.getresponse()
+        raw_404 = r_404.read().decode("utf-8")
+        assert r_404.status == 404
+        assert str(tmp_path) not in raw_404
+
+        # Doctor endpoints also redact local directories
+        conn.request("GET", "/doctor/data-sources")
+        r_doc = conn.getresponse()
+        doc_raw = r_doc.read().decode("utf-8")
+        assert r_doc.status == 200
+        assert str(tmp_path) not in doc_raw
+
+        conn.request("GET", "/doctor/radar")
+        r_rad = conn.getresponse()
+        rad_raw = r_rad.read().decode("utf-8")
+        assert r_rad.status == 200
+        assert str(tmp_path) not in rad_raw
+        conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    # 2. Opt-in API token + custom allowed Host
+    secret_tok = "unit-test-token-9f2a"
+    server2 = ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        server_mod._handler_for_config(
+            cfg,
+            allow_screen=True,
+            allowed_hosts="quant.internal",
+            api_token=secret_tok,
+        ),
+    )
+    port2 = server2.server_address[1]
+    thread2 = threading.Thread(target=server2.serve_forever, daemon=True)
+    thread2.start()
+    try:
+        conn2 = http.client.HTTPConnection("127.0.0.1", port2, timeout=5)
+
+        # /health stays accessible for container healthchecks without token
+        conn2.request("GET", "/health")
+        r_h = conn2.getresponse()
+        assert r_h.status == 200
+        r_h.read()
+
+        # Non-health endpoints require token
+        conn2.request("GET", "/runs")
+        r_unauth = conn2.getresponse()
+        assert r_unauth.status == 401
+        assert "Bearer" in (r_unauth.getheader("WWW-Authenticate") or "")
+        assert json.loads(r_unauth.read().decode("utf-8"))["error"] == "unauthorized"
+
+        conn2.request("GET", "/runs", headers={"Authorization": "Bearer wrong-token"})
+        r_wrong = conn2.getresponse()
+        assert r_wrong.status == 401
+        r_wrong.read()
+
+        # Valid Bearer token + opt-in Host header succeeds
+        conn2.request(
+            "GET",
+            "/runs",
+            headers={
+                "Host": "quant.internal:8765",
+                "Origin": "https://quant.internal:8765",
+                "Authorization": f"Bearer {secret_tok}",
+            },
+        )
+        r_bearer = conn2.getresponse()
+        assert r_bearer.status == 200
+        r_bearer.read()
+
+        # Valid X-AlphaSift-Token header succeeds
+        conn2.request("GET", "/strategies", headers={"X-AlphaSift-Token": secret_tok})
+        r_hdr = conn2.getresponse()
+        assert r_hdr.status == 200
+        r_hdr.read()
+        conn2.close()
+    finally:
+        server2.shutdown()
+        server2.server_close()
 
 
 
