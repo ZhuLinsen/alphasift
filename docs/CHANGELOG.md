@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Security (Workbench HTTP API DNS Rebinding & Path Disclosure Fix — reported by `Redheart9724`)**：
+  - 在 `alphasift/server.py` 全部 `GET`/`HEAD`/`POST` 路由统一启用严格 `Host` 头白名单校验（默认仅放行 `127.0.0.1`、`localhost`、`[::1]`，拦截 DNS Rebinding 及未授权局域网 Host 请求返回 `403 forbidden_host`；反向代理场景可通过 `ALPHASIFT_ALLOWED_HOSTS` 显式放行）。
+  - 将 `Origin` 校验扩展至全部 `GET`/`HEAD`/`POST` 路由（跨源或 `Origin: null` 返回 `403 forbidden_origin`），并统一响应 `Vary: Origin`（根路径 `Vary: Accept, Origin`）。
+  - 新增可选 `ALPHASIFT_API_TOKEN` 鉴权（支持 `Authorization: Bearer` 与 `X-AlphaSift-Token`，常量时间校验，覆盖 `/health` 之外全部端点）。
+  - 在 HTTP API 边界脱敏宿主机绝对路径（`/runs`、`/report`、`/overview`、`/doctor/*`、`/strategy-readiness`、`/api/screen` 中的 `saved_path` / `path` / `report_path` / 目录路径与 `404 run_not_found` 错误信息不再暴露宿主机绝对路径）。
+
 ## v0.4.0 (2026-12-05)
 
 - **公开看板三大高转化与留存交互特性（`https://alphasift.zhulinsen.tech/`）**：
