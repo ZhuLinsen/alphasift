@@ -1,0 +1,607 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5580,
+  "after_filter_count": 4,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "600479",
+      "name": "千金药业",
+      "final_score": 77.1003,
+      "screen_score": 70.83380384,
+      "llm_score": 82.0,
+      "ranking_reason": "横盘17天突破年线，量比2.76放大健康，获4款药品证书催化明显",
+      "risk_summary": "短期涨幅较大可能遭遇前高阻力压制",
+      "price": 10.98,
+      "change_pct": 8.71,
+      "amount": 448275206.0,
+      "total_mv": 5404465976.0,
+      "turnover_rate": 9.55,
+      "volume_ratio": 2.76,
+      "pe_ratio": 15.15376251,
+      "pb_ratio": 1.74396854,
+      "industry": "中药生产",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -19.4415,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 0.8264,
+      "range_20d_pct": 14.657,
+      "volume_ratio_20d": 2.8524,
+      "body_pct": 8.7129,
+      "pullback_to_ma20_pct": 8.268,
+      "consolidation_days_20d": 17,
+      "volatility_20d_pct": 43.5285,
+      "max_drawdown_20d_pct": -9.8513,
+      "atr_20_pct": 2.878,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 67.875,
+        "liquidity": 100.0,
+        "momentum": 58.9848,
+        "reversal": 5.0,
+        "activity": 73.756,
+        "stability": 53.07,
+        "size": 50.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "中药生产",
+      "llm_theme": "横盘突破+批件催化",
+      "llm_tags": [
+        "价值",
+        "趋势",
+        "事件",
+        "sector:中药生产",
+        "theme:横盘突破+批件催化",
+        "style_fit:完美契合长横盘放量突破且站上MA20策略"
+      ],
+      "llm_catalysts": [
+        "新药获批上市",
+        "突破年线资金跟进"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘17日放量突破年线，叠加获得新药批件，均线修复顺畅",
+      "llm_style_fit": "完美契合长横盘放量突破且站上MA20策略",
+      "llm_watch_items": [
+        "年线上方站稳情况",
+        "新药放量销售进展"
+      ],
+      "llm_invalidators": [
+        "跌破MA20支撑",
+        "冲高回落放量收阴"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "300973",
+      "name": "立高食品",
+      "final_score": 62.3477,
+      "screen_score": 55.57942204400001,
+      "llm_score": 68.0,
+      "ranking_reason": "整理12天且量比放大显著，惟尚未形成标准有效向上突破",
+      "risk_summary": "突破率仍为微负，振幅过大易引发筹码松动",
+      "price": 23.88,
+      "change_pct": 8.89,
+      "amount": 180536017.39,
+      "total_mv": 4043855319.0,
+      "turnover_rate": 6.35,
+      "volume_ratio": 4.74,
+      "pe_ratio": 19.69220096,
+      "pb_ratio": 1.600882,
+      "industry": "食品",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -12.2704,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -0.5,
+      "range_20d_pct": 27.7332,
+      "volume_ratio_20d": 4.2925,
+      "body_pct": 8.5948,
+      "pullback_to_ma20_pct": 9.0859,
+      "consolidation_days_20d": 12,
+      "volatility_20d_pct": 52.4409,
+      "max_drawdown_20d_pct": -13.036,
+      "atr_20_pct": 3.9782,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 67.2083,
+        "liquidity": 25.0,
+        "momentum": 60.497,
+        "reversal": 5.0,
+        "activity": 78.4698,
+        "stability": 47.4884,
+        "size": 25.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.75,
+      "llm_sector": "食品",
+      "llm_theme": "低位放量+股权增持",
+      "llm_tags": [
+        "事件",
+        "流动性",
+        "sector:食品",
+        "theme:低位放量+股权增持",
+        "style_fit:整理周期达标且放量明显，但K线稳定性偏弱"
+      ],
+      "llm_catalysts": [
+        "餐饮供应链复苏",
+        "控股子公司业绩并表"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘12天获放量4.7倍暴拉，增持子公司股权增强协同",
+      "llm_style_fit": "整理周期达标且放量明显，但K线稳定性偏弱",
+      "llm_watch_items": [
+        "MA20上方回踩承接",
+        "日常关联交易进展"
+      ],
+      "llm_invalidators": [
+        "量能快速萎缩回跌",
+        "破位均线平台"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "600906",
+      "name": "财达证券",
+      "final_score": 60.292,
+      "screen_score": 62.15339995200001,
+      "llm_score": 60.0,
+      "ranking_reason": "整理时长充分达20天，但涨幅与突破位偏弱且缺乏个股独立催化",
+      "risk_summary": "非银板块近期资金有持续流出迹象，且审计合伙人变更",
+      "price": 5.78,
+      "change_pct": 5.86,
+      "amount": 374309751.0,
+      "total_mv": 18756100000.0,
+      "turnover_rate": 3.07,
+      "volume_ratio": 2.54,
+      "pe_ratio": 20.49376833,
+      "pb_ratio": 1.47812596,
+      "industry": "非银行金融",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -10.5032,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -0.5163,
+      "range_20d_pct": 12.4046,
+      "volume_ratio_20d": 3.3413,
+      "body_pct": 5.0909,
+      "pullback_to_ma20_pct": 3.9755,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 38.5313,
+      "max_drawdown_20d_pct": -6.8541,
+      "atr_20_pct": 2.6038,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 66.5417,
+        "liquidity": 50.0,
+        "momentum": 62.4821,
+        "reversal": 5.0,
+        "activity": 74.9898,
+        "stability": 61.62,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.7,
+      "llm_sector": "非银行金融",
+      "llm_theme": "平台整理+券商反弹",
+      "llm_tags": [
+        "防守",
+        "价值",
+        "sector:非银行金融",
+        "theme:平台整理+券商反弹",
+        "style_fit:整理结构好但突破爆发力及弹性较弱"
+      ],
+      "llm_catalysts": [
+        "市场交投活跃度回升",
+        "证券行业并购整合"
+      ],
+      "llm_risks": [
+        "板块资金流出"
+      ],
+      "llm_thesis": "横盘20天基础扎实，放量反弹站上MA20，但突破力度偏平",
+      "llm_style_fit": "整理结构好但突破爆发力及弹性较弱",
+      "llm_watch_items": [
+        "两市成交额变化",
+        "非银板块资金流向"
+      ],
+      "llm_invalidators": [
+        "跌破横盘下轨",
+        "市场成交大幅缩量"
+      ],
+      "risk_score": 10.0,
+      "risk_level": "low",
+      "risk_penalty": 1.2,
+      "risk_flags": [
+        "板块资金流出"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项；风险: 板块资金流出"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 0.2
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "板块资金流出"
+          ],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 4,
+      "code": "603477",
+      "name": "巨星农牧",
+      "final_score": 52.6566,
+      "screen_score": 72.76105834,
+      "llm_score": 35.0,
+      "ranking_reason": "11月肥猪销售数据支撑，动量强劲，惟整理周期9天略低于标准",
+      "risk_summary": "三季度机构持股下降5.83%，PE为负显示业绩仍在亏损; 触发红线上限(35): 亏损",
+      "price": 16.35,
+      "change_pct": 6.79,
+      "amount": 381908426.0,
+      "total_mv": 8550716852.0,
+      "turnover_rate": 4.53,
+      "volume_ratio": 2.38,
+      "pe_ratio": -6.96609354,
+      "pb_ratio": 3.89579812,
+      "industry": "畜牧业",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 0.5535,
+      "signal_score": 86.1937,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 0.4917,
+      "range_20d_pct": 16.6902,
+      "volume_ratio_20d": 1.9643,
+      "body_pct": 7.5658,
+      "pullback_to_ma20_pct": 7.7182,
+      "consolidation_days_20d": 9,
+      "volatility_20d_pct": 47.8555,
+      "max_drawdown_20d_pct": -10.0503,
+      "atr_20_pct": 4.1896,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 29.8125,
+        "liquidity": 75.0,
+        "momentum": 80.3959,
+        "reversal": 5.0,
+        "activity": 79.5198,
+        "stability": 42.6883,
+        "size": 75.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.8,
+      "llm_sector": "畜牧业",
+      "llm_theme": "量价突破+基本面改善",
+      "llm_tags": [
+        "趋势",
+        "流动性",
+        "sector:畜牧业",
+        "theme:量价突破+基本面改善",
+        "style_fit:突破动量极佳但横盘整理时长略欠缺"
+      ],
+      "llm_catalysts": [
+        "猪价周期反弹",
+        "出栏量稳步增长"
+      ],
+      "llm_risks": [
+        "机构减持",
+        "业绩亏损",
+        "red_flag_capped"
+      ],
+      "llm_thesis": "生猪月报向好，MACD金叉多头，站上MA20但横盘仅9天略短",
+      "llm_style_fit": "突破动量极佳但横盘整理时长略欠缺",
+      "llm_watch_items": [
+        "生猪销售均价",
+        "机构持仓变动"
+      ],
+      "llm_invalidators": [
+        "猪价再度大幅走低",
+        "跌破半年线支撑"
+      ],
+      "risk_score": 55.0,
+      "risk_level": "medium",
+      "risk_penalty": 6.6,
+      "risk_flags": [
+        "red_flag_capped",
+        "negative_or_invalid_pe",
+        "机构减持",
+        "业绩亏损"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed；风险: 机构减持、业绩亏损、red_flag_capped"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "机构减持",
+            "业绩亏损",
+            "red_flag_capped"
+          ],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "52621cb98008-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "全市场普涨且候选池均现放量突破，适合甄选平台整理充分且有催化的标的",
+  "llm_selection_logic": "横盘整理天数及均线顺畅度、放量突破健康度与基本面催化排雷",
+  "llm_portfolio_risk": "多为超跌反弹或低位放量突破，若大盘放缓易面临冲高回落压力",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=4",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 4 candidates)"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 39,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [],
+  "saved_path": "track/data/runs/52621cb98008-ai.json",
+  "created_at": "2026-12-08T10:41:10.067311+00:00",
+  "portfolio_topic_exposure": {
+    "医药": {
+      "count": 1,
+      "share_pct": 25.0,
+      "codes": [
+        "600479"
+      ],
+      "overconcentrated": false
+    },
+    "消费": {
+      "count": 1,
+      "share_pct": 25.0,
+      "codes": [
+        "300973"
+      ],
+      "overconcentrated": false
+    },
+    "畜牧业": {
+      "count": 1,
+      "share_pct": 25.0,
+      "codes": [
+        "603477"
+      ],
+      "overconcentrated": false
+    },
+    "金融": {
+      "count": 1,
+      "share_pct": 25.0,
+      "codes": [
+        "600906"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 39
+  },
+  "daily_quality_flag_counts": {}
+}

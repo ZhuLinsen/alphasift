@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "run_id": "52621cb98008-ai",
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "created_at": "2026-12-08T10:41:10.067311+00:00",
+  "picks": 4,
+  "snapshot_count": 5580,
+  "after_filter_count": 4,
+  "snapshot_source": "em_datacenter",
+  "source_error_count": 0,
+  "source_errors": [],
+  "degradation_count": 2,
+  "degradation": [
+    "Candidate context collected rows=4",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 4 candidates)"
+  ],
+  "llm_ranked": true,
+  "llm_coverage": 1.0,
+  "daily_enriched": true,
+  "daily_enrich_count": 39,
+  "daily_source_counts": {
+    "pack": 39
+  },
+  "daily_quality_flag_counts": {},
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "path": "track/data/runs/52621cb98008-ai.json",
+  "report_path": "track/data/runs/52621cb98008-ai.md"
+}
