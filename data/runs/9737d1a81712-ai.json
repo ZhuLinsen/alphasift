@@ -1,0 +1,320 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5581,
+  "after_filter_count": 2,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "600930",
+      "name": "华电新能",
+      "final_score": 84.6214,
+      "screen_score": 79.70240972,
+      "llm_score": 82.0,
+      "ranking_reason": "20日振幅仅8.27%且横盘20天，量比3.51带量突破，公告无利空且资金关注度高",
+      "risk_summary": "绿电消纳及上网电价波动可能影响盈利节奏",
+      "price": 4.17,
+      "change_pct": 3.99,
+      "amount": 1659524090.0,
+      "total_mv": 173948571427.0,
+      "turnover_rate": 3.73,
+      "volume_ratio": 3.51,
+      "pe_ratio": 38.30054599,
+      "pb_ratio": 1.55384493,
+      "industry": "电力",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 5.303,
+      "signal_score": 87.8561,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 0.7246,
+      "range_20d_pct": 8.2687,
+      "volume_ratio_20d": 2.4093,
+      "body_pct": 3.99,
+      "pullback_to_ma20_pct": 3.8864,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 27.3993,
+      "max_drawdown_20d_pct": -4.401,
+      "atr_20_pct": 2.2902,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 72.5,
+        "liquidity": 100.0,
+        "momentum": 78.2695,
+        "reversal": 5.0,
+        "activity": 77.1389,
+        "stability": 70.5727,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "电力",
+      "llm_theme": "绿电基建放量突破",
+      "llm_tags": [
+        "流动性",
+        "趋势",
+        "防守",
+        "sector:电力",
+        "theme:绿电基建放量突破",
+        "style_fit:均线结构紧凑，放量突破MA20，极佳契合突破策略"
+      ],
+      "llm_catalysts": [
+        "绿债发行落地",
+        "特大单资金持续净流入"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘充分且特大单资金大额流入，成功发行绿债与稳健预期共振",
+      "llm_style_fit": "均线结构紧凑，放量突破MA20，极佳契合突破策略",
+      "llm_watch_items": [
+        "MA20均线支撑",
+        "特大单资金流向"
+      ],
+      "llm_invalidators": [
+        "放量跌破MA20支撑线"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "603199",
+      "name": "九华旅游",
+      "final_score": 75.2133,
+      "screen_score": 69.35543131200001,
+      "llm_score": 74.0,
+      "ranking_reason": "PE仅18倍具备安全边际，放量拉升突破，但板块整体资金曾有流出拖累",
+      "risk_summary": "文旅板块资金面偏弱且Q3净利增速仅1.9%弹性有限",
+      "price": 36.76,
+      "change_pct": 3.7,
+      "amount": 152736570.0,
+      "total_mv": 4068596800.0,
+      "turnover_rate": 3.79,
+      "volume_ratio": 3.08,
+      "pe_ratio": 18.17504668,
+      "pb_ratio": 2.31358678,
+      "industry": "休闲服务",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 6.0283,
+      "signal_score": 88.1099,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 2.1111,
+      "range_20d_pct": 17.1827,
+      "volume_ratio_20d": 3.0524,
+      "body_pct": 3.2294,
+      "pullback_to_ma20_pct": 7.2674,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 34.6251,
+      "max_drawdown_20d_pct": -4.6377,
+      "atr_20_pct": 3.1488,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 67.875,
+        "liquidity": 50.0,
+        "momentum": 78.1326,
+        "reversal": 5.0,
+        "activity": 79.306,
+        "stability": 71.4732,
+        "size": 50.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.8,
+      "llm_sector": "休闲服务",
+      "llm_theme": "低估值文旅修复",
+      "llm_tags": [
+        "价值",
+        "趋势",
+        "sector:休闲服务",
+        "theme:低估值文旅修复",
+        "style_fit:放量脱离平台并站稳MA20，符合量价突破特征"
+      ],
+      "llm_catalysts": [
+        "冰雪旅游旺季催化",
+        "主力资金回流"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "业绩稳步微增且估值偏低，放量突破前期震荡区间",
+      "llm_style_fit": "放量脱离平台并站稳MA20，符合量价突破特征",
+      "llm_watch_items": [
+        "板块资金流向",
+        "客流恢复数据"
+      ],
+      "llm_invalidators": [
+        "跌破突破平台下沿"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "9737d1a81712-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "大盘处于弱势调整期，突破放量且业绩稳健的低位防御品种具相对优势",
+  "llm_selection_logic": "考量平台横盘充分度与突破有效性、量价配合度及基本面公告舆情干净程度",
+  "llm_portfolio_risk": "两标的分属公用事业与休闲旅游，受宏观需求与逆周期避险情绪波动影响",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=2",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 1 candidates)"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 50,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [],
+  "saved_path": "track/data/runs/9737d1a81712-ai.json",
+  "created_at": "2026-12-09T10:42:17.312710+00:00",
+  "portfolio_topic_exposure": {
+    "休闲服务": {
+      "count": 1,
+      "share_pct": 50.0,
+      "codes": [
+        "603199"
+      ],
+      "overconcentrated": false
+    },
+    "公用事业": {
+      "count": 1,
+      "share_pct": 50.0,
+      "codes": [
+        "600930"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 50
+  },
+  "daily_quality_flag_counts": {}
+}
