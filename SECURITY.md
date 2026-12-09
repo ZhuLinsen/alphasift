@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| `0.4.x` / `main` | Yes |
-| `< 0.4` | Security fixes backported selectively |
+| `0.5.x` / `main` | Yes |
+| `< 0.5` | Security fixes backported selectively |
 
 ## Reporting a Vulnerability
 

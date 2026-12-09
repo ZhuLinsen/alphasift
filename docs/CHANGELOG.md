@@ -2,11 +2,18 @@
 
 ## [Unreleased]
 
-- **Security (Workbench HTTP API DNS Rebinding & Path Disclosure Fix — reported by `Redheart9724`)**：
+## v0.5.0 (2026-12-09)
+
+- **Security (Workbench HTTP API DNS Rebinding & Path Disclosure Fix — PR #83, reported by `Redheart9724`)**：
   - 在 `alphasift/server.py` 全部 `GET`/`HEAD`/`POST` 路由统一启用严格 `Host` 头白名单校验（默认仅放行 `127.0.0.1`、`localhost`、`[::1]`，拦截 DNS Rebinding 及未授权局域网 Host 请求返回 `403 forbidden_host`；反向代理场景可通过 `ALPHASIFT_ALLOWED_HOSTS` 显式放行）。
   - 将 `Origin` 校验扩展至全部 `GET`/`HEAD`/`POST` 路由（跨源或 `Origin: null` 返回 `403 forbidden_origin`），并统一响应 `Vary: Origin`（根路径 `Vary: Accept, Origin`）。
   - 新增可选 `ALPHASIFT_API_TOKEN` 鉴权（支持 `Authorization: Bearer` 与 `X-AlphaSift-Token`，常量时间校验，覆盖 `/health` 之外全部端点）。
   - 在 HTTP API 边界脱敏宿主机绝对路径（`/runs`、`/report`、`/overview`、`/doctor/*`、`/strategy-readiness`、`/api/screen` 中的 `saved_path` / `path` / `report_path` / 目录路径与 `404 run_not_found` 错误信息不再暴露宿主机绝对路径）。
+- **单股三维诊断与可视化策略调参器（`alphasift check` / `GET /diagnose` / 15 工具 MCP / Workbench UI）**：
+  - 新增 `alphasift/diagnose.py`、`alphasift check` CLI、`GET /diagnose` 与第 15 个 MCP 只读工具 `alphasift_diagnose_stock`，并在本地 `alphasift ui` 工作台内置单股诊断抽屉。
+  - 新增可视化策略参数调参面板、实时硬筛选淘汰漏斗（`filter_waterfall`）与一键导出自定义策略 YAML（`apply_strategy_overrides` / `strategy_to_yaml`）。
+- **公开实盘看板严格同日配对口径修复**：
+  - 修复 `scripts/track_record_page.html` 中 `buildAiVsRulesZones` 的跨期非配对减法问题，严格仅读取 `track_comparison` 同日配对窗口，同日配对不足 10 日时隐藏胜负差值并展示中性进度徽章；同步校准三语文档中的最新 5,582 股 250 日实证数据与 15 工具 MCP 计数。
 
 ## v0.4.0 (2026-12-05)
 
