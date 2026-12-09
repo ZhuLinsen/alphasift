@@ -607,7 +607,7 @@ def test_track_record_page_watchlist_ai_zones_and_share_card_helpers() -> None:
         pytest.skip("node not installed")
 
     html = (Path(__file__).resolve().parents[1] / "scripts" / "track_record_page.html").read_text(encoding="utf-8")
-    for marker in ('id="btn-export-card"', 'id="watchlist-only-btn"', 'id="ai-zone-strip"', 'id="share-modal"'):
+    for marker in ('id="btn-export-card"', 'id="watchlist-only-btn"', 'id="ai-zone-strip"', 'id="share-modal"', 'id="trust-cta-bar"'):
         assert marker in html
 
     scripts = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, flags=re.DOTALL)
@@ -634,7 +634,7 @@ const ctx = {
 };
 const api = vm.runInNewContext(
   src.slice(start, end) +
-    "\\n;({ normalizeWatchCode, parseWatchlistStorage, toggleWatchlistCode, filterRunsByWatchlist, buildAiVsRulesZones, buildShareBriefData, buildShareMarkdown });",
+    "\\n;({ normalizeWatchCode, parseWatchlistStorage, toggleWatchlistCode, filterRunsByWatchlist, buildAiVsRulesZones, buildTrustProofMetrics, buildShareBriefData, buildShareMarkdown });",
   ctx
 );
 
@@ -737,6 +737,39 @@ const mdZh = api.buildShareMarkdown(brief, "zh");
 assert(mdZh.includes("2026-12-04") && mdZh.includes("+4.14%") && mdZh.includes("-4.11%") && mdZh.includes("alphasift.zhulinsen.tech"));
 const mdEn = api.buildShareMarkdown(brief, "en");
 assert(mdEn.includes("AlphaSift Live Track Record") && mdEn.includes("Honest Lagging Strategy"));
+
+const proof = api.buildTrustProofMetrics(
+  {
+    run_count: 469,
+    days: [{ date: "2026-12-09" }, { date: "2026-12-08" }],
+    integrity: { manifest_path: "site/manifest.sha256", runs_sha256: "AbCdEf1234567890" },
+    track_comparison: trackComparison,
+  },
+  {
+    replay: {
+      patterns: [
+        { pattern: "p1", graduation: { passed: false } },
+        { pattern: "p2", graduation: { passed: false } },
+      ],
+    },
+  }
+);
+assert.strictEqual(proof.runCount, 469);
+assert.strictEqual(proof.dayCount, 2);
+assert.strictEqual(proof.manifestPath, "site/manifest.sha256");
+assert.strictEqual(proof.shortSha, "abcdef12");
+assert.strictEqual(proof.maxPairedDays, 11);
+assert.strictEqual(proof.unlockedCount, 1);
+assert.strictEqual(proof.patternPassed, 0);
+assert.strictEqual(proof.patternTotal, 2);
+
+const badProof = api.buildTrustProofMetrics(
+  { run_count: true, integrity: { manifest_path: "javascript:alert(1)", runs_sha256: "not-hex!" } },
+  null
+);
+assert.strictEqual(badProof.runCount, 0);
+assert.strictEqual(badProof.manifestPath, null);
+assert.strictEqual(badProof.shortSha, "");
 """
     proc = subprocess.run([node, "-e", harness], input=js_src, capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
