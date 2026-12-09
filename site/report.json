@@ -8,7 +8,7 @@
   "stale_reason": null,
   "detail_url": "",
   "market": "cn",
-  "generated_at": "2026-12-09T10:44:27.617527+00:00",
+  "generated_at": "2026-12-09T14:22:34.179648+00:00",
   "usage_policy": "cn_only_regime_slice_only",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
@@ -27,57 +27,57 @@
   "strategy_track_stats": {
     "balanced_alpha": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": 2.04,
-      "t5_beat_rate_pct": 58.7
+      "t5_matched": 80,
+      "t5_avg_excess_pct": 1.72,
+      "t5_beat_rate_pct": 55.0
     },
     "blue_chip_income": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": -0.19,
+      "t5_matched": 80,
+      "t5_avg_excess_pct": -0.15,
       "t5_beat_rate_pct": 60.0
     },
     "capital_heat": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": -0.71,
-      "t5_beat_rate_pct": 48.0
+      "t5_matched": 80,
+      "t5_avg_excess_pct": -0.88,
+      "t5_beat_rate_pct": 47.5
     },
     "dual_low": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": 0.29,
-      "t5_beat_rate_pct": 58.7
+      "t5_matched": 80,
+      "t5_avg_excess_pct": 0.41,
+      "t5_beat_rate_pct": 60.0
     },
     "low_volatility_quality": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": 0.47,
-      "t5_beat_rate_pct": 56.0
+      "t5_matched": 80,
+      "t5_avg_excess_pct": 0.81,
+      "t5_beat_rate_pct": 58.8
     },
     "momentum_quality": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": 0.08,
-      "t5_beat_rate_pct": 56.0
+      "t5_matched": 80,
+      "t5_avg_excess_pct": -0.2,
+      "t5_beat_rate_pct": 53.8
     },
     "oversold_reversal": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": -1.21,
-      "t5_beat_rate_pct": 41.3
+      "t5_matched": 80,
+      "t5_avg_excess_pct": -0.9,
+      "t5_beat_rate_pct": 45.0
     },
     "quality_value": {
       "track": "rules",
-      "t5_matched": 75,
-      "t5_avg_excess_pct": 0.44,
-      "t5_beat_rate_pct": 52.0
+      "t5_matched": 80,
+      "t5_avg_excess_pct": 0.75,
+      "t5_beat_rate_pct": 55.0
     },
     "shrink_pullback": {
       "track": "rules",
-      "t5_matched": 74,
-      "t5_avg_excess_pct": -0.03,
-      "t5_beat_rate_pct": 54.0
+      "t5_matched": 79,
+      "t5_avg_excess_pct": 0.07,
+      "t5_beat_rate_pct": 55.7
     },
     "volume_breakout": {
       "track": "rules",
@@ -10082,55 +10082,317 @@
   "announcement_risks": {
     "checked_count": 20,
     "flagged_count": 0,
-    "by_code": {},
+    "by_code": {
+      "600428": {
+        "code": "600428",
+        "name": "中远海特",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "业绩"
+        ],
+        "announcement_summary": "2026-12-05 中远海运特种运输股份有限公司关于召开2026年第三季度业绩说明会的公告 | 2026-12-05 中远海运特种运输股份有限公司关于募集资金专用账户注销完成的公告 | 2026-10-29 中远海运特种运输股份有限公司2026年第三次临时股东会决议公告",
+        "matched_announcement": "中远海运特种运输股份有限公司关于召开2026年第三季度业绩说明会的公告",
+        "announcement_date": "2026-12-05",
+        "days_ago": 4,
+        "recency": "recent",
+        "consensus_count": 2
+      },
+      "603939": {
+        "code": "603939",
+        "name": "益丰药房",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "回购增持"
+        ],
+        "announcement_summary": "2026-12-05 益丰药房关于使用闲置募集资金进行现金管理的进展公告 | 2026-12-02 益丰药房关于以集中竞价方式回购股份的进展公告 | 2026-12-01 益丰药房2026年限制性股票激励计划授予结果公告",
+        "matched_announcement": "益丰药房关于使用闲置募集资金进行现金管理的进展公告",
+        "announcement_date": "2026-12-05",
+        "days_ago": 4,
+        "recency": "recent",
+        "consensus_count": 2
+      },
+      "002432": {
+        "code": "002432",
+        "name": "九安医疗",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "回购增持"
+        ],
+        "announcement_summary": "2026-12-08 2026年第三次临时股东会法律意见书 | 2026-12-08 关于注销已回购股份暨通知债权人的公告 | 2026-12-08 2026年第三次临时股东会决议公告",
+        "matched_announcement": "2026年第三次临时股东会法律意见书",
+        "announcement_date": "2026-12-08",
+        "days_ago": 1,
+        "recency": "recent",
+        "consensus_count": 2
+      },
+      "600930": {
+        "code": "600930",
+        "name": "华电新能",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-12-07 华电新能源集团股份有限公司2026年第二次临时股东会会议材料 | 2026-12-04 华电新能源集团股份有限公司关于完成2026年面向专业投资者公开发行绿色公司债券（第三期）发行的公告 | 2026-12-02 华电新能源集团股份有限公司第二届董事会第二十一次会议决议公告",
+        "matched_announcement": "华电新能源集团股份有限公司2026年第二次临时股东会会议材料",
+        "announcement_date": "2026-12-07",
+        "days_ago": 2,
+        "recency": "recent",
+        "consensus_count": 2
+      },
+      "600566": {
+        "code": "600566",
+        "name": "济川药业",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "业绩"
+        ],
+        "announcement_summary": "2026-12-05 湖北济川药业股份有限公司关于召开2026年第三季度业绩说明会的公告 | 2026-12-05 湖北济川药业股份有限公司关于召开2026年第一次临时股东会的提示性公告 | 2026-12-05 湖北济川药业股份有限公司2026年第一次临时股东会会议资料",
+        "matched_announcement": "湖北济川药业股份有限公司关于召开2026年第三季度业绩说明会的公告",
+        "announcement_date": "2026-12-05",
+        "days_ago": 4,
+        "recency": "recent",
+        "consensus_count": 2
+      },
+      "688169": {
+        "code": "688169",
+        "name": "石头科技",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "回购增持"
+        ],
+        "announcement_summary": "2026-12-08 北京石头世纪科技股份有限公司关于第一期“事业合伙人”持股计划存续期即将届满的提示性公告 | 2026-12-03 北京石头世纪科技股份有限公司关于以集中竞价交易方式回购公司股份的进展公告 | 2026-12-01 北京石头世纪科技股份有限公司关于变更注册资本、修订《公司章程》并办理工商变更登记的公告",
+        "matched_announcement": "北京石头世纪科技股份有限公司关于第一期“事业合伙人”持股计划存续期即将届满的提示性公告",
+        "announcement_date": "2026-12-08",
+        "days_ago": 1,
+        "recency": "recent",
+        "consensus_count": 2
+      },
+      "300012": {
+        "code": "300012",
+        "name": "华测检测",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-11-28 关于变更签字注册会计师的公告 | 2026-11-21 董事会战略与ESG委员会工作细则（2026年11月） | 2026-11-21 董事会战略与ESG委员会工作细则修订对照表",
+        "matched_announcement": "关于变更签字注册会计师的公告",
+        "announcement_date": "2026-11-28",
+        "days_ago": 11,
+        "recency": "mid",
+        "consensus_count": 2
+      },
+      "600398": {
+        "code": "600398",
+        "name": "海澜之家",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-12-01 海澜之家集团股份有限公司环境、社会及管治管理制度（草案）（H股发行上市后适用） | 2026-12-01 海澜之家集团股份有限公司2027年度“提质增效重回报”2.0行动方案 | 2026-12-01 海澜之家集团股份有限公司第十届第五次董事会（现场结合通讯）决议公告",
+        "matched_announcement": "海澜之家集团股份有限公司环境、社会及管治管理制度（草案）（H股发行上市后适用）",
+        "announcement_date": "2026-12-01",
+        "days_ago": 8,
+        "recency": "mid",
+        "consensus_count": 2
+      },
+      "689009": {
+        "code": "689009",
+        "name": "九号公司",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "回购增持"
+        ],
+        "announcement_summary": "2026-12-03 九号有限公司关于以集中竞价交易方式回购公司股份比例达到存托凭证总数1%暨回购进展公告 | 2026-12-02 九号有限公司关于以集中竞价交易方式回购公司股份的进展公告 | 2026-11-27 九号有限公司关于实施回购股份注销暨存托凭证变动的公告",
+        "matched_announcement": "九号有限公司关于以集中竞价交易方式回购公司股份比例达到存托凭证总数1%暨回购进展公告",
+        "announcement_date": "2026-12-03",
+        "days_ago": 6,
+        "recency": "recent",
+        "consensus_count": 1
+      },
+      "601069": {
+        "code": "601069",
+        "name": "西部黄金",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-11-14 西部黄金股份有限公司关于子公司新疆美盛停产的进展公告 | 2026-10-30 西部黄金股份有限公司股东提名候选董事的程序（草案）（H股发行上市后适用） | 2026-10-30 西部黄金股份有限公司董事持续发展制度（H股发行上市后适用）",
+        "matched_announcement": "西部黄金股份有限公司关于子公司新疆美盛停产的进展公告",
+        "announcement_date": "2026-11-14",
+        "days_ago": 25,
+        "recency": "old",
+        "consensus_count": 1
+      },
+      "600583": {
+        "code": "600583",
+        "name": "海油工程",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-11-21 海油工程关于签订海外项目的公告 | 2026-11-13 海油工程关于第八届董事会延期换届选举的提示性公告 | 2026-10-30 海油工程2026年第三季度报告",
+        "matched_announcement": "海油工程关于签订海外项目的公告",
+        "announcement_date": "2026-11-21",
+        "days_ago": 18,
+        "recency": "mid",
+        "consensus_count": 1
+      },
+      "603112": {
+        "code": "603112",
+        "name": "华翔股份",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-12-09 股票交易异常波动公告 | 2026-12-08 关于”翔26转债“开始转股的公告 | 2026-12-05 国泰海通证券股份有限公司关于山西华翔集团股份有限公司使用部分闲置募集资金进行现金管理的核查意见",
+        "matched_announcement": "股票交易异常波动公告",
+        "announcement_date": "2026-12-09",
+        "days_ago": 0,
+        "recency": "recent",
+        "consensus_count": 1
+      },
+      "601577": {
+        "code": "601577",
+        "name": "长沙银行",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "业绩"
+        ],
+        "announcement_summary": "2026-11-25 长沙银行股份有限公司2026年第三季度业绩说明会预告公告 | 2026-10-31 长沙银行股份有限公司第八届董事会第七次会议决议公告 | 2026-10-31 长沙银行股份有限公司2026年第三季度报告",
+        "matched_announcement": "长沙银行股份有限公司2026年第三季度业绩说明会预告公告",
+        "announcement_date": "2026-11-25",
+        "days_ago": 14,
+        "recency": "mid",
+        "consensus_count": 1
+      },
+      "600710": {
+        "code": "600710",
+        "name": "苏美达",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-11-26 2026年三季度权益分派实施公告 | 2026-11-19 北京市金杜（南京）律师事务所关于公司2026年第三次临时股东会之法律意见书 | 2026-11-19 2026年第三次临时股东会决议公告",
+        "matched_announcement": "2026年三季度权益分派实施公告",
+        "announcement_date": "2026-11-26",
+        "days_ago": 13,
+        "recency": "mid",
+        "consensus_count": 1
+      },
+      "000538": {
+        "code": "000538",
+        "name": "云南白药",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-12-02 关于高级管理人员辞职的公告 | 2026-10-30 第十一届董事会2026年第七次会议决议公告 | 2026-10-30 2026年三季度报告",
+        "matched_announcement": "关于高级管理人员辞职的公告",
+        "announcement_date": "2026-12-02",
+        "days_ago": 7,
+        "recency": "recent",
+        "consensus_count": 1
+      },
+      "002078": {
+        "code": "002078",
+        "name": "太阳纸业",
+        "negative_event_flags": [],
+        "announcement_categories": [],
+        "announcement_summary": "2026-11-17 北京德恒律师事务所关于山东太阳纸业股份有限公司2026年第二次临时股东会的法律意见 | 2026-11-17 太阳纸业2026年第二次临时股东会决议公告 | 2026-11-17 2026年前三季度权益分派实施公告",
+        "matched_announcement": "北京德恒律师事务所关于山东太阳纸业股份有限公司2026年第二次临时股东会的法律意见",
+        "announcement_date": "2026-11-17",
+        "days_ago": 22,
+        "recency": "old",
+        "consensus_count": 1
+      },
+      "600961": {
+        "code": "600961",
+        "name": "株冶集团",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "业绩"
+        ],
+        "announcement_summary": "2026-12-08 株冶集团关于召开2026年第三季度业绩说明会的公告 | 2026-12-02 株冶集团关于国有股权无偿划转暨间接控股股东变更的提示性公告 | 2026-11-25 株冶集团关于子公司购买资产暨关联交易完成交割和终止受托管理关联方股权资产的公告",
+        "matched_announcement": "株冶集团关于召开2026年第三季度业绩说明会的公告",
+        "announcement_date": "2026-12-08",
+        "days_ago": 1,
+        "recency": "recent",
+        "consensus_count": 1
+      },
+      "601939": {
+        "code": "601939",
+        "name": "建设银行",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "分红融资"
+        ],
+        "announcement_summary": "2026-12-08 建设银行2026年半年度A股分红派息实施公告 | 2026-12-01 建设银行董事会会议决议公告 | 2026-12-01 建设银行关于变更会计师事务所的公告",
+        "matched_announcement": "建设银行2026年半年度A股分红派息实施公告",
+        "announcement_date": "2026-12-08",
+        "days_ago": 1,
+        "recency": "recent",
+        "consensus_count": 1
+      },
+      "600754": {
+        "code": "600754",
+        "name": "锦江酒店",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "业绩",
+          "诉讼担保"
+        ],
+        "announcement_summary": "2026-11-21 锦江酒店关于召开2026年第三季度业绩说明会的公告 | 2026-11-10 锦江酒店关于聘任高级管理人员的公告 | 2026-11-04 锦江酒店关于为全资子公司锦江香港提供担保的公告",
+        "matched_announcement": "锦江酒店关于召开2026年第三季度业绩说明会的公告",
+        "announcement_date": "2026-11-21",
+        "days_ago": 18,
+        "recency": "mid",
+        "consensus_count": 1
+      },
+      "300957": {
+        "code": "300957",
+        "name": "贝泰妮",
+        "negative_event_flags": [],
+        "announcement_categories": [
+          "回购增持"
+        ],
+        "announcement_summary": "2026-12-04 19:28:10 关于落实云南证监局行政监管措施决定的整改报告 | 2026-12-04 19:28:10 第三届董事会第九次会议决议公告 | 2026-11-25 19:00:27 关于回购公司股份方案实施完毕暨回购实施结果的公告",
+        "matched_announcement": "关于落实云南证监局行政监管措施决定的整改报告",
+        "announcement_date": "2026-12-04",
+        "days_ago": 5,
+        "recency": "recent",
+        "consensus_count": 1
+      }
+    },
     "flagged_items": [],
-    "errors": [
-      "announcement screening skipped: announcement risk screening timed out after 25s"
-    ]
+    "errors": []
   },
   "market_news": {
     "items": [
       {
-        "title": "首批智元精灵G2机器人在领益智造产线实现一周并线",
-        "summary": "【首批智元精灵G2机器人在领益智造产线实现一周并线】近日，首批智元精灵G2机器人已在领益智造AOI尺寸检测产线上实现并线，承担料盘上下料任务，目前已连续作业数天。记者了解到，这批机器人从开箱到并线仅用时一周，部署工作由领益智造团队自主完成，智元未派驻工程团队，部署模式由“厂商驻…",
-        "published_at": "12-09 18:39",
-        "source": "东方财富7x24",
-        "category": "板块产业"
-      },
-      {
-        "title": "迈瑞医疗：与Teratech诉讼已被终局性撤诉",
-        "summary": "【迈瑞医疗：与Teratech诉讼已被终局性撤诉】迈瑞医疗(300760)12月9日在互动平台表示，有关迈瑞与Teratech的案件，双方共同提交了不可再诉的撤诉协议，该诉讼已被终局性撤诉。",
-        "published_at": "12-09 18:34",
+        "title": "Rivian计划于2028年通过Uber推出D2无人驾驶网约车服务",
+        "summary": "Rivian计划于2028年通过Uber推出D2无人驾驶网约车服务。",
+        "published_at": "12-09 22:11",
         "source": "东方财富7x24",
         "category": "市场要闻"
       },
       {
-        "title": "摩根大通下调西方石油、康菲石油目标价",
-        "summary": "【摩根大通下调西方石油、康菲石油目标价】摩根大通将西方石油目标价从72美元下调至64美元；将康菲石油目标价从142美元下调至135美元。",
-        "published_at": "12-09 18:33",
+        "title": "Canaccord Genuity首次覆盖英伟达",
+        "summary": "【Canaccord Genuity首次覆盖英伟达】Canaccord Genuity首次覆盖英伟达，给予“买入”评级，目标价定为180美元。",
+        "published_at": "12-09 22:10",
         "source": "东方财富7x24",
         "category": "海外市场"
       },
       {
-        "title": "闽发铝业：股东拟向华夏晟大转让5%股份",
-        "summary": "【闽发铝业：股东拟向华夏晟大转让5%股份】闽发铝业(002578.SZ)公告称，公司股东黄天火及其一致行动人拟以4元/股向华夏晟大智算(北京)能源科技有限公司转让其持有的公司股份4693.15万股，占公司总股本的5.00%，交易对价总额为1.88亿元。",
-        "published_at": "12-09 18:33",
+        "title": "谷歌Gemini智能体据悉将接入OpenAI与Anthropic模型",
+        "summary": "谷歌Gemini智能体据悉将接入OpenAI与Anthropic模型。",
+        "published_at": "12-09 22:03",
         "source": "东方财富7x24",
-        "category": "市场要闻"
+        "category": "板块产业"
       },
       {
-        "title": "同为股份：拟注销82.78万股回购股份并减少注册资本",
-        "summary": "【同为股份：拟注销82.78万股回购股份并减少注册资本】同为股份(002835.SZ)公告称，公司董事会审议通过议案，同意将已回购但尚未使用的82.78万股股份予以注销，并相应减少注册资本。",
-        "published_at": "12-09 18:31",
+        "title": "谷歌论文：比特币需推进后量子密码升级 仅隐藏公钥已不足以防范量子攻击",
+        "summary": "【谷歌论文：比特币需推进后量子密码升级 仅隐藏公钥已不足以防范量子攻击】谷歌量子人工智能团队最新论文指出，随着量子计算攻击速度提升，比特币用户仅通过避免公钥长期暴露，已不足以防范交易过程中的量子攻击。攻击者可在交易进入公开内存池、尚未上链时获取公钥，并利用量子计算恢复私钥。",
+        "published_at": "12-09 21:40",
         "source": "东方财富7x24",
-        "category": "公司动态"
+        "category": "板块产业"
       },
       {
-        "title": "华测检测：拟4.88亿元转让浙江方圆电气设备检测有限公司13%股权",
-        "summary": "【华测检测：拟4.88亿元转让浙江方圆电气设备检测有限公司13%股权】华测检测(300012)12月9日公告，拟将公司持有的浙江方圆电气设备检测有限公司13%股权（对应注册资本2080万元）全部转让给浙江方圆检测集团股份有限公司，交易价款为4.88亿元（含税）。",
-        "published_at": "12-09 18:29",
+        "title": "法拉第未来回应收到退市通知：已向纳斯达克申请听证",
+        "summary": "【法拉第未来回应收到退市通知：已向纳斯达克申请听证】法拉第未来表示，公司将恢复合规作为当前首要任务。就近期因最低股价不合规而收到的纳斯达克退市通知，公司已按期申请听证，并制定了恢复符合纳斯达克持续上市标准的计划并相信有能力完成计划。",
+        "published_at": "12-09 21:37",
         "source": "东方财富7x24",
-        "category": "市场要闻"
+        "category": "海外市场"
+      },
+      {
+        "title": "谷歌论文：量子计算攻击或威胁无人机及车联网安全",
+        "summary": "【谷歌论文：量子计算攻击或威胁无人机及车联网安全】谷歌量子人工智能团队最新论文指出，量子计算攻击可能影响物联网安全，尤其是车联网（V2X）、航空器联网（A2X）等安全关键通信场景。研究以无人机远程身份识别协议为例，指出量子计算可能破解相关加密身份认证机制，干扰实时安全通信。",
+        "published_at": "12-09 21:36",
+        "source": "东方财富7x24",
+        "category": "板块产业"
       }
     ],
     "sources": [
@@ -10191,9 +10453,7 @@
     },
     "errors": []
   },
-  "degradation": [
-    "Announcement screening: announcement screening skipped: announcement risk screening timed out after 25s"
-  ],
+  "degradation": [],
   "non_goals": [
     "量化形态观测与回测基准，非投资建议。",
     "Market regime stage is reporting and slice metadata only; never adjusts strategy weights.",
@@ -10658,20 +10918,20 @@
   "ai_brief": {
     "mode": "llm",
     "model": "gemini-3.8-flash",
-    "headline": "A股弱势分歧中全天成交1.43万亿元，中位跌幅1.41%，资金偏好高股息防御与破净修复标的",
-    "regime_interpretation": "市场当前处于分歧阶段。全市场上涨占比仅18.35%，中位数收益为-1.41%，下跌个股集中在0%至-3%区间（3695只），全日总成交额14312.53亿元。虽然涨停53家、封板率达70.67%、最高连板5板，且昨日涨停个股今日平均收益为0.87%，但跌停增至8家，跌超3%的个股接近800只，情绪面呈现局部博弈活跃而整体弱势承压的防御特征。",
-    "consensus_and_ai_edge": "行业配置以银行（9.5%）、汽车（6.3%）及医药（化学制药与商业各4.8%）为主。中远海特、益丰药房等多策略共识股均展现低估值与缩量回踩支撑特征；华电新能兼具放量突破形态。AI观点强调规避题材透支与违规风险，在均衡多因子与资金热度策略中主动调入九号公司、海油工程等低估值或放量品种，聚焦防御与业绩确定性。",
+    "headline": "市场处于分歧阶段，全市场中位数收益-1.41%，上涨占比仅18.35%，资金向高股息防御及低估值板块聚集。",
+    "regime_interpretation": "当日市场处于分歧阶段，成交总额为14312.53亿元。全市场上涨占比仅18.35%，收益中位数为-1.41%，跌幅介于0%至-3%的个股达3695只，呈现明显的普跌特征。非ST涨停53家、跌停8家，封板率为70.67%，最高连板5板，前期涨停股次日平均收益为0.87%。快讯层面海外车企规划无人驾驶网约车及谷歌推进智能体与量子防护升级，但A股整体情绪偏弱，资金避险转向低估值板块。",
+    "consensus_and_ai_edge": "行业配置集中于银行（占比9.5%）、汽车（6.3%）与医药医药商业。中远海特获“稳健价值”与“缩量回踩”策略共识，益丰药房获“趋势质量”与“缩量回踩”共振，华电新能兼具“资金热度”与“放量突破”。AI在“均衡多因子”策略中调入九号公司、石头科技与西部黄金，剔除贝泰妮等；在“资金热度”中调入海油工程与华翔股份，普遍强化防御抗跌属性并压降题材透支风险。",
     "risk_warnings": [
-      "屹唐股份提示估值偏高（高PB），雅戈尔呈现RSI超买风险，九安医疗存在业绩不可持续隐患。",
-      "银行等金融类资产集中度偏高（平安银行、招商银行触发预警），若市场风格转向进攻或面临跑输与息差收窄风险。"
+      "平安银行与招商银行面临组合层面金融行业过度集中风险",
+      "九安医疗存在业绩不可持续隐患，屹唐股份估值偏高，雅戈尔呈现RSI超买信号"
     ],
     "watch_points": [
-      "全市场上涨占比能否从18.35%低位回升，以及全日成交额能否守住1.4万亿元上方。",
-      "5板高标连板高度接力与华电新能、海油工程等箱体突破形态的资金持续承接力。"
+      "全市场上涨占比能否脱离18.35%低位并伴随全市场成交额14312.53亿元的有效放大",
+      "最高连板5板标的的溢价延续性及前期涨停个股次日平均收益率（0.87%）的边际变化"
     ],
     "disclaimer": "仅供量化研究与复盘观察，不构成投资建议。",
     "fallback_reason": null
   },
-  "im_card_markdown": "**AlphaSift A股盘后观察 (2026-12-09)**\n> 盘面 **分歧**｜上涨 18.4% · 中位 -1.41%｜涨跌停 53/8（封板 70.7%）｜最高 5板 · 昨涨停 +0.87% · 成交 14,313亿\n**⚠️ 公告排雷**：抽检 20 只（降级：announcement screening skipped: announce）\n**策略与 [AI]**：规则 10 组(47只) / [AI] 10 组(47只)，AI调仓 +16/-16（市场整体弱势震荡，资金偏好防御性高股息与具备明确股东回报个股。）\n**多策略共识(8)**：600428 中远海特(2策略)、603939 益丰药房(2策略)、002432 九安医疗(2策略)、600930 华电新能(2策略)\n**[AI] 简评**：A股弱势分歧中全天成交1.43万亿元，中位跌幅1.41%，资金偏好高股息防御与破净修复标的\n**形态雷达**：红三兵(6只·观察期·逆风：恒力石化、华锡有色)；红三兵回踩确认(1只·观察期·逆风：海信视像)\n**盘后要闻**：首批智元精灵G2机器人在领益智造产线实现一周并线\n注：量化形态观测与回测基准，非投资建议。",
-  "im_card_chars": 523
+  "im_card_markdown": "**AlphaSift A股盘后观察 (2026-12-09)**\n> 盘面 **分歧**｜上涨 18.4% · 中位 -1.41%｜涨跌停 53/8（封板 70.7%）｜最高 5板 · 昨涨停 +0.87% · 成交 14,313亿\n**✅ 公告排雷**：抽检 20 只暂未见减持/立案/监管等负面关键词\n**策略与 [AI]**：规则 10 组(47只) / [AI] 10 组(47只)，AI调仓 +16/-16（市场整体弱势震荡，资金偏好防御性高股息与具备明确股东回报个股。）\n**多策略共识(8)**：600428 中远海特(2策略)、603939 益丰药房(2策略)、002432 九安医疗(2策略)、600930 华电新能(2策略)\n**[AI] 简评**：市场处于分歧阶段，全市场中位数收益-1.41%，上涨占比仅18.35%，资金向高股息防御及低估值板块聚集。\n**形态雷达**：红三兵(6只·观察期·逆风：恒力石化、华锡有色)；红三兵回踩确认(1只·观察期·逆风：海信视像)\n**盘后要闻**：Rivian计划于2028年通过Uber推出D2无人驾驶网约车服务\n注：量化形态观测与回测基准，非投资建议。",
+  "im_card_chars": 511
 }

@@ -289,6 +289,57 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 20px 72px; }
 .badge.ok-neutral { color: var(--status-ok); border-color: rgba(56, 189, 248, 0.35); background: var(--status-ok-soft); }
 .badge.pending { color: var(--warn); border-color: rgba(251, 191, 36, 0.35); background: var(--warn-soft); }
 
+/* Above-the-Fold Proof & Quick-Action Ribbon */
+.trust-cta-bar {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.trust-proofs, .trust-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.proof-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  text-decoration: none;
+  transition: border-color 0.14s, color 0.14s;
+}
+.proof-pill:hover { border-color: var(--accent-hi); color: var(--ink); }
+.proof-pill.verified { border-color: rgba(56, 189, 248, 0.35); color: var(--status-ok); }
+.proof-pill.unlocked { border-color: rgba(16, 185, 129, 0.4); color: var(--down); }
+.cli-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.14s, color 0.14s;
+}
+.cli-copy-btn:hover { border-color: var(--accent-hi); color: var(--ink); }
+
 /* Unified 4-Col Hairline KPI Strip */
 .kpi-strip {
   margin-top: 18px;
@@ -836,6 +887,7 @@ footer {
 
   <div class="stale-banner" id="stale-banner"></div>
   <div class="health-strip" id="health-strip"></div>
+  <div class="trust-cta-bar" id="trust-cta-bar" aria-live="polite"></div>
 
   <div class="kpi-strip" id="kpi-strip">
     <div class="kpi-cell"><div class="kpi-label" data-i18n="loading">加载中</div><div class="kpi-val">–</div><div class="kpi-foot" data-i18n="loading_sub">读取公开战绩与盘面统计…</div></div>
@@ -1072,6 +1124,14 @@ const I18N = {
     ai_zone_paired_ok: "严格同日配对 {p} 日",
     ai_zone_rules_lbl: "纯规则",
     ai_zone_ai_lbl: "AI 重排",
+    trust_sha_fmt: "SHA-256 存证 · {n} 次记录 ({h})",
+    trust_ledger_fmt: "Git 公开账本 · {n} 次记录",
+    trust_paired_prog: "AI vs 规则同日配对 {p}/{m} 日",
+    trust_paired_done: "AI vs 规则 10+ 日已解锁 ({u} 策略)",
+    trust_pat_fmt: "250 日经典 K 线实证 {p}/{t} 达标",
+    trust_fork_cta: "0 Key 免费推送",
+    trust_star_cta: "⭐ GitHub Star",
+    trust_cli_copied: "✓ 已复制安装命令",
     loading: "加载中",
     loading_sub: "读取公开战绩与盘面统计…",
     loading_consensus: "正在分析今日跨策略共识候选…",
@@ -1373,6 +1433,14 @@ const I18N = {
     ai_zone_paired_ok: "{p} same-day paired days",
     ai_zone_rules_lbl: "Rules",
     ai_zone_ai_lbl: "AI",
+    trust_sha_fmt: "SHA-256 Audited · {n} Runs ({h})",
+    trust_ledger_fmt: "Public Git Ledger · {n} Runs",
+    trust_paired_prog: "AI vs Rules Paired {p}/{m}d",
+    trust_paired_done: "AI vs Rules Unlocked ({u} strategies)",
+    trust_pat_fmt: "250D K-Line Audit: {p}/{t} Pass",
+    trust_fork_cta: "0-Key Daily Push",
+    trust_star_cta: "⭐ Star on GitHub",
+    trust_cli_copied: "✓ Command Copied",
     loading: "Loading",
     loading_sub: "Fetching audited track record & market breadth…",
     loading_consensus: "Aggregating cross-strategy consensus picks…",
@@ -1674,6 +1742,14 @@ const I18N = {
     ai_zone_paired_ok: "同日ペア {p} 日",
     ai_zone_rules_lbl: "ルール",
     ai_zone_ai_lbl: "AI",
+    trust_sha_fmt: "SHA-256 検証済 · {n} 回 ({h})",
+    trust_ledger_fmt: "公開 Git 台帳 · {n} 回",
+    trust_paired_prog: "AI vs ルール同日 {p}/{m} 日",
+    trust_paired_done: "AI vs ルール判定解放 ({u} 戦略)",
+    trust_pat_fmt: "250日チャート実証 {p}/{t} 合格",
+    trust_fork_cta: "0-Key 無料配信",
+    trust_star_cta: "⭐ GitHub Star",
+    trust_cli_copied: "✓ コマンドをコピー",
     loading: "読込中",
     loading_sub: "公開トラックレコードと市場データを読込中…",
     loading_consensus: "戦略間のコンセンサス候補を集計中…",
@@ -2314,6 +2390,56 @@ function buildAiVsRulesZones(_scorecard, trackComparison, win) {
   return zones;
 }
 
+function buildTrustProofMetrics(summary, patterns) {
+  const s = summary && typeof summary === "object" ? summary : {};
+  const p = patterns && typeof patterns === "object" ? patterns : {};
+  const runCount = nonNegInt(s.run_count, 0);
+  const dayCount = Array.isArray(s.days) ? s.days.length : 0;
+  const integrity = s.integrity && typeof s.integrity === "object" ? s.integrity : {};
+  const manifestPath = safeRelSitePath(integrity.manifest_path);
+  const rawSha = typeof integrity.runs_sha256 === "string" ? integrity.runs_sha256.trim() : "";
+  const shortSha = /^[0-9a-fA-F]{8,}/.test(rawSha) ? rawSha.slice(0, 8).toLowerCase() : "";
+
+  let maxPairedDays = 0;
+  let minPairedDays = 10;
+  let unlockedCount = 0;
+  for (const row of Array.isArray(s.track_comparison) ? s.track_comparison : []) {
+    if (!row || typeof row !== "object") continue;
+    const w5 = (row.windows && row.windows["5"]) || {};
+    const pd = nonNegInt(w5.paired_days, 0);
+    const md = nonNegInt(w5.min_paired_days, 10) || 10;
+    if (pd > maxPairedDays) {
+      maxPairedDays = pd;
+      minPairedDays = md;
+    }
+    if (asBoolFlag(w5.sample_sufficient) && pd >= md) {
+      unlockedCount += 1;
+    }
+  }
+
+  const replayPats = (p.replay && Array.isArray(p.replay.patterns)) ? p.replay.patterns : [];
+  let patternPassed = 0;
+  let patternTotal = 0;
+  for (const item of replayPats) {
+    if (!item || typeof item !== "object") continue;
+    patternTotal += 1;
+    if (item.graduation && asBoolFlag(item.graduation.passed)) {
+      patternPassed += 1;
+    }
+  }
+  return {
+    runCount,
+    dayCount,
+    manifestPath,
+    shortSha,
+    maxPairedDays,
+    minPairedDays,
+    unlockedCount,
+    patternPassed,
+    patternTotal,
+  };
+}
+
 function buildShareBriefData(summary, report, win, lang) {
   const s = summary && typeof summary === "object" ? summary : {};
   const rep = report && typeof report === "object" ? report : (s.latest_report && typeof s.latest_report === "object" ? s.latest_report : {});
@@ -2909,6 +3035,48 @@ function renderMetaAndKpis() {
       { cls: repOk && !repStale ? "ok" : "pend", lbl: t("hl_rep_lbl"), val: repVal, tip: repTip },
     ];
     hs.innerHTML = items.map((it) => `<span class="health-item" title="${esc(it.tip)}"><span class="health-dot ${it.cls}"></span><strong>${esc(it.lbl)}</strong><span>${esc(it.val)}</span></span>`).join("");
+  }
+  const trustBar = $("trust-cta-bar");
+  if (trustBar) {
+    const m = buildTrustProofMetrics(s, state.patterns);
+    const proofPills = [];
+    const shaLabel = m.shortSha
+      ? t("trust_sha_fmt", { n: m.runCount, h: m.shortSha })
+      : t("trust_ledger_fmt", { n: m.runCount });
+    if (m.manifestPath) {
+      proofPills.push(`<a class="proof-pill verified" href="${esc(m.manifestPath)}" target="_blank" rel="noopener">${esc(shaLabel)}</a>`);
+    } else {
+      proofPills.push(`<a class="proof-pill verified" href="https://github.com/ZhuLinsen/alphasift/tree/track-record" target="_blank" rel="noopener">${esc(shaLabel)}</a>`);
+    }
+    if (m.unlockedCount > 0) {
+      proofPills.push(`<a class="proof-pill unlocked" href="#track-comparison-section">${esc(t("trust_paired_done", { u: m.unlockedCount }))}</a>`);
+    } else if (m.maxPairedDays > 0) {
+      proofPills.push(`<a class="proof-pill" href="#track-comparison-section">${esc(t("trust_paired_prog", { p: m.maxPairedDays, m: m.minPairedDays }))}</a>`);
+    }
+    if (m.patternTotal > 0) {
+      proofPills.push(`<a class="proof-pill" href="#walk-forward-wrap" data-open-radar="1">${esc(t("trust_pat_fmt", { p: m.patternPassed, t: m.patternTotal }))}</a>`);
+    }
+    const cliCmd = "pip install alphasift && alphasift ui";
+    trustBar.innerHTML = `
+      <div class="trust-proofs">${proofPills.join("")}</div>
+      <div class="trust-actions">
+        <button type="button" class="cli-copy-btn" id="btn-copy-cli" title="${esc(cliCmd)}">${esc(cliCmd)}</button>
+        <a class="action-btn" href="https://github.com/ZhuLinsen/alphasift/blob/main/docs/deployment.md?utm_source=dashboard_top" target="_blank" rel="noopener">${esc(t("trust_fork_cta"))}</a>
+        <a class="github-btn" href="https://github.com/ZhuLinsen/alphasift?utm_source=dashboard_top" target="_blank" rel="noopener">${esc(t("trust_star_cta"))}</a>
+      </div>`;
+    const copyCliBtn = $("btn-copy-cli");
+    if (copyCliBtn) {
+      copyCliBtn.addEventListener("click", () => {
+        copyPlainText(cliCmd, () => {
+          if (copyCliBtn._copyTimer) clearTimeout(copyCliBtn._copyTimer);
+          copyCliBtn.textContent = t("trust_cli_copied");
+          copyCliBtn._copyTimer = setTimeout(() => { copyCliBtn.textContent = cliCmd; }, 1600);
+        });
+      });
+    }
+    trustBar.querySelectorAll('a[data-open-radar="1"]').forEach((link) => {
+      link.addEventListener("click", () => openRadarAccordionsForHash(link.getAttribute("href")));
+    });
   }
   const mLink = $("footer-manifest-link");
   if (mLink) {
