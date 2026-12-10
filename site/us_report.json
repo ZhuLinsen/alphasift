@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "object": "MarketDigest",
-  "trade_date": "2026-12-09",
+  "trade_date": "2026-12-10",
   "market": "us",
   "markets": [
     "us"
   ],
   "detail_url": "",
-  "generated_at": "2026-12-09T22:36:11.726087+00:00",
+  "generated_at": "2026-12-10T22:35:51.867463+00:00",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
     "blue_chip_income": "蓝筹收益质量",
@@ -27,38 +27,36 @@
       "market": "us",
       "market_name": "美股",
       "benchmark": "S&P 500 (SPY)",
-      "trade_date": "2026-12-09",
+      "trade_date": "2026-12-10",
       "strategy_count": 2,
       "strategies": [
         {
-          "run_id": "0d30913e7bd1",
+          "run_id": "89ac1abe5e1c",
           "strategy": "global_value",
           "display_name": "全球低估值",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-12-09T22:36:00.561368+00:00",
+          "created_at": "2026-12-10T22:35:38.199619+00:00",
           "pick_count": 5,
-          "degradation": [
-            "Snapshot source fallback: yahoo_screener sector Financial Services: Failed to perform, curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received. See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
-          ],
+          "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "FIS",
-              "name": "Fidelity National Information Services, Inc.",
-              "industry": "Technology",
-              "price": 24.7,
-              "pe_ratio": 3.7,
-              "pb_ratio": 0.79,
-              "market_cap_yi": 127.3,
-              "final_score": 81.64,
-              "screen_score": 78.04,
-              "change_pct": -1.95,
+              "code": "CTVA",
+              "name": "Corteva, Inc.",
+              "industry": "Basic Materials",
+              "price": 7.81,
+              "pe_ratio": 6.2,
+              "pb_ratio": 0.51,
+              "market_cap_yi": 52.1,
+              "final_score": 79.01,
+              "screen_score": 75.41,
+              "change_pct": -3.34,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+超跌反转因子靠前",
+              "ranking_reason": "超跌反转+估值因子靠前",
               "announcement_risk_flags": []
             },
             {
@@ -66,114 +64,112 @@
               "code": "PBR-A",
               "name": "Petróleo Brasileiro S.A. - Petrobras",
               "industry": "Energy",
-              "price": 14.53,
-              "pe_ratio": 3.5,
+              "price": 14.42,
+              "pe_ratio": 3.4,
               "pb_ratio": 0.93,
-              "market_cap_yi": 994.8,
-              "final_score": 76.01,
-              "screen_score": 73.61,
-              "change_pct": 2.45,
+              "market_cap_yi": 987.3,
+              "final_score": 78.41,
+              "screen_score": 76.01,
+              "change_pct": -0.76,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "市值规模+估值因子靠前",
+              "ranking_reason": "市值规模+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 3,
-              "code": "BCS",
-              "name": "Barclays PLC",
-              "industry": "Financial Services",
-              "price": 21.83,
-              "pe_ratio": 8.0,
-              "pb_ratio": 0.86,
-              "market_cap_yi": 722.2,
-              "final_score": 75.14,
-              "screen_score": 72.74,
-              "change_pct": 1.02,
+              "code": "PBR",
+              "name": "Petróleo Brasileiro S.A. - Petrobras",
+              "industry": "Energy",
+              "price": 16.24,
+              "pe_ratio": 3.8,
+              "pb_ratio": 1.04,
+              "market_cap_yi": 1046.6,
+              "final_score": 76.68,
+              "screen_score": 75.48,
+              "change_pct": -1.1,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "市值规模+估值因子靠前",
+              "ranking_reason": "市值规模+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "CMCSA",
-              "name": "Comcast Corporation",
-              "industry": "Communication Services",
-              "price": 27.17,
-              "pe_ratio": 7.9,
-              "pb_ratio": 1.04,
-              "market_cap_yi": 964.8,
-              "final_score": 75.14,
-              "screen_score": 75.14,
-              "change_pct": -0.51,
+              "code": "TAP",
+              "name": "Molson Coors Beverage Company",
+              "industry": "Consumer Defensive",
+              "price": 37.94,
+              "pe_ratio": 8.5,
+              "pb_ratio": 0.69,
+              "market_cap_yi": 70.3,
+              "final_score": 76.44,
+              "screen_score": 74.04,
+              "change_pct": -0.5,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "流动性+活跃度因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 5,
-              "code": "COF",
-              "name": "Capital One Financial Corporation",
+              "code": "BBD",
+              "name": "Banco Bradesco S.A.",
               "industry": "Financial Services",
-              "price": 173.66,
-              "pe_ratio": 10.6,
-              "pb_ratio": 0.99,
-              "market_cap_yi": 1044.6,
-              "final_score": 74.02,
-              "screen_score": 72.82,
-              "change_pct": -1.42,
+              "price": 2.36,
+              "pe_ratio": 5.1,
+              "pb_ratio": 0.64,
+              "market_cap_yi": 263.5,
+              "final_score": 75.15,
+              "screen_score": 73.95,
+              "change_pct": -4.45,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "估值+市值规模因子靠前",
               "announcement_risk_flags": []
             }
           ]
         },
         {
-          "run_id": "6cdba02075a8",
+          "run_id": "6013e411bd18",
           "strategy": "us_momentum_quality",
           "display_name": "US Momentum Quality",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-12-09T22:36:00.594624+00:00",
+          "created_at": "2026-12-10T22:35:38.244316+00:00",
           "pick_count": 5,
-          "degradation": [
-            "Snapshot source fallback: yahoo_screener sector Financial Services: Failed to perform, curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received. See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
-          ],
+          "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "UAL",
-              "name": "United Airlines Holdings, Inc.",
-              "industry": "Industrials",
-              "price": 106.32,
-              "pe_ratio": 9.8,
-              "pb_ratio": 1.95,
-              "market_cap_yi": 345.4,
-              "final_score": 79.28,
-              "screen_score": 77.48,
-              "change_pct": 5.2,
+              "code": "EXE",
+              "name": "Expand Energy Corporation",
+              "industry": "Energy",
+              "price": 84.66,
+              "pe_ratio": 7.2,
+              "pb_ratio": 1.0,
+              "market_cap_yi": 195.5,
+              "final_score": 87.24,
+              "screen_score": 84.84,
+              "change_pct": -0.15,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+活跃度因子靠前",
+              "ranking_reason": "估值+活跃度因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 2,
-              "code": "B",
-              "name": "Barrick Mining Corporation",
-              "industry": "Basic Materials",
-              "price": 36.82,
-              "pe_ratio": 9.6,
-              "pb_ratio": 2.17,
-              "market_cap_yi": 599.7,
-              "final_score": 75.98,
-              "screen_score": 75.98,
-              "change_pct": 2.22,
+              "code": "HUM",
+              "name": "Humana Inc.",
+              "industry": "Healthcare",
+              "price": 425.25,
+              "pe_ratio": 41.5,
+              "pb_ratio": 2.71,
+              "market_cap_yi": 510.7,
+              "final_score": 87.18,
+              "screen_score": 87.18,
+              "change_pct": 0.29,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
@@ -181,50 +177,50 @@
             },
             {
               "rank": 3,
-              "code": "CNC",
-              "name": "Centene Corporation",
-              "industry": "Healthcare",
-              "price": 64.36,
-              "pe_ratio": 22.5,
-              "pb_ratio": 1.43,
+              "code": "EQT",
+              "name": "EQT Corporation",
+              "industry": "Energy",
+              "price": 50.93,
+              "pe_ratio": 11.9,
+              "pb_ratio": 1.25,
               "market_cap_yi": 318.6,
-              "final_score": 75.49,
-              "screen_score": 75.49,
-              "change_pct": 4.6,
-              "risk_level": "low",
-              "risk_flags": [],
-              "ranking_reason": "活跃度+流动性因子靠前",
-              "announcement_risk_flags": []
-            },
-            {
-              "rank": 4,
-              "code": "VMC",
-              "name": "Vulcan Materials Company",
-              "industry": "Basic Materials",
-              "price": 290.63,
-              "pe_ratio": 34.4,
-              "pb_ratio": 4.43,
-              "market_cap_yi": 373.0,
-              "final_score": 74.33,
-              "screen_score": 74.33,
-              "change_pct": 4.49,
+              "final_score": 86.21,
+              "screen_score": 83.81,
+              "change_pct": -0.35,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
               "announcement_risk_flags": []
             },
             {
+              "rank": 4,
+              "code": "CMS",
+              "name": "CMS Energy Corporation",
+              "industry": "Utilities",
+              "price": 70.3,
+              "pe_ratio": 25.2,
+              "pb_ratio": 2.32,
+              "market_cap_yi": 220.5,
+              "final_score": 83.47,
+              "screen_score": 83.47,
+              "change_pct": -0.17,
+              "risk_level": "low",
+              "risk_flags": [],
+              "ranking_reason": "活跃度+低波稳健因子靠前",
+              "announcement_risk_flags": []
+            },
+            {
               "rank": 5,
-              "code": "CCL",
-              "name": "Carnival Corporation Ltd.",
-              "industry": "Consumer Cyclical",
-              "price": 29.8,
-              "pe_ratio": 12.8,
-              "pb_ratio": 2.84,
-              "market_cap_yi": 400.7,
-              "final_score": 73.14,
-              "screen_score": 73.14,
-              "change_pct": 2.72,
+              "code": "VRSK",
+              "name": "Verisk Analytics, Inc.",
+              "industry": "Industrials",
+              "price": 211.29,
+              "pe_ratio": 32.4,
+              "pb_ratio": null,
+              "market_cap_yi": 271.1,
+              "final_score": 82.68,
+              "screen_score": 82.68,
+              "change_pct": 1.31,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
@@ -235,80 +231,26 @@
       ],
       "top_picks": [
         {
-          "code": "FIS",
-          "name": "Fidelity National Information Services, Inc.",
-          "industry": "Technology",
-          "strategy_count": 1,
-          "strategies": [
-            "global_value"
-          ],
-          "strategy_display_names": [
-            "全球低估值"
-          ],
-          "avg_final_score": 81.64,
-          "price": 24.7,
-          "pe_ratio": 3.7,
-          "pb_ratio": 0.79,
-          "change_pct": -1.95,
-          "ranking_reason": "流动性+超跌反转因子靠前"
-        },
-        {
-          "code": "UAL",
-          "name": "United Airlines Holdings, Inc.",
-          "industry": "Industrials",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 79.28,
-          "price": 106.32,
-          "pe_ratio": 9.8,
-          "pb_ratio": 1.95,
-          "change_pct": 5.2,
-          "ranking_reason": "流动性+活跃度因子靠前"
-        },
-        {
-          "code": "PBR-A",
-          "name": "Petróleo Brasileiro S.A. - Petrobras",
+          "code": "EXE",
+          "name": "Expand Energy Corporation",
           "industry": "Energy",
           "strategy_count": 1,
           "strategies": [
-            "global_value"
-          ],
-          "strategy_display_names": [
-            "全球低估值"
-          ],
-          "avg_final_score": 76.01,
-          "price": 14.53,
-          "pe_ratio": 3.5,
-          "pb_ratio": 0.93,
-          "change_pct": 2.45,
-          "ranking_reason": "市值规模+估值因子靠前"
-        },
-        {
-          "code": "B",
-          "name": "Barrick Mining Corporation",
-          "industry": "Basic Materials",
-          "strategy_count": 1,
-          "strategies": [
             "us_momentum_quality"
           ],
           "strategy_display_names": [
             "US Momentum Quality"
           ],
-          "avg_final_score": 75.98,
-          "price": 36.82,
-          "pe_ratio": 9.6,
-          "pb_ratio": 2.17,
-          "change_pct": 2.22,
-          "ranking_reason": "流动性+活跃度因子靠前"
+          "avg_final_score": 87.24,
+          "price": 84.66,
+          "pe_ratio": 7.2,
+          "pb_ratio": 1.0,
+          "change_pct": -0.15,
+          "ranking_reason": "估值+活跃度因子靠前"
         },
         {
-          "code": "CNC",
-          "name": "Centene Corporation",
+          "code": "HUM",
+          "name": "Humana Inc.",
           "industry": "Healthcare",
           "strategy_count": 1,
           "strategies": [
@@ -317,17 +259,71 @@
           "strategy_display_names": [
             "US Momentum Quality"
           ],
-          "avg_final_score": 75.49,
-          "price": 64.36,
-          "pe_ratio": 22.5,
-          "pb_ratio": 1.43,
-          "change_pct": 4.6,
-          "ranking_reason": "活跃度+流动性因子靠前"
+          "avg_final_score": 87.18,
+          "price": 425.25,
+          "pe_ratio": 41.5,
+          "pb_ratio": 2.71,
+          "change_pct": 0.29,
+          "ranking_reason": "流动性+活跃度因子靠前"
         },
         {
-          "code": "BCS",
-          "name": "Barclays PLC",
-          "industry": "Financial Services",
+          "code": "EQT",
+          "name": "EQT Corporation",
+          "industry": "Energy",
+          "strategy_count": 1,
+          "strategies": [
+            "us_momentum_quality"
+          ],
+          "strategy_display_names": [
+            "US Momentum Quality"
+          ],
+          "avg_final_score": 86.21,
+          "price": 50.93,
+          "pe_ratio": 11.9,
+          "pb_ratio": 1.25,
+          "change_pct": -0.35,
+          "ranking_reason": "流动性+活跃度因子靠前"
+        },
+        {
+          "code": "CMS",
+          "name": "CMS Energy Corporation",
+          "industry": "Utilities",
+          "strategy_count": 1,
+          "strategies": [
+            "us_momentum_quality"
+          ],
+          "strategy_display_names": [
+            "US Momentum Quality"
+          ],
+          "avg_final_score": 83.47,
+          "price": 70.3,
+          "pe_ratio": 25.2,
+          "pb_ratio": 2.32,
+          "change_pct": -0.17,
+          "ranking_reason": "活跃度+低波稳健因子靠前"
+        },
+        {
+          "code": "VRSK",
+          "name": "Verisk Analytics, Inc.",
+          "industry": "Industrials",
+          "strategy_count": 1,
+          "strategies": [
+            "us_momentum_quality"
+          ],
+          "strategy_display_names": [
+            "US Momentum Quality"
+          ],
+          "avg_final_score": 82.68,
+          "price": 211.29,
+          "pe_ratio": 32.4,
+          "pb_ratio": null,
+          "change_pct": 1.31,
+          "ranking_reason": "流动性+活跃度因子靠前"
+        },
+        {
+          "code": "CTVA",
+          "name": "Corteva, Inc.",
+          "industry": "Basic Materials",
           "strategy_count": 1,
           "strategies": [
             "global_value"
@@ -335,12 +331,12 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 75.14,
-          "price": 21.83,
-          "pe_ratio": 8.0,
-          "pb_ratio": 0.86,
-          "change_pct": 1.02,
-          "ranking_reason": "市值规模+估值因子靠前"
+          "avg_final_score": 79.01,
+          "price": 7.81,
+          "pe_ratio": 6.2,
+          "pb_ratio": 0.51,
+          "change_pct": -3.34,
+          "ranking_reason": "超跌反转+估值因子靠前"
         }
       ]
     }
@@ -351,6 +347,6 @@
     "errors": []
   },
   "degradation": [],
-  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-09)｜美股**\n- **美股**（2 组策略 · 2026-12-09）：FIS Fidelity(81.6分)、UAL United A(79.3分)、PBR-A Petróleo(76.0分)\n注：量化形态观测与回测基准，非投资建议。",
-  "im_card_chars": 150
+  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-10)｜美股**\n- **美股**（2 组策略 · 2026-12-10）：EXE Expand E(87.2分)、HUM Humana I(87.2分)、EQT EQT Corp(86.2分)\n注：量化形态观测与回测基准，非投资建议。",
+  "im_card_chars": 148
 }
