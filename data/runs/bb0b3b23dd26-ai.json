@@ -1,0 +1,755 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5581,
+  "after_filter_count": 5,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "300896",
+      "name": "爱美客",
+      "final_score": 79.8881,
+      "screen_score": 73.480120492,
+      "llm_score": 85.0,
+      "ranking_reason": "横盘18天形态扎实，量比3.58大单净流入超4000万，量价配合最健康。",
+      "risk_summary": "医美消费客单价承压或行业竞争加剧导致毛利率走低。",
+      "price": 88.48,
+      "change_pct": 8.82,
+      "amount": 850808146.92,
+      "total_mv": 26773345557.0,
+      "turnover_rate": 4.43,
+      "volume_ratio": 3.58,
+      "pe_ratio": 27.07526466,
+      "pb_ratio": 3.4135516,
+      "industry": "医疗器械",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -2.5872,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 0.4085,
+      "range_20d_pct": 17.4087,
+      "volume_ratio_20d": 3.8018,
+      "body_pct": 8.1663,
+      "pullback_to_ma20_pct": 7.4386,
+      "consolidation_days_20d": 18,
+      "volatility_20d_pct": 48.9117,
+      "max_drawdown_20d_pct": -8.951,
+      "atr_20_pct": 3.3556,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 25.775,
+        "liquidity": 100.0,
+        "momentum": 63.0519,
+        "reversal": 5.0,
+        "activity": 79.3412,
+        "stability": 50.8797,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.88,
+      "llm_sector": "医疗器械",
+      "llm_theme": "医美龙头突破",
+      "llm_tags": [
+        "趋势",
+        "流动性",
+        "sector:医疗器械",
+        "theme:医美龙头突破",
+        "style_fit:横盘整理充分且放量大阳脱离成本区，完全契合突破策略。"
+      ],
+      "llm_catalysts": [
+        "消费政策催化",
+        "新品放量落地"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘18天后放量突破均线，美容护理板块资金强力共振。",
+      "llm_style_fit": "横盘整理充分且放量大阳脱离成本区，完全契合突破策略。",
+      "llm_watch_items": [
+        "板块资金持续性",
+        "MA20回踩支撑"
+      ],
+      "llm_invalidators": [
+        "放量跌破突破阳线实体底部"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "300146",
+      "name": "汤臣倍健",
+      "final_score": 74.7397,
+      "screen_score": 71.23285888000001,
+      "llm_score": 75.0,
+      "ranking_reason": "横盘20天突破年线，均线结构顺畅，但主力资金出现超大单流出压制弹性。",
+      "risk_summary": "鱼油等原料成本上涨传导受阻，主力资金单日净流出超3000万。",
+      "price": 10.65,
+      "change_pct": 4.0,
+      "amount": 434177052.46,
+      "total_mv": 18016360380.0,
+      "turnover_rate": 3.66,
+      "volume_ratio": 2.48,
+      "pe_ratio": 26.20272822,
+      "pb_ratio": 1.62559279,
+      "industry": "食品",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 8.7845,
+      "signal_score": 89.0746,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 2.9981,
+      "range_20d_pct": 11.2953,
+      "volume_ratio_20d": 3.2622,
+      "body_pct": 3.8012,
+      "pullback_to_ma20_pct": 6.3723,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 29.4124,
+      "max_drawdown_20d_pct": -4.8181,
+      "atr_20_pct": 2.3005,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 68.925,
+        "liquidity": 60.0,
+        "momentum": 79.5261,
+        "reversal": 5.0,
+        "activity": 76.8415,
+        "stability": 70.689,
+        "size": 80.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.82,
+      "llm_sector": "食品",
+      "llm_theme": "保健品年线突破",
+      "llm_tags": [
+        "趋势",
+        "价值",
+        "sector:食品",
+        "theme:保健品年线突破",
+        "style_fit:突破前盘整充分，量能温和放大，契合稳健突破风格。"
+      ],
+      "llm_catalysts": [
+        "年线站稳确认",
+        "原料涨价顺利传导"
+      ],
+      "llm_risks": [
+        "原料成本压力"
+      ],
+      "llm_thesis": "横盘20天突破年线压制，均线多头趋势初成。",
+      "llm_style_fit": "突破前盘整充分，量能温和放大，契合稳健突破风格。",
+      "llm_watch_items": [
+        "年线得失",
+        "主力资金回流情况"
+      ],
+      "llm_invalidators": [
+        "有效跌破年线及MA20"
+      ],
+      "risk_score": 10.0,
+      "risk_level": "low",
+      "risk_penalty": 1.2,
+      "risk_flags": [
+        "原料成本压力"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed；风险: 原料成本压力"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.2
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "原料成本压力"
+          ],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "002033",
+      "name": "丽江股份",
+      "final_score": 67.5047,
+      "screen_score": 64.674431168,
+      "llm_score": 70.0,
+      "ranking_reason": "低估值且横盘20天，换手率6.78%活跃度高，但RSI超买且大单净流出。",
+      "risk_summary": "短线指标超买，主力净流出明显，冬季客流或不及预期。",
+      "price": 8.8,
+      "change_pct": 2.92,
+      "amount": 327332466.22,
+      "total_mv": 4835518257.0,
+      "turnover_rate": 6.78,
+      "volume_ratio": 2.52,
+      "pe_ratio": 19.47802574,
+      "pb_ratio": 1.86445987,
+      "industry": "休闲服务",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -5.3763,
+      "signal_score": 66.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "overbought",
+      "breakout_20d_pct": 1.4994,
+      "range_20d_pct": 13.2576,
+      "volume_ratio_20d": 3.4395,
+      "body_pct": 3.2864,
+      "pullback_to_ma20_pct": 6.6279,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 22.0817,
+      "max_drawdown_20d_pct": -3.7126,
+      "atr_20_pct": 1.9602,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 81.375,
+        "liquidity": 40.0,
+        "momentum": 67.561,
+        "reversal": 5.0,
+        "activity": 82.639,
+        "stability": 71.16,
+        "size": 40.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.78,
+      "llm_sector": "休闲服务",
+      "llm_theme": "冰雪旅游与高股息",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "sector:休闲服务",
+        "theme:冰雪旅游与高股息",
+        "style_fit:满足20天横盘突破，市值偏小易受游资扰动。"
+      ],
+      "llm_catalysts": [
+        "冰雪游政策支持",
+        "节假日客流旺季"
+      ],
+      "llm_risks": [
+        "短期超买"
+      ],
+      "llm_thesis": "横盘20天低位蓄势，受冰雪旅游季催化放量走高。",
+      "llm_style_fit": "满足20天横盘突破，市值偏小易受游资扰动。",
+      "llm_watch_items": [
+        "景区客流数据",
+        "超买指标修复"
+      ],
+      "llm_invalidators": [
+        "跌破近10日横盘箱体中枢"
+      ],
+      "risk_score": 22.5,
+      "risk_level": "low",
+      "risk_penalty": 2.7,
+      "risk_flags": [
+        "rsi_overbought",
+        "短期超买"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality；风险: 短期超买"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.4
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "短期超买"
+          ],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 4,
+      "code": "300957",
+      "name": "贝泰妮",
+      "final_score": 66.2518,
+      "screen_score": 69.419587656,
+      "llm_score": 62.0,
+      "ranking_reason": "横盘仅8天未达整理标准，且存行政监管措施整改历史，形态稍欠火候。",
+      "risk_summary": "监管措施整改信披瑕疵，横盘时间不足10天，持续性存疑。",
+      "price": 28.92,
+      "change_pct": 5.16,
+      "amount": 524581002.47,
+      "total_mv": 12250512000.0,
+      "turnover_rate": 4.33,
+      "volume_ratio": 2.09,
+      "pe_ratio": 22.53360181,
+      "pb_ratio": 2.02621326,
+      "industry": "化学制品",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -9.7146,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 0.6964,
+      "range_20d_pct": 18.6791,
+      "volume_ratio_20d": 2.7596,
+      "body_pct": 5.5474,
+      "pullback_to_ma20_pct": 9.093,
+      "consolidation_days_20d": 8,
+      "volatility_20d_pct": 44.9969,
+      "max_drawdown_20d_pct": -8.4709,
+      "atr_20_pct": 3.1172,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 58.075,
+        "liquidity": 80.0,
+        "momentum": 61.7253,
+        "reversal": 5.0,
+        "activity": 77.4839,
+        "stability": 63.72,
+        "size": 60.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.75,
+      "llm_sector": "化学制品",
+      "llm_theme": "美妆个护反弹",
+      "llm_tags": [
+        "事件",
+        "流动性",
+        "sector:化学制品",
+        "theme:美妆个护反弹",
+        "style_fit:横盘时长略欠缺，偏向板块脉冲联动而非独立标准突破。"
+      ],
+      "llm_catalysts": [
+        "美妆大促放量",
+        "主力持续抢筹"
+      ],
+      "llm_risks": [
+        "监管整改历史"
+      ],
+      "llm_thesis": "板块资金涌入驱动超跌反弹，回购完成托底估值。",
+      "llm_style_fit": "横盘时长略欠缺，偏向板块脉冲联动而非独立标准突破。",
+      "llm_watch_items": [
+        "MA20上方承接力",
+        "整改后合规进展"
+      ],
+      "llm_invalidators": [
+        "失守MA20均线支撑"
+      ],
+      "risk_score": 10.0,
+      "risk_level": "low",
+      "risk_penalty": 1.2,
+      "risk_flags": [
+        "监管整改历史"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项；风险: 监管整改历史"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "监管整改历史"
+          ],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 5,
+      "code": "300908",
+      "name": "仲景食品",
+      "final_score": 50.9784,
+      "screen_score": 59.797393968,
+      "llm_score": 56.0,
+      "ranking_reason": "横盘仅8天整理不充分，成交额仅1.16亿流动性偏弱，RSI呈超买。",
+      "risk_summary": "成交量绝对值过低，流动性溢价欠缺，短线指标过热易冲高回落。",
+      "price": 19.42,
+      "change_pct": 5.54,
+      "amount": 115937092.66,
+      "total_mv": 4111214000.0,
+      "turnover_rate": 3.41,
+      "volume_ratio": 2.14,
+      "pe_ratio": 19.59822303,
+      "pb_ratio": 2.2538493,
+      "industry": "食品",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 8.7662,
+      "signal_score": 69.0682,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "overbought",
+      "breakout_20d_pct": 4.2965,
+      "range_20d_pct": 18.9982,
+      "volume_ratio_20d": 2.655,
+      "body_pct": 6.1202,
+      "pullback_to_ma20_pct": 10.6458,
+      "consolidation_days_20d": 8,
+      "volatility_20d_pct": 37.0737,
+      "max_drawdown_20d_pct": -8.4071,
+      "atr_20_pct": 3.051,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 56.225,
+        "liquidity": 20.0,
+        "momentum": 75.6216,
+        "reversal": 5.0,
+        "activity": 74.3988,
+        "stability": 63.6682,
+        "size": 20.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.7,
+      "llm_sector": "食品",
+      "llm_theme": "调味品右侧突破",
+      "llm_tags": [
+        "防守",
+        "sector:食品",
+        "theme:调味品右侧突破",
+        "style_fit:横盘天数未达10天标准，流动性容量不足，匹配度偏低。"
+      ],
+      "llm_catalysts": [
+        "调味品涨价预期",
+        "食品板块轮动"
+      ],
+      "llm_risks": [
+        "流动性偏低",
+        "短期超买"
+      ],
+      "llm_thesis": "调味品补涨驱动，突破20日高点。",
+      "llm_style_fit": "横盘天数未达10天标准，流动性容量不足，匹配度偏低。",
+      "llm_watch_items": [
+        "成交额能否持续破2亿",
+        "回调企稳点"
+      ],
+      "llm_invalidators": [
+        "快速跌穿突破阳线实体底部"
+      ],
+      "risk_score": 32.5,
+      "risk_level": "low",
+      "risk_penalty": 3.9,
+      "risk_flags": [
+        "rsi_overbought",
+        "流动性偏低",
+        "短期超买",
+        "portfolio_sector_concentration:消费"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 5.0,
+      "portfolio_flags": [
+        "portfolio_sector_concentration:消费",
+        "portfolio_sector_cap:消费"
+      ],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed；风险: 流动性偏低、短期超买"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "流动性偏低",
+            "短期超买"
+          ],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "bb0b3b23dd26-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "大盘普涨且消费板块轮动走强，适宜做放量右侧突破与横盘箱体脱离策略。",
+  "llm_selection_logic": "重点考量前期横盘整理充分度（>=10天）、突破量价健康度及板块资金共振情况。",
+  "llm_portfolio_risk": "消费与美容护理行业集中度偏高，需警惕消费复苏不及预期及主力冲高回落。",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=5",
+    "LLM context truncated: trimmed=candidate_collected_context"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 68,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [
+    "Portfolio concentration bucket=消费: penalized=1, codes=300908:食品(-5.0)",
+    "Portfolio hard cap bucket=消费: max=1, deferred=300908"
+  ],
+  "saved_path": "track/data/runs/bb0b3b23dd26-ai.json",
+  "created_at": "2026-12-10T10:43:15.263545+00:00",
+  "portfolio_topic_exposure": {
+    "消费": {
+      "count": 2,
+      "share_pct": 40.0,
+      "codes": [
+        "300146",
+        "300908"
+      ],
+      "overconcentrated": true
+    },
+    "休闲服务": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "002033"
+      ],
+      "overconcentrated": false
+    },
+    "化学制品": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "300957"
+      ],
+      "overconcentrated": false
+    },
+    "医药": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "300896"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [
+    "消费"
+  ],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 68
+  },
+  "daily_quality_flag_counts": {}
+}
