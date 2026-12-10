@@ -95,6 +95,7 @@ TUSHARE_TOKEN=...
 | `EVALUATION_PRICE_PATH_LOOKBACK_DAYS` | 否 | 价格路径日 K 回看天数 | `90` |
 | `ALPHASIFT_DATA_DIR` | 否 | 运行记录和评估结果目录 | `./data` |
 | `STRATEGIES_DIR` | 否 | 策略目录路径 | 自动查找 |
+| `FLOO_KEY` | 否 | 仅供 agent 通过 Floo 远程 MCP Server 部署应用与创建定时任务时使用，AlphaSift 本身不读取；见 [`deployment.md`](deployment.md) 的 Floo 一节 | - |
 
 ## OpenAI 兼容网关与渠道配置
 
