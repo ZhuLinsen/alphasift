@@ -42,6 +42,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from alphasift.jsonutil import atomic_write_strict_json, atomic_write_text, finite_float, safe_int  # noqa: E402
 from alphasift.normalize import safe_bool, safe_text  # noqa: E402
+from scripts.risk_control import compare_controls, control_result, read_control  # noqa: E402
 
 SESSIONS = {"asia": ["cn", "hk", "jp", "kr", "tw", "in"], "us": ["us"]}
 WINDOWS = [5, 10, 20]
@@ -602,6 +603,7 @@ def run_session(
                         }
                         if market == "cn":
                             ai_kwargs["collect_llm_candidate_context"] = cn_ai_collect_ctx
+                            ai_kwargs["record_risk_control"] = cn_ai_collect_ctx
                             ai_kwargs["candidate_context_max_candidates"] = max(
                                 12,
                                 config.llm_candidate_context_max_candidates,
@@ -808,6 +810,7 @@ def evaluate_markets(
     out_path = track / "site" / "evaluation.json"
     previous = _read_json(out_path) or {}
     runs_out: dict[str, Any] = dict(previous.get("runs", {}))
+    controls_out = dict(_as_dict(previous.get("risk_controls")))
     eval_now = _now()
     try:
         from alphasift.config import Config
@@ -832,15 +835,21 @@ def evaluate_markets(
         no_snapshot = pd.DataFrame(columns=["code", "price"])  # T+N uses closes/pack, not live quotes
         benchmark_paths: dict[str, pd.DataFrame] = {}
         all_runs = load_runs(track)
+        # Independent finality and a separate namespace, even when the AI
+        # selection has already settled and its control still lacks prices.
+        jobs = [(run, runs_out) for run in all_runs]
+        for ai in all_runs:
+            if ai.get("risk_control"):
+                jobs.append(({**ai, "picks": ai["risk_control"]["picks"], "track": "risk_control"}, controls_out))
 
         cn_price_paths: dict[str, pd.DataFrame] = {}
         if "cn" in markets and supports_price_paths:
             cn_codes: list[str] = []
             cn_has_benchmark = bool(get_market("cn").benchmark)
-            for run in all_runs:
+            for run, output in jobs:
                 if run["market"] != "cn":
                     continue
-                prior = runs_out.get(run["run_id"])
+                prior = output.get(run["run_id"])
                 allow_missing = _allow_missing_picks(run["created_at"], eval_now)
                 run_mode = _target_mode_for_run(run)
                 if (
@@ -853,13 +862,13 @@ def evaluate_markets(
                 cn_codes.extend(str(p.get("code", "")) for p in run.get("picks", []) if p.get("code"))
             cn_price_paths = _load_cn_pack_price_paths(pack_dir, config, cn_codes)
 
-        for run in all_runs:
+        for run, output in jobs:
             if run["market"] not in markets:
                 continue
             has_benchmark = bool(get_market(run["market"]).benchmark)
             allow_missing = _allow_missing_picks(run["created_at"], eval_now)
             run_mode = _target_mode_for_run(run)
-            prior = runs_out.get(run["run_id"])
+            prior = output.get(run["run_id"])
             if (
                 prior
                 and prior.get("final")
@@ -867,6 +876,7 @@ def evaluate_markets(
                 and _prior_matches_mode(prior, run_mode)
             ):
                 continue
+            source = control_result(run) if output is controls_out else run["path"]
             windows: dict[str, Any] = {}
             for window in WINDOWS:
                 eval_kwargs: dict[str, Any] = {
@@ -881,7 +891,7 @@ def evaluate_markets(
                 if supports_entry_mode and run_mode != "close":
                     eval_kwargs["entry_mode"] = run_mode
                 try:
-                    result = evaluate_saved_run(run["path"], **eval_kwargs)
+                    result = evaluate_saved_run(source, **eval_kwargs)
                 except Exception as exc:  # one broken run must not stop the record
                     windows[str(window)] = {"error": str(exc)[:300]}
                     continue
@@ -926,9 +936,10 @@ def evaluate_markets(
                 _is_window_complete(item, has_benchmark=has_benchmark, allow_missing=allow_missing)
                 for item in windows.values()
             )
-            runs_out[run["run_id"]] = {"evaluated_at": eval_now, "final": final, "windows": windows}
+            output[run["run_id"]] = {"evaluated_at": eval_now, "final": final, "windows": windows}
             print(
-                f"evaluated {run['market']:<3} {run['strategy']:<24} {run['run_id']} mode={run_mode} final={final}",
+                f"evaluated {run['market']:<3} {run['strategy']:<24} {run['run_id']} "
+                f"track={run['track']} mode={run_mode} final={final}",
                 flush=True,
             )
     finally:
@@ -946,6 +957,7 @@ def evaluate_markets(
         "entry_mode_switch_date": switch_date,
         "windows": WINDOWS,
         "runs": runs_out,
+        **({"risk_controls": controls_out} if controls_out else {}),
     }
     atomic_write_strict_json(out_path, payload, indent=1)
     return payload
@@ -965,7 +977,9 @@ def load_runs(track: Path) -> list[dict[str, Any]]:
         is_llm = _coerce_bool(data.get("llm_ranked"), default=False)
         deg_notes = _coerce_str_list(data.get("degradation"))
         created_at = _clean_text(data.get("created_at"))
+        control = read_control(data.get("risk_control")) if is_llm and market == "cn" and data.get("track") == "ai" else {}
         runs.append({
+            **({"risk_control": control} if control else {}),
             "path": str(path),
             "run_id": _clean_text(data["run_id"]),
             "market": market,
@@ -1103,11 +1117,19 @@ def build_site(track: Path) -> dict[str, Any]:
     runs = load_runs(track)
     eval_payload = _as_dict(_read_json(site / "evaluation.json"))
     evaluation = _as_dict(eval_payload.get("runs"))
+    controls = _as_dict(eval_payload.get("risk_controls"))
     switch_date = _clean_text(eval_payload.get("entry_mode_switch_date")) or NEXT_OPEN_SWITCH_DATE
     names = {info.name: info.display_name for info in list_strategies()}
 
     for run in runs:
         windows = _as_dict(_as_dict(evaluation.get(run["run_id"])).get("windows"))
+        if run.get("risk_control"):
+            control_windows = _as_dict(_as_dict(controls.get(run["run_id"])).get("windows"))
+            for pick in run["risk_control"]["picks"]:
+                pick["evaluation"] = {
+                    w: _as_dict(_as_dict(item).get("picks")).get(pick["code"])
+                    for w, item in control_windows.items()
+                }
         run["evaluation"] = {w: _run_window_summary(_as_dict(item)) for w, item in windows.items()}
         for pick in run["picks"]:
             pick["evaluation"] = {
@@ -1227,6 +1249,7 @@ def build_site(track: Path) -> dict[str, Any]:
         "sessions": _latest_logs(track),
         "scorecard": sc,
         "track_comparison": tc,
+        "risk_control_comparison": compare_controls(runs, evaluation, controls, WINDOWS, MIN_PAIRED_AI_DAYS),
         "pattern_board": pb_summary,
         "latest_report": latest_report,
         "artifacts": artifacts,
@@ -1704,6 +1727,26 @@ def render_readme(summary: dict[str, Any]) -> str:
             f"| {_non_neg_int(w5.get('matched'))} | {_pct(w5.get('average_excess_return_pct'))} | {_rate(w5.get('beat_rate'))} "
             f"| {_non_neg_int(w20.get('matched'))} | {_pct(w20.get('average_excess_return_pct'))} | {_rate(w20.get('beat_rate'))} |"
         )
+    control_rows = _as_dict_list(sum_obj.get("risk_control_comparison"))
+    if control_rows:
+        lines += [
+            "", "## Same-day risk control (CN, T+5)", "",
+            "Rules plus pre-model red flags use the original candidate pool. "
+            "Only settled three-way next-open dates enter the means. "
+            "Deltas appear after ten dates and do not establish statistical significance.", "",
+            "| Strategy | Paired / recorded | Rules | Rules + flags | AI | Flags − rules (pp) | AI − flags (pp) |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for row in control_rows:
+            w = row["windows"]["5"]
+            flags = finite_float(w["risk_control_minus_rules_pct"])
+            ai = finite_float(w["ai_minus_risk_control_pct"])
+            deltas = f"{flags:+.2f} | {ai:+.2f}" if flags is not None and ai is not None else "– | –"
+            lines.append(
+                f"| {row['strategy']} | {w['paired_days']} / {row['control_days']} | "
+                f"{_pct(w['rules_excess_pct'])} | {_pct(w['risk_control_excess_pct'])} | "
+                f"{_pct(w['ai_excess_pct'])} | {deltas} |"
+            )
     lines += ["", "## Latest session", ""]
     for session, raw_info in _as_dict(sum_obj.get("sessions")).items():
         info = _as_dict(raw_info)

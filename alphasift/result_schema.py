@@ -23,6 +23,7 @@ SCREEN_RESULT_SCHEMA: dict[str, object] = {
         "run_id",
         "llm_ranked",
         "llm_coverage",
+        "risk_control",
         "llm_parse_errors",
         "degradation",
         "snapshot_source",

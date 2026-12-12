@@ -65,6 +65,7 @@
     "track": "rules",
     "llm_ranked": false,
     "llm_coverage": null,
+    "risk_control": {},
     "llm_parse_errors": [],
     "degradation": [],
     "snapshot_source": "em_datacenter",

@@ -203,6 +203,59 @@ def rank_candidates(
     ).picks
 
 
+def _adverse_flags_by_code(
+    candidate_context_rows: list[dict[str, object]] | None,
+) -> dict[str, list[str]]:
+    adverse_context_by_code: dict[str, list[str]] = {}
+    context_rows = candidate_context_rows if isinstance(candidate_context_rows, (list, tuple)) else []
+    for row in context_rows:
+        if not isinstance(row, dict):
+            continue
+        norm_code = _normalize_code(row.get("code", ""))
+        if not norm_code:
+            continue
+        raw_flags = row.get("negative_event_flags")
+        if isinstance(raw_flags, (list, tuple, set)):
+            flags = _clean_flag_list(raw_flags)
+        elif isinstance(raw_flags, str) and raw_flags.strip():
+            flags = [t for x in raw_flags.replace("，", ",").split(",") if (t := safe_text(x))]
+        else:
+            flags = []
+        severe = [f for f in flags if f in _SEVERE_CONTEXT_FLAGS]
+        if severe:
+            adverse_context_by_code[norm_code] = severe
+
+    return adverse_context_by_code
+
+
+def _rank_weight(value: object) -> float:
+    return min(max(_finite_or_default(value, 0.40), 0.0), 1.0)
+
+
+def _cap_unscored(base: float, weight: float) -> float:
+    return min(base, base * (1.0 - weight) + _LLM_RED_FLAG_MAX_SCORE * weight)
+
+
+def rank_risk_only(
+    candidates: list[Pick], rows: list[dict[str, object]], rank_weight: float,
+) -> tuple[list[Pick], list[str], float]:
+    """Apply only the deterministic pre-model red flags to a copy of the L1 pool."""
+    by_code = _adverse_flags_by_code(rows)
+    weight = _rank_weight(rank_weight)
+    ranked = deepcopy(candidates)
+    flagged = []
+    for pick in ranked:
+        pick.final_score = pick.screen_score
+        flags = by_code.get(_normalize_code(pick.code), ())
+        if _unresolved_adverse_reasons(pick, context_flags=flags):
+            flagged.append(pick.code)
+            pick.final_score = _cap_unscored(pick.screen_score, weight)
+    ranked.sort(key=lambda pick: pick.final_score, reverse=True)
+    for i, pick in enumerate(ranked, start=1):
+        pick.rank = i
+    return ranked, flagged, weight
+
+
 def rank_candidates_with_metadata(
     candidates: list[Pick],
     ranking_hints: str,
@@ -229,26 +282,8 @@ def rank_candidates_with_metadata(
     if not candidates:
         return LLMRankingResult(picks=candidates)
 
-    adverse_context_by_code: dict[str, list[str]] = {}
-    context_rows = candidate_context_rows if isinstance(candidate_context_rows, (list, tuple)) else []
-    for row in context_rows:
-        if not isinstance(row, dict):
-            continue
-        norm_code = _normalize_code(row.get("code", ""))
-        if not norm_code:
-            continue
-        raw_flags = row.get("negative_event_flags")
-        if isinstance(raw_flags, (list, tuple, set)):
-            flags = _clean_flag_list(raw_flags)
-        elif isinstance(raw_flags, str) and raw_flags.strip():
-            flags = [t for x in raw_flags.replace("，", ",").split(",") if (t := safe_text(x))]
-        else:
-            flags = []
-        severe = [f for f in flags if f in _SEVERE_CONTEXT_FLAGS]
-        if severe:
-            adverse_context_by_code[norm_code] = severe
-
-    eff_rank_weight = min(max(_finite_or_default(rank_weight, 0.40), 0.0), 1.0)
+    adverse_context_by_code = _adverse_flags_by_code(candidate_context_rows)
+    eff_rank_weight = _rank_weight(rank_weight)
     eff_min_coverage = min(max(_finite_or_default(min_coverage, 0.60), 0.0), 1.0)
     eff_max_retries = max(0, safe_int(max_retries, default=1))
     eff_temperature = min(max(_finite_or_default(temperature, 0.2), 0.0), 2.0)
@@ -333,8 +368,7 @@ def rank_candidates_with_metadata(
                 if "llm_omitted" not in pick.risk_flags:
                     pick.risk_flags = [*pick.risk_flags, "llm_omitted"]
                 if adverse_reasons:
-                    cap_final = base_screen * (1.0 - weight) + _LLM_RED_FLAG_MAX_SCORE * weight
-                    pick.final_score = min(base_screen, cap_final)
+                    pick.final_score = _cap_unscored(base_screen, weight)
                     if "red_flag_capped" not in pick.risk_flags:
                         pick.risk_flags = [*pick.risk_flags, "red_flag_capped"]
                     note = f"触发红线上限({_LLM_RED_FLAG_MAX_SCORE:.0f}): {', '.join(adverse_reasons[:3])}"

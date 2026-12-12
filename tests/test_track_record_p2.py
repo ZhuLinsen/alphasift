@@ -132,8 +132,11 @@ def test_ai_track_isolation_timeout_resilience_and_pattern_board(tmp_path: Path,
     snap.attrs.update(market="cn", quote_date="2026-11-19", snapshot_source="sina")
     monkeypatch.setattr(track_record, "_fetch_market_snapshot", lambda m, s, c: snap)
 
+    monkeypatch.setenv("LLM_CANDIDATE_CONTEXT_ENABLED", "true")
+
     # AI fails on balanced_alpha (llm_ranked=False / timeout), succeeds on dual_low.
     def fake_screen(strategy, *, market, use_llm, **kwargs):
+        assert bool(kwargs.get("record_risk_control")) == use_llm
         if use_llm and strategy == "balanced_alpha":
             raise TimeoutError("llm timeout")
         if use_llm:
