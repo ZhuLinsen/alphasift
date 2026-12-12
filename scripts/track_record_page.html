@@ -584,6 +584,15 @@ tr.watch-hit td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
 .ai-zone-fill.pos { background: var(--up); }
 .ai-zone-fill.neg { background: var(--down); }
 
+#daily-pair { margin: 0 0 12px; scroll-margin-top: 96px; }
+#daily-pair select { max-width: 100%; }
+.pair-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.pair-group { min-width: 0; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12.5px; overflow-wrap: anywhere; }
+.pair-pick { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+.pair-pick .dim { margin-top: 3px; line-height: 1.5; }
+#pair-result .sec-hint { margin-top: 10px; }
+#daily-pair .badge { white-space: normal; }
+
 /* Client-side Share Card Modal */
 .share-modal-backdrop {
   position: fixed; inset: 0; z-index: 90; background: rgba(2, 6, 23, 0.72);
@@ -1008,6 +1017,18 @@ footer {
       <div class="controls" style="margin-bottom:0;"><div class="seg" id="win-compare"></div></div>
     </div>
     <div id="track-compare-shell">
+      <details class="sec-details" id="daily-pair" hidden>
+        <summary class="sec-summary"><span class="sec-summary-left"><span data-i18n="pair_title">逐日换股归因</span><span class="badge ai" id="pair-window"></span></span></summary>
+        <div class="sec-body">
+          <div class="controls">
+            <select id="pair-strategy" data-i18n-aria="pair_title"></select>
+            <select id="pair-date" class="mono" data-i18n-aria="pair_date"></select>
+            <button type="button" id="pair-share" class="action-btn" data-i18n="pair_share">复制当日链接</button>
+            <a id="pair-source" target="_blank" rel="noopener" class="small" data-i18n="pair_source">当日记录 ↗</a>
+          </div>
+          <div id="pair-result" aria-live="polite"></div>
+        </div>
+      </details>
       <div id="ai-zone-strip" style="margin-bottom: 12px;"></div>
       <div class="panel scroll" id="track-compare"></div>
       <div id="ai-attribution-cards" style="margin-top: 12px;"></div>
@@ -1281,6 +1302,22 @@ const I18N = {
     tc_empty_pending: "暂无到期的规则 vs AI 同日配对样本。",
     tc_cols: ["市场", "策略", "配对日/总共", "AI 缺失率", "选股重合度", "规则同日超额", "AI 同日超额", "AI − 规则 (T+{w})", "AI 独选超额", "AI 剔除超额"],
     tc_win_days: "胜出 {w}/{n}日",
+    pair_title: "逐日换股归因",
+    pair_date: "信号日期",
+    pair_share: "复制当日链接",
+    pair_source: "当日记录 ↗",
+    pair_missing: "这个信号日没有对应的双轨记录，请选择其他日期或策略。",
+    pair_delta: "单日差值（AI − 规则）",
+    pair_added: "AI 换入",
+    pair_dropped: "AI 换出",
+    pair_shared: "共同入选",
+    pair_pp: "个百分点",
+    pair_reason: "AI 当日理由",
+    pair_no_reason: "未记录 AI 当日理由",
+    pair_trimmed: "模型输入已截断",
+    pair_flow: "资金流采集有缺口",
+    pair_error: "候选信息采集有缺口",
+    pair_method: "按原始名单分组。个股显示相对基准的超额收益，两组各自等权计算有效结果（有效数 / 入选数）。各栏 Δ 为对单日差值的贡献，缺失、待定和不可成交均不计入均值。单日结果仅供复查。",
     tc_insuff: "样本不足 ({p}/{m})",
     tc_insuff_title: "需至少 {m} 个同日配对",
     n_picks_sm: "{n}只",
@@ -1590,6 +1627,22 @@ const I18N = {
     tc_empty_pending: "No matured Rules vs AI paired samples yet.",
     tc_cols: ["Market", "Strategy", "Paired/Common", "AI Missing", "Overlap", "Rules Excess", "AI Excess", "AI − Rules (T+{w})", "AI Added Excess", "AI Dropped Excess"],
     tc_win_days: "Won {w}/{n}d",
+    pair_title: "Daily selection changes",
+    pair_date: "Signal date",
+    pair_share: "Copy day link",
+    pair_source: "Daily record ↗",
+    pair_missing: "No matching pair of runs for this signal date. Select another date or strategy.",
+    pair_delta: "Daily gap (AI − Rules)",
+    pair_added: "Added by AI",
+    pair_dropped: "Dropped by AI",
+    pair_shared: "Selected by both",
+    pair_pp: "pp",
+    pair_reason: "AI rationale on the day",
+    pair_no_reason: "No AI rationale recorded",
+    pair_trimmed: "Model input truncated",
+    pair_flow: "Fund flow gaps",
+    pair_error: "Candidate data gaps",
+    pair_method: "Groups use the original lists. Each stock shows excess return over the benchmark. Each track equally weights its valid results (valid / selected), excluding pending, missing and blocked entries. Each Δ contributes to the single-day gap. One day is for review only.",
     tc_insuff: "Low N ({p}/{m})",
     tc_insuff_title: "Needs ≥{m} paired days",
     n_picks_sm: "{n}",
@@ -1899,6 +1952,22 @@ const I18N = {
     tc_empty_pending: "満期到来のルール vs AI ペア標本はまだありません。",
     tc_cols: ["市場", "戦略", "ペア/共通日", "AI 欠損率", "重複率", "ルール超過", "AI 超過", "AI − ルール (T+{w})", "AI 独自超過", "AI 除外超過"],
     tc_win_days: "勝 {w}/{n}日",
+    pair_title: "日別の銘柄入れ替え",
+    pair_date: "シグナル日",
+    pair_share: "当日のリンクをコピー",
+    pair_source: "当日の記録 ↗",
+    pair_missing: "このシグナル日に両方の記録がありません。別の日付または戦略を選択してください。",
+    pair_delta: "当日の差（AI − ルール）",
+    pair_added: "AI が追加",
+    pair_dropped: "AI が除外",
+    pair_shared: "共通銘柄",
+    pair_pp: "ポイント",
+    pair_reason: "当日の AI 選定理由",
+    pair_no_reason: "当日の AI 選定理由は記録なし",
+    pair_trimmed: "モデル入力を短縮",
+    pair_flow: "資金フローに欠損あり",
+    pair_error: "候補情報に欠損あり",
+    pair_method: "選定時のリストで分類し、各銘柄の対ベンチマーク超過リターンを表示。各組の有効データを等加重し（有効数 / 選定数）、保留・欠損・取引不可を除外。各欄の Δ は当日の差への寄与です。単日の結果は参考値です。",
     tc_insuff: "標本不足 ({p}/{m})",
     tc_insuff_title: "{m}日以上のペア比較が必要",
     n_picks_sm: "{n}件",
@@ -2153,6 +2222,9 @@ const state = {
   scoreMarket: "all",
   scoreSort: "excess",
   compareWin: "5",
+  pairKey: "",
+  pairDate: "",
+  pairReqId: 0,
   aiAttrFilter: "all",
   trendWin: "5",
   trendTrack: "both",
@@ -2618,6 +2690,11 @@ function syncQueryState() {
       else url.searchParams.delete(k);
     };
     setOrDel("win", state.scoreWin, "5");
+    const pairOpen = $("daily-pair").open;
+    setOrDel("pair", pairOpen ? state.pairKey : "", "");
+    setOrDel("date", pairOpen ? state.pairDate : "", "");
+    setOrDel("cmp", state.compareWin, state.scoreWin);
+    if (!pairOpen && url.hash === "#daily-pair") url.hash = "";
     setOrDel("mkt", state.scoreMarket, "all");
     setOrDel("q", (state.searchQuery || "").trim(), "");
     setOrDel("mode", state.explorerMode, "latest");
@@ -2634,6 +2711,9 @@ function restoreQueryState() {
     if (win === "5" || win === "10" || win === "20") {
       state.scoreWin = win; state.compareWin = win; state.trendWin = win;
     }
+    if (["5", "10", "20"].includes(qs.get("cmp"))) state.compareWin = qs.get("cmp");
+    state.pairKey = qs.get("pair") || "";
+    state.pairDate = state.pairKey ? qs.get("date") || "" : "";
     const mkt = qs.get("mkt");
     if (mkt) state.scoreMarket = mkt;
     const q = qs.get("q");
@@ -2708,7 +2788,7 @@ function segmented(el, key, onChange) {
     if (!w) return;
     state[key] = w;
     sync();
-    if (key === "scoreWin") syncQueryState();
+    if (key === "scoreWin" || key === "compareWin") syncQueryState();
     onChange();
   });
   sync();
@@ -3510,7 +3590,170 @@ function renderScorecard() {
   $("scorecard").innerHTML = `${head}<tbody>${body}</tbody>`;
 }
 
+// Day files are ordered by creation time. Match the last run on each side,
+// just as track_comparison does. Keep membership separate from valid outcomes.
+function buildDailyPair(data, row, day, win) {
+  if (!data || data.date !== day || !Array.isArray(data.runs)) return null;
+  const runs = data.runs.filter(r => r && r.date === day && r.market === row.market && r.strategy === row.strategy);
+  const readSide = track => {
+    const run = runs.filter(r => (r.track || "rules") === track).pop();
+    if (!run || !Array.isArray(run.picks)) return null;
+    const picks = new Map();
+    for (const p of run.picks) {
+      if (!p || typeof p.code !== "string" || !p.code.trim()) continue;
+      const ev = (p.evaluation || {})[win] || {};
+      const raw = ev.excess_return_pct;
+      const numeric = typeof raw === "number" || (typeof raw === "string" && raw.trim());
+      const excess = ev.status === "ok" && numeric ? finiteNum(raw) : null;
+      picks.set(p.code, { ...p, excess, status: ev.status });
+    }
+    const valid = [...picks.values()].filter(p => p.excess !== null);
+    const mean = valid.length ? valid.reduce((sum, p) => sum + p.excess, 0) / valid.length : null;
+    return { picks, mean, count: valid.length, notes: run.degradation_notes };
+  };
+  const ai = readSide("ai"), rules = readSide("rules");
+  if (!ai || !rules) return null;
+  const delta = ai.count && rules.count ? ai.mean - rules.mean : null;
+  const groups = { added: [], dropped: [], shared: [] };
+  for (const code of new Set([...ai.picks.keys(), ...rules.picks.keys()])) {
+    const a = ai.picks.get(code), r = rules.picks.get(code);
+    const group = a && r ? "shared" : a ? "added" : "dropped";
+    const contribution = delta === null ? null :
+      (a && a.excess !== null ? a.excess / ai.count : 0) -
+      (r && r.excess !== null ? r.excess / rules.count : 0);
+    groups[group].push({ a, r, contribution });
+  }
+  return { ai, rules, delta, groups };
+}
+
+function dailyPairHtml(pair) {
+  if (!pair) return `<div class="empty">${esc(t("pair_missing"))}</div>`;
+  const pp = v => {
+    if (v === null) return "–";
+    const n = Number(v.toFixed(2));
+    return `<span class="mono ${n > 0 ? "up" : n < 0 ? "down" : ""}">${n > 0 ? "+" : ""}${n.toFixed(2)} ${esc(t("pair_pp"))}</span>`;
+  };
+  const value = p => p.excess !== null ? pct(p.excess) : `<span class="dim">${esc(tStatus(p.status))}</span>`;
+  const sideStat = (key, side) => `<span>${esc(t(key))} ${pct(side.mean)} <span class="dim">(${side.count}/${side.picks.size})</span></span>`;
+  const pickRow = ({a, r}) => {
+    const p = a || r;
+    const values = a && r && (a.excess !== r.excess || a.status !== r.status)
+      ? `${esc(t("ai_zone_rules_lbl"))} ${value(r)} · AI ${value(a)}` : value(p);
+    const reason = a && typeof a.ranking_reason === "string" ? a.ranking_reason.trim() : "";
+    return `<div class="pair-pick">
+      <div class="pane-head"><span><strong>${esc(p.name)}</strong> <span class="mono dim">${esc(p.code)}</span></span><span>${values}</span></div>
+      ${a ? `<div class="dim">${reason ? `${esc(t("pair_reason"))} · ${esc(reason)}` : esc(t("pair_no_reason"))}</div>` : ""}
+    </div>`;
+  };
+  const groups = Object.entries(pair.groups).map(([key, picks]) => {
+    const scored = picks.some(({ a, r }) => (a && a.excess !== null) || (r && r.excess !== null));
+    const total = pair.delta !== null && scored ? picks.reduce((sum, p) => sum + p.contribution, 0) : null;
+    return `<div class="pair-group">
+      <div class="pane-head"><strong>${esc(t("pair_" + key))} · ${picks.length}</strong><span>Δ ${pp(total)}</span></div>
+      ${picks.map(pickRow).join("")}
+    </div>`;
+  }).join("");
+  const notes = Array.isArray(pair.ai.notes) ? pair.ai.notes.filter(n => typeof n === "string") : [];
+  const warnings = [];
+  if (notes.some(n => /^LLM (context|ranking prompt) truncated/.test(n))) warnings.push("pair_trimmed");
+  if (notes.some(n => n.startsWith("Candidate context row errors"))) {
+    warnings.push(notes.some(n => n.includes("fund_flow")) ? "pair_flow" : "pair_error");
+  }
+  return `<div class="baseline-strip">
+    ${sideStat("ai_zone_rules_lbl", pair.rules)} ${sideStat("ai_zone_ai_lbl", pair.ai)}
+    <strong>${esc(t("pair_delta"))} ${pp(pair.delta)}</strong>
+    ${warnings.map(k => `<span class="badge warn">${esc(t(k))}</span>`).join("")}
+  </div><div class="pair-grid">${groups}</div><p class="sec-hint">${esc(t("pair_method"))}</p>`;
+}
+
+function dailyPairUrl(href, key, day, win, lang) {
+  const url = new URL(href);
+  url.search = new URLSearchParams({ pair: key, date: day, win, lang });
+  url.hash = "daily-pair";
+  return url.href;
+}
+
+async function renderDailyPair() {
+  const panel = $("daily-pair"), result = $("pair-result");
+  const req = ++state.pairReqId;
+  const rows = state.summary.track_comparison || [];
+  const dates = (state.summary.days || []).map(d => d && d.date).filter(d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d));
+  panel.hidden = !rows.length || !dates.length;
+  const win = state.compareWin;
+  $("pair-window").textContent = "T+" + win;
+  if (!panel.open || panel.hidden) return;
+
+  const key = r => r.market + "." + r.strategy;
+  const strategySel = $("pair-strategy"), dateSel = $("pair-date");
+  strategySel.innerHTML = rows.map(r => `<option value="${esc(key(r))}">${esc(mname(r.market))} · ${sname(r.strategy)}</option>`).join("");
+  const row = state.pairKey ? rows.find(r => key(r) === state.pairKey) : rows[0];
+  const latest = row && row.windows?.[win]?.latest_paired_date;
+  const day = state.pairDate || (dates.includes(latest) ? latest : dates[0]);
+  dateSel.innerHTML = dates.map(d => `<option>${d}</option>`).join("");
+  strategySel.value = row ? key(row) : "";
+  dateSel.value = day;
+  const valid = row && dates.includes(day);
+  $("pair-share").disabled = !valid;
+  $("pair-source").hidden = !valid;
+  if (!valid) {
+    result.innerHTML = dailyPairHtml(null);
+    return;
+  }
+  state.pairKey = key(row);
+  state.pairDate = day;
+  syncQueryState();
+  $("pair-source").href = `site/days/${day}.json`;
+  result.textContent = t("loading_day");
+  try {
+    const data = await loadDay(day);
+    if (req !== state.pairReqId) return;
+    result.innerHTML = dailyPairHtml(buildDailyPair(data, row, day, win));
+  } catch (err) {
+    if (req === state.pairReqId) result.textContent = t("load_fail", { msg: err.message });
+  }
+}
+
+function initDailyPair() {
+  const panel = $("daily-pair");
+  panel.addEventListener("toggle", () => {
+    if (panel.open) renderDailyPair();
+    else syncQueryState();
+  });
+  $("pair-strategy").addEventListener("change", e => {
+    state.pairKey = e.target.value;
+    renderDailyPair();
+  });
+  $("pair-date").addEventListener("change", e => {
+    state.pairDate = e.target.value;
+    renderDailyPair();
+  });
+  $("track-compare").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-pair]");
+    if (!btn) return;
+    state.pairKey = btn.dataset.pair;
+    state.pairDate = "";
+    if (panel.open) renderDailyPair();
+    else panel.open = true;
+    panel.querySelector("summary").focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+  $("pair-share").addEventListener("click", e => {
+    const btn = e.currentTarget;
+    const href = dailyPairUrl(window.location.href, state.pairKey, state.pairDate, state.compareWin, state.lang);
+    copyPlainText(href, () => {
+      btn.textContent = t("btn_copied");
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => { btn.textContent = t("pair_share"); }, 1600);
+    });
+  });
+  if (state.pairKey || window.location.hash === "#daily-pair") {
+    panel.open = true;
+    requestAnimationFrame(() => panel.scrollIntoView({ block: "start", behavior: "instant" }));
+  }
+}
+
 function renderTrackComparison() {
+  renderDailyPair();
   const rows = state.summary.track_comparison || [];
   const rep = state.report || (state.summary && state.summary.latest_report) || {};
   const hl = rep.ai_highlights || [];
@@ -3578,9 +3821,9 @@ function renderTrackComparison() {
     const head = `<thead><tr><th>${esc(tc[0])}</th><th class="l">${esc(tc[1])}</th><th>${esc(tc[2])}</th><th>${esc(tc[3])}</th><th>${esc(tc[4])}</th><th>${esc(tc[5])}</th><th>${esc(tc[6])}</th><th>${esc(tc[7].replace("{w}", w))}</th><th>${esc(tc[8])}</th><th>${esc(tc[9])}</th></tr></thead>`;
     const body = rows.map((r) => {
       const x = (r.windows || {})[w] || {};
-      const paired = x.paired_days ?? 0;
-      const minPaired = x.min_paired_days ?? 10;
-      const sufficient = Boolean(x.sample_sufficient) && x.ai_minus_rules_pct !== null && x.ai_minus_rules_pct !== undefined;
+      const paired = nonNegInt(x.paired_days);
+      const minPaired = nonNegInt(x.min_paired_days) || 10;
+      const sufficient = asBoolFlag(x.sample_sufficient) && paired >= minPaired && finiteNum(x.ai_minus_rules_pct) !== null;
       const deltaCell = sufficient
         ? `<b>${pct(x.ai_minus_rules_pct)}</b><div class="small dim">${esc(t("tc_win_days", { w: x.ai_win_days ?? 0, n: paired }))}</div>`
         : `<span class="badge exp" title="${esc(tHiddenReason(x.delta_hidden_reason, paired, minPaired))}">${esc(t("tc_insuff", { p: paired, m: minPaired }))}</span>`;
@@ -3592,8 +3835,8 @@ function renderTrackComparison() {
       const dropTxt = x.rules_dropped_count ? `${pct(x.rules_dropped_excess_pct)} <span class="dim small">(${x.rules_dropped_count})</span>` : '<span class="dim">–</span>';
       return `<tr class="${sufficient ? "" : "low-sample"}">
         <td>${esc(mname(r.market))}</td>
-        <td class="l"><strong>${sname(r.strategy)}</strong></td>
-        <td class="mono">${paired} / ${r.common_days ?? paired}</td>
+        <td class="l"><button type="button" class="strat-drill-btn" data-pair="${esc(r.market)}.${esc(r.strategy)}" title="${esc(t("pair_title"))}" aria-controls="daily-pair"><strong>${sname(r.strategy)}</strong><span class="drill-arrow">↗</span></button></td>
+        <td class="mono">${esc(paired)} / ${esc(r.common_days ?? paired)}</td>
         <td class="mono">${missRate}</td>
         <td class="mono">${overlap}</td>
         <td class="mono">${pct(x.rules_excess_pct)} <span class="dim small">(${esc(t("n_picks_sm", { n: x.rules_matched ?? 0 }))})</span></td>
@@ -4323,27 +4566,33 @@ function renderLatest() {
   }).join("") : `<div class="empty">${esc(emptyMsg)}</div>`;
 }
 
+// The explorer and the pair panel can request the same day concurrently.
+function loadDay(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("invalid date");
+  if (!state.dayCache[day]) {
+    state.dayCache[day] = fetch(`site/days/${day}.json`, { cache: "no-cache" }).then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }).catch(err => {
+      delete state.dayCache[day];
+      throw err;
+    });
+  }
+  return state.dayCache[day];
+}
+
 async function renderDay(day) {
   state.currentDay = day;
   const reqId = ++state.dayReqId;
   if (!day) { $("history").innerHTML = `<div class="empty">${esc(t("no_days"))}</div>`; return; }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) {
-    $("history").innerHTML = `<div class="empty">${esc(t("load_fail", { msg: "invalid date" }))}</div>`;
+  let data;
+  if (!state.dayCache[day]) $("history").innerHTML = `<div class="empty">${esc(t("loading_day"))}</div>`;
+  try {
+    data = await loadDay(day);
+  } catch (err) {
+    if (reqId !== state.dayReqId) return;
+    $("history").innerHTML = `<div class="empty">${esc(t("load_fail", { msg: err.message }))}</div>`;
     return;
-  }
-  let data = state.dayCache[day];
-  if (!data) {
-    $("history").innerHTML = `<div class="empty">${esc(t("loading_day"))}</div>`;
-    try {
-      const res = await fetch(`site/days/${day}.json`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-      state.dayCache[day] = data;
-    } catch (err) {
-      if (reqId !== state.dayReqId) return;
-      $("history").innerHTML = `<div class="empty">${esc(t("load_fail", { msg: err.message }))}</div>`;
-      return;
-    }
   }
   if (reqId !== state.dayReqId) return;
   const q = (state.searchQuery || "").trim().toLowerCase();
@@ -4847,6 +5096,7 @@ async function init() {
   fillMarkets($("market-trend"), "trendMarket", renderChart);
   fillMarkets($("market-latest"), "latestMarket", renderLatest);
   renderScorecard();
+  initDailyPair();
   renderTrackComparison();
   renderPatternRadar();
   renderChart();

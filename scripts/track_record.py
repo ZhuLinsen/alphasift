@@ -1380,13 +1380,14 @@ def _window_day_excess_stats(
     run_item: dict[str, Any],
     evaluation: dict[str, Any],
     window: int,
+    selected: set[str],
 ) -> tuple[float | None, dict[str, float]]:
     win = ((evaluation.get(run_item["run_id"]) or {}).get("windows") or {}).get(str(window)) or {}
     picks = win.get("picks") or {}
     by_code: dict[str, float] = {}
     for code, out in picks.items():
         ex_val = finite_float(out.get("excess_return_pct"))
-        if out.get("status") == "ok" and ex_val is not None:
+        if str(code) in selected and out.get("status") == "ok" and ex_val is not None:
             by_code[str(code)] = ex_val
     if not by_code:
         return None, {}
@@ -1425,9 +1426,11 @@ def track_comparison(
         )
 
         overlaps: list[float] = []
+        selections: dict[str, tuple[set[str], set[str]]] = {}
         for d in common_dates_all:
             r_codes = {str(p.get("code")) for p in rules_by_date[d].get("picks", []) if p.get("code")}
             a_codes = {str(p.get("code")) for p in ai_by_date[d].get("picks", []) if p.get("code")}
+            selections[d] = (r_codes, a_codes)
             union_cnt = len(r_codes | a_codes)
             if union_cnt > 0:
                 overlaps.append(len(r_codes & a_codes) / union_cnt * 100.0)
@@ -1446,11 +1449,13 @@ def track_comparison(
             ai_unique_items: list[dict[str, Any]] = []
             rules_dropped_items: list[dict[str, Any]] = []
 
-            for d in common_dates_all:
-                r_mean, r_map = _window_day_excess_stats(rules_by_date[d], evaluation, window)
-                a_mean, a_map = _window_day_excess_stats(ai_by_date[d], evaluation, window)
+            latest_paired_date = None
+            for d, (r_codes, a_codes) in selections.items():
+                r_mean, r_map = _window_day_excess_stats(rules_by_date[d], evaluation, window, r_codes)
+                a_mean, a_map = _window_day_excess_stats(ai_by_date[d], evaluation, window, a_codes)
                 if r_mean is None or a_mean is None:
                     continue
+                latest_paired_date = d
                 r_details = _window_pick_details(rules_by_date[d], evaluation, window)
                 a_details = _window_pick_details(ai_by_date[d], evaluation, window)
                 rules_day_vals.append(r_mean)
@@ -1462,13 +1467,13 @@ def track_comparison(
                 rules_matched += len(r_map)
                 ai_matched += len(a_map)
 
-                r_set = set(r_map)
-                a_set = set(a_map)
-                for c in a_set - r_set:
+                # A shared selection with a missing or blocked outcome on one side
+                # is still shared. Only score actual changes to the original lists.
+                for c in a_map.keys() - r_codes:
                     ai_unique_vals.append(a_map[c])
                     if c in a_details:
                         ai_unique_items.append(a_details[c])
-                for c in r_set - a_set:
+                for c in r_map.keys() - a_codes:
                     rules_dropped_vals.append(r_map[c])
                     if c in r_details:
                         rules_dropped_items.append(r_details[c])
@@ -1508,6 +1513,7 @@ def track_comparison(
             )[:2]
             win_deltas[str(window)] = {
                 "paired_days": paired_days,
+                "latest_paired_date": latest_paired_date,
                 "min_paired_days": min_days,
                 "sample_sufficient": sample_sufficient,
                 "rules_matched": rules_matched,
