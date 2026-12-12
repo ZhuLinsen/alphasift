@@ -68,6 +68,7 @@ def screen(
     collect_llm_candidate_context: bool | None = None,
     candidate_context_max_candidates: int | None = None,
     candidate_context_providers: list[str] | None = None,
+    candidate_context_trade_date: str | None = None,
     industry_map_files: list[str | Path] | None = None,
     industry_provider: str | None = None,
     post_analyzers: list[str] | None = None,
@@ -98,6 +99,7 @@ def screen(
         collect_llm_candidate_context: Whether to fetch Top-K candidate news/fund-flow context for LLM.
         candidate_context_max_candidates: Max candidates to fetch external context for.
         candidate_context_providers: Optional provider names: news, fund_flow, announcement.
+        candidate_context_trade_date: Independently verified CN session date for fund flow.
         industry_map_files: Optional code->industry/concepts files used before L1/L2.
         industry_provider: Optional provider for board mapping, e.g. "akshare".
         post_analyzers: Optional L3 analyzers, e.g. ["scorecard", "dsa"].
@@ -526,6 +528,7 @@ def screen(
                 ),
                 cache_ttl_hours=config.llm_candidate_context_cache_ttl_hours,
                 source_weights=event_source_weights,
+                trade_date=candidate_context_trade_date,
             )
             degradation.append(
                 f"Candidate context collected rows={len(candidate_context_rows)}"

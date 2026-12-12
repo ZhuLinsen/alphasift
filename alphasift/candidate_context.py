@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from contextlib import nullcontext
+from datetime import datetime, timedelta, timezone
 import inspect
 import json
 import math
@@ -16,8 +17,10 @@ import time
 import pandas as pd
 import requests
 
-from alphasift.source_guard import call_with_timeout
 from alphasift.jsonutil import atomic_write_strict_json, finite_float, safe_int
+from alphasift.market_news import _redact_text
+from alphasift.source_guard import call_with_timeout
+from alphasift.tushare_flow import fallback_fund_flow
 
 _NEGATIVE_EVENT_KEYWORDS = {
     "减持": ("减持", "拟减持", "被动减持"),
@@ -94,6 +97,9 @@ _SOURCE_WEIGHTS = {
 }
 _DEFAULT_MAX_WORKERS = 6
 _PROVIDER_COOLDOWN_SEC = 300.0
+_CN_TIMEZONE = timezone(timedelta(hours=8))
+# Bound lock storage while serializing cache fills for the same stock in this process.
+_CACHE_LOCKS = tuple(threading.Lock() for _ in range(64))
 _RATE_LIMIT_ERROR_MARKERS = (
     "限流",
     "断开了连接",
@@ -152,7 +158,7 @@ def _trip_provider_cooldown(
 
 
 def _format_provider_error(exc: Exception, *, max_len: int = 120) -> str:
-    return _compress_text(str(exc), max_len=max_len) or type(exc).__name__
+    return _compress_text(_redact_text(str(exc)), max_len=max_len) or type(exc).__name__
 
 
 def collect_candidate_context(
@@ -165,12 +171,14 @@ def collect_candidate_context(
     cache_dir: str | Path | None = None,
     cache_ttl_hours: int = 24,
     source_weights: dict[str, float] | None = None,
+    trade_date: str | None = None,
 ) -> tuple[list[dict[str, object]], list[str]]:
     """Collect candidate-level context rows keyed by stock code.
 
     The function is optional and best-effort. It should never decide
     eligibility; it only supplies LLM research material for already shortlisted
-    candidates.
+    candidates. A verified session date also pins fund flow when the snapshot
+    has no date of its own, and must agree with any per-stock date.
     """
     eff_max_rows = safe_int(max_rows, default=8)
     if candidate_df is None or candidate_df.empty or "code" not in candidate_df.columns or eff_max_rows <= 0:
@@ -191,6 +199,8 @@ def collect_candidate_context(
             {
                 "code": code,
                 "name": _safe_text(candidate.get("name", ""), max_len=120),
+                "quote_date": _candidate_date(candidate, candidate_df),
+                "trade_date": _safe_text(trade_date),
             }
         )
 
@@ -230,7 +240,7 @@ def collect_candidate_context(
                 try:
                     results[index] = future.result()
                 except Exception as exc:
-                    results[index] = (None, [f"{tasks[index]['code']} context: {exc}"])
+                    results[index] = (None, [f"{tasks[index]['code']} context: {_format_provider_error(exc)}"])
 
     rows: list[dict[str, object]] = []
     raw_errors: list[str] = []
@@ -254,6 +264,82 @@ def collect_candidate_context(
     return rows, errors
 
 
+def _candidate_date(candidate: pd.Series, df: pd.DataFrame) -> str:
+    for field in ("trade_date", "MAX_TRADE_DATE", "quote_date", "date", "日期"):
+        if field in candidate:
+            return _row_text_value(candidate, field) or "unknown"
+    return _safe_text(df.attrs.get("quote_date")) or _safe_text(df.attrs.get("trade_date"))
+
+
+def _fetch_source(provider: str, code: str, name: str, limit: int) -> str:
+    if provider == "news":
+        if "name" in inspect.signature(fetch_stock_news_summary).parameters:
+            return fetch_stock_news_summary(code, limit=limit, name=name)
+        return fetch_stock_news_summary(code, limit=limit)
+    if provider == "announcement":
+        return fetch_stock_announcement_summary(code, limit=limit)
+    if provider == "quote":
+        return fetch_stock_quote_summary(code)
+    if provider != "fund_flow":
+        raise ValueError("Unknown context provider")
+    return call_with_timeout(
+        fetch_stock_fund_flow_summary, code, timeout_sec=6.0, label="fund_flow",
+    )
+
+
+def _matches_flow_date(text: str, quote_date: str) -> bool:
+    if not quote_date:
+        return True
+    stamp = re.search(r"日期=(\d{4}-?\d{2}-?\d{2})", text)
+    return bool(stamp and stamp.group(1).replace("-", "") == quote_date[:10].replace("-", ""))
+
+
+def _candidate_source(
+    candidate: dict[str, str], provider: str, limit: int, cache_path: Path | None,
+    ttl_hours: int, legacy: dict[str, object], errors: list[str],
+) -> tuple[str, str]:
+    code = candidate["code"]
+    quote_date = (candidate["trade_date"] or candidate["quote_date"]) if provider == "fund_flow" else ""
+    cached = _read_cache(cache_path, ttl_hours)
+    if cached:
+        status, value = cached.get("status"), cached.get("text")
+        if status == "ok" and isinstance(value, str) and value and _matches_flow_date(value, quote_date):
+            return value, "ok"
+        if status in ("error", "empty"):
+            if status == "error":
+                if provider == "fund_flow" and _provider_in_cooldown(provider):
+                    errors.append(f"{code} {_FUND_FLOW_COOLDOWN_SENTINEL}")
+                    return "", "cooldown"
+                errors.append(f"{code} {provider}: cached error (retry deferred)")
+            return "", status
+    previous = legacy.get(provider)
+    if isinstance(previous, str) and previous.strip() and _matches_flow_date(previous, quote_date):
+        return previous, "ok"
+
+    with _FUND_FLOW_CALL_LOCK if provider == "fund_flow" else nullcontext():
+        if provider == "fund_flow" and _provider_in_cooldown(provider):
+            errors.append(f"{code} {_FUND_FLOW_COOLDOWN_SENTINEL}")
+            return "", "cooldown"
+        try:
+            value = _fetch_source(provider, code, candidate["name"], limit)
+            if value and not _matches_flow_date(value, quote_date):
+                raise ValueError("date mismatch")
+            status = "ok" if value else "empty"
+        except Exception as exc:
+            if provider == "fund_flow" and (isinstance(exc, TimeoutError) or _is_rate_limit_error(exc)):
+                _trip_provider_cooldown(provider)
+            errors.append(f"{code} {provider}: {_format_provider_error(exc)}")
+            value, status = "", "error"
+    if cache_path is not None:
+        try:
+            atomic_write_strict_json(cache_path, {
+                "cached_at": _cn_now().isoformat(), "status": status, "text": value,
+            })
+        except Exception as exc:
+            errors.append(f"{code} cache: {_format_provider_error(exc)}")
+    return value, status
+
+
 def _collect_candidate_context_row(
     candidate: dict[str, str],
     *,
@@ -266,80 +352,58 @@ def _collect_candidate_context_row(
 ) -> tuple[dict[str, object] | None, list[str]]:
     code = candidate["code"]
     errors: list[str] = []
+    limits = {"news": news_limit, "announcement": announcement_limit}
+    row: dict[str, object] = {"code": code, "name": candidate.get("name", "")}
+    statuses: dict[str, str] = {}
     try:
-        cached = _read_cache(cache_dir, code, providers, cache_ttl_hours=cache_ttl_hours)
-        if cached is not None:
-            _ensure_context_row_enrichment(
-                cached,
-                requested_sources=providers,
-                source_weights=source_weights,
-            )
-            return cached, []
-        row: dict[str, object] = {
-            "code": code,
-            "name": candidate.get("name", ""),
-        }
-        successful_sources: list[str] = []
-        if "news" in providers:
-            try:
-                sig_params = inspect.signature(fetch_stock_news_summary).parameters
-                if "name" in sig_params:
-                    row["news"] = fetch_stock_news_summary(code, limit=news_limit, name=candidate.get("name", ""))
-                else:
-                    row["news"] = fetch_stock_news_summary(code, limit=news_limit)
-                if row["news"]:
-                    successful_sources.append("news")
-            except Exception as exc:
-                errors.append(f"{code} news: {exc}")
-        if "announcement" in providers or "announcements" in providers:
-            try:
-                row["announcement"] = fetch_stock_announcement_summary(code, limit=announcement_limit)
-                if row["announcement"]:
-                    successful_sources.append("announcement")
-            except Exception as exc:
-                errors.append(f"{code} announcement: {exc}")
-        if "fund_flow" in providers or "fundflow" in providers:
-            with _FUND_FLOW_CALL_LOCK:
-                if _provider_in_cooldown("fund_flow"):
-                    errors.append(f"{code} {_FUND_FLOW_COOLDOWN_SENTINEL}")
-                else:
+        base = _cache_path(cache_dir, code, providers) if cache_ttl_hours > 0 else None
+        with _CACHE_LOCKS[int(code) % len(_CACHE_LOCKS)] if base else nullcontext():
+            # Read pre-upgrade rows only for the original default limits. Rebuild
+            # derived fields from the actual source texts and this strategy's weights.
+            legacy = {}
+            if base and all(limits.get(src, 3) == 3 for src in providers):
+                old_row = (_read_cache(base, cache_ttl_hours) or {}).get("row")
+                if isinstance(old_row, dict) and _normalize_code(old_row.get("code")) == code:
+                    legacy = old_row
+            for provider in providers:
+                if provider not in _SOURCE_WEIGHTS:
+                    continue
+                if (
+                    provider == "fund_flow" and candidate["trade_date"] and candidate["quote_date"]
+                    and candidate["trade_date"][:10].replace("-", "") != candidate["quote_date"][:10].replace("-", "")
+                ):
+                    # Do not contaminate another session's cache or try a fallback for a stale stock.
+                    errors.append(f"{code} fund_flow: snapshot date mismatch")
+                    statuses[provider] = "error"
+                    continue
+                limit = limits.get(provider, 0)
+                path = base.parent / "sources" / f"{code}_{provider}_{limit}.json" if base else None
+                text, status = _candidate_source(
+                    candidate, provider, limit, path, cache_ttl_hours, legacy, errors,
+                )
+                if provider == "fund_flow" and not text:
                     try:
-                        row["fund_flow"] = fetch_stock_fund_flow_summary(code)
-                        if row["fund_flow"]:
-                            successful_sources.append("fund_flow")
-                    except Exception as exc:
-                        if _is_rate_limit_error(exc):
-                            _trip_provider_cooldown("fund_flow")
-                        errors.append(f"{code} fund_flow: {_format_provider_error(exc)}")
-        if "quote" in providers:
-            try:
-                row["quote"] = fetch_stock_quote_summary(code)
-                if row["quote"]:
-                    successful_sources.append("quote")
-            except Exception as exc:
-                errors.append(f"{code} quote: {exc}")
-        if any(value for key, value in row.items() if key not in {"code", "name"}):
-            row["source_count"] = len(successful_sources)
-            row["source_confidence"] = _source_confidence(successful_sources, providers)
-            row["source_weight_score"] = _source_weight_score(
-                successful_sources,
-                providers,
-                source_weights=source_weights,
-            )
-            _ensure_context_row_enrichment(
-                row,
-                requested_sources=providers,
-                successful_sources=successful_sources,
-                source_weights=source_weights,
-            )
-            try:
-                _write_cache(cache_dir, code, providers, row)
-            except Exception as exc:
-                errors.append(f"{code} cache: {exc}")
-            return row, errors
-        return None, errors
+                        text = fallback_fund_flow(code, candidate["trade_date"] or candidate["quote_date"], _cn_now())
+                    except Exception:
+                        # Keep valid news/filings even if the optional provider is unavailable.
+                        errors.append(f"{code} fund_flow: Tushare fallback unavailable")
+                    if text:
+                        status = "fallback"
+                statuses[provider] = status
+                if text:
+                    row[provider] = text
+        successful_sources = _successful_sources_from_row(row)
+        if not successful_sources:
+            return None, errors
+        row["source_count"] = len(successful_sources)
+        row["source_status"] = statuses
+        _ensure_context_row_enrichment(
+            row, requested_sources=providers, successful_sources=successful_sources,
+            source_weights=source_weights,
+        )
+        return row, errors
     except Exception as exc:
-        return None, [*errors, f"{code} context: {exc}"]
+        return None, [*errors, f"{code} context: {_format_provider_error(exc)}"]
 
 
 def _fetch_stock_news_search_fallback(code: str, *, limit: int = 3, name: str = "") -> str:
@@ -459,19 +523,24 @@ def fetch_stock_fund_flow_summary(code: str) -> str:
         df = ak.stock_individual_fund_flow(stock=stock_code, market=market)
     if df is None or df.empty:
         return ""
-    row = df.iloc[-1]
-    fields = []
+    if "日期" not in df.columns:
+        return ""
+    dates = pd.to_datetime(df.loc[:, df.columns == "日期"].iloc[:, 0].astype(str), errors="coerce")
+    if dates.isna().all():
+        return ""
+    row = df.iloc[dates.argmax()]
+    fields = [f"日期={dates.max().date().isoformat()}"]
     seen_columns: set[str] = set()
     for column in df.columns:
         name = str(column)
         if name in seen_columns:
             continue
         seen_columns.add(name)
-        if any(keyword in name for keyword in ["日期", "主力净流入", "超大单净流入", "大单净流入", "净占比"]):
+        if any(keyword in name for keyword in ["主力净流入", "超大单净流入", "大单净流入", "净占比"]):
             value = _row_text_value(row, column)
-            if value:
+            if value and value not in {"-", "--"}:
                 fields.append(f"{name}={value}")
-    return _compress_text("，".join(fields[:8]), max_len=420)
+    return _compress_text("，".join(fields[:8]), max_len=420) if len(fields) > 1 else ""
 
 
 def fetch_stock_quote_summary(code: str) -> str:
@@ -881,40 +950,30 @@ def _cache_path(cache_dir: str | Path | None, code: str, providers: list[str]) -
     return Path(cache_dir) / f"{code_stem}_{key}.json"
 
 
-def _read_cache(
-    cache_dir: str | Path | None,
-    code: str,
-    providers: list[str],
-    *,
-    cache_ttl_hours: int,
-) -> dict[str, object] | None:
-    path = _cache_path(cache_dir, code, providers)
-    eff_ttl = safe_int(cache_ttl_hours, default=24)
-    if path is None or not path.is_file() or eff_ttl <= 0:
+def _cn_now() -> datetime:
+    return datetime.now(_CN_TIMEZONE)
+
+
+def _read_cache(path: Path | None, ttl_hours: int) -> dict[str, object] | None:
+    if path is None or ttl_hours <= 0:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        cached_at = datetime.fromisoformat(str(data.get("cached_at", "")))
-        now = datetime.now(cached_at.tzinfo) if cached_at.tzinfo is not None else datetime.now()
-        if now - cached_at > timedelta(hours=eff_ttl):
+        if not isinstance(data, dict):
             return None
-        row = data.get("row")
-        return row if isinstance(row, dict) else None
-    except Exception:
+        # Old cache timestamps without an offset used the host's local time.
+        cached_at = datetime.fromisoformat(str(data.get("cached_at", ""))).astimezone(_CN_TIMEZONE)
+        now = _cn_now()
+        if cached_at > now or cached_at.date() != now.date():
+            return None
+        ttl = ttl_hours * 3600
+        if data.get("status") in ("empty", "error"):
+            ttl = min(ttl, _PROVIDER_COOLDOWN_SEC)
+        if (now - cached_at).total_seconds() >= ttl:
+            return None
+        return data
+    except (OSError, ValueError, OverflowError):
         return None
-
-
-def _write_cache(
-    cache_dir: str | Path | None,
-    code: str,
-    providers: list[str],
-    row: dict[str, object],
-) -> None:
-    path = _cache_path(cache_dir, code, providers)
-    if path is None:
-        return
-    payload = {"cached_at": datetime.now().isoformat(), "row": row}
-    atomic_write_strict_json(path, payload, indent=2)
 
 
 def _dedupe(items: list[str]) -> list[str]:

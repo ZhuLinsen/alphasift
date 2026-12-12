@@ -137,6 +137,7 @@ def test_ai_track_isolation_timeout_resilience_and_pattern_board(tmp_path: Path,
         if use_llm and strategy == "balanced_alpha":
             raise TimeoutError("llm timeout")
         if use_llm:
+            assert kwargs["candidate_context_trade_date"] == "2026-11-19"
             return ScreenResult(
                 strategy=strategy,
                 market=market,
