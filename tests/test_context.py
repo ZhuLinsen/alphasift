@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from alphasift.context import build_llm_context, summarize_candidate_profile, summarize_event_profile
 
@@ -416,3 +417,141 @@ def test_context_guards_duplicate_columns_np_bool_series_and_invalid_path_rows()
     assert "600519 贵州茅台" in summarize_candidate_identity(dup_df)
     assert "600519贵州茅台(88.0)" in summarize_candidate_profile(dup_df)
 
+
+
+@pytest.mark.parametrize("collected", [12, 15])
+def test_candidate_evidence_in_final_prompt_is_independent_of_initial_rank(collected):
+    from copy import deepcopy
+
+    from alphasift.candidate_context import _ensure_context_row_enrichment
+    from alphasift.pipeline import _df_to_picks
+    from alphasift.ranker import _build_ranking_prompt
+
+    candidates = pd.DataFrame([
+        {"code": str(600000 + i), "name": f"样本{i}", "screen_score": 85 - i,
+         "industry": "模拟行业", "price": 20, "change_pct": 0.1 * i}
+        for i in range(1, 16)
+    ])
+    rows = []
+    for i, code in enumerate(candidates.code[:collected], 1):
+        row = {
+            "code": code,
+            "news": f"N{i:02d} " + "模拟行业资讯，观察需求变化。" * 20,
+            "announcement": f"A{i:02d} " + ("收到立案调查通知。" if i == collected else "董事会决议。")
+                            + "模拟公告正文，披露相关事项。" * 20,
+            "source_count": 2,
+            "source_status": {"announcement": "ok", "news": "ok", "fund_flow": "cooldown"},
+        }
+        _ensure_context_row_enrichment(row, requested_sources=["announcement", "news", "fund_flow"])
+        rows.append(row)
+    original = deepcopy(rows)
+    lines = []
+    for df in (candidates, candidates.iloc[::-1]):
+        degradation = []
+        context = build_llm_context(
+            candidate_df=df, snapshot_df=df, candidate_context_rows=rows, degradation=degradation,
+        )
+        prompt = _build_ranking_prompt(_df_to_picks(df), "", context)
+        assert len(context) <= 4000 and len(prompt) <= 24000
+        assert context in prompt
+        metrics = f"codes={collected}/{collected} pool=15 flags=1/1 announcements={collected}/{collected}"
+        assert metrics in degradation[0][:140]
+        assert "压缩摘要" not in prompt
+        assert prompt.count("来源状态:资金流冷却") == collected
+        assert "负面风险:监管" in prompt and "收到立案调查通知。" in prompt
+        assert "立案" not in str(degradation) and "600012" not in str(degradation)
+        for i in range(1, collected + 1):
+            assert prompt.count(f"公告:A{i:02d} ") == prompt.count(f"新闻:N{i:02d} ") == 1
+        lines.append(sorted(line for line in context.splitlines() if "公告:A" in line))
+    assert lines[0] == lines[1]
+    # The ranking guard reads the original structured flags separately.
+    assert rows == original
+
+
+def test_candidate_evidence_under_tiny_limits_preserves_flags_before_prose():
+    df = pd.DataFrame([{"code": str(i), "screen_score": i} for i in range(1, 31)])
+    rows = [{"code": str(i), "news": "市场动态" * 60} for i in range(1, 31)]
+    rows[-1]["negative_event_flags"] = ["监管", "退市风险"]
+    for limit in (500, 550, 800):
+        degradation = []
+        context = build_llm_context(
+            candidate_df=df, candidate_context_rows=rows, degradation=degradation, max_chars=limit
+        )
+        assert len(context) <= limit
+        assert "- 000030 负面风险:监管,退市风险" in context
+        count = sum(line.startswith("- ") and "screen_score" not in line
+                    for line in context.split("【候选抓取线索】")[1].splitlines())
+        assert 0 < count < 30
+        assert f"codes={count}/30 pool=30 flags=1/1" in degradation[0]
+
+
+def test_candidate_external_evidence_shares_one_budget_per_code(tmp_path):
+    df = pd.DataFrame([{"code": "BRK-B"}, {"code": "0700.HK"}, {"code": "600519"}])
+    path = tmp_path / "evidence.csv"
+    path.write_text(
+        "code,news,negative_event_flags\n"
+        + ("BRK-B,同一条较长新闻" + "模拟数据。" * 40 + ",\n") * 10
+        + "0700.HK,公告更正,监管\n"
+        + "600519,最新融资安排,\n"
+        + "600000,无关内容,减持\n",
+        encoding="utf-8",
+    )
+    degradation = []
+    context = build_llm_context(
+        candidate_df=df, candidate_context_files=[path], degradation=degradation, max_chars=500
+    )
+    assert context.count("同一条较长新闻") == 1
+    assert "0700.HK 负面风险:监管" in context
+    assert "最新融资安排" in context and "无关内容" not in context
+    assert "external codes=3/3 pool=3 flags=1/1" in degradation[0]
+
+
+def test_candidate_status_uses_an_allowlist_and_preserves_untrimmed_lines():
+    df = pd.DataFrame([{"code": "000001", "name": "样本"}])
+    row = {"code": "1", "news": "已澄清", "context_summary": "补充线索"}
+    context = build_llm_context(candidate_df=df, candidate_context_rows=[row])
+    assert "【候选抓取线索】\n- 000001 样本: 新闻:已澄清；压缩摘要:补充线索" in context
+    row["source_status"] = {
+        "announcement": "empty", "news": "error", "fund_flow": "fallback",
+        "quote": ["unexpected"], "private": "token",
+    }
+    context = build_llm_context(candidate_df=df, candidate_context_rows=[row])
+    assert "来源状态:公告无结果、新闻异常、资金流备用" in context
+    assert "unexpected" not in context and "token" not in context
+
+
+def test_candidate_input_counts_distinguish_status_only_rows_from_visible_announcements():
+    df = pd.DataFrame([{"code": str(i)} for i in range(1, 5)])
+    rows = [
+        {"code": "1", "source_status": {"news": "error", "fund_flow": "cooldown"}},
+        {"code": "2", "negative_event_flags": ["财务风险"]},
+        {"code": "3", "announcements": "发布回购公告。" * 40, "news": "市场关注。" * 50},
+    ]
+    degradation = []
+    context = build_llm_context(candidate_df=df, candidate_context_rows=rows, max_chars=500, degradation=degradation)
+    assert "000001 来源状态:新闻异常、资金流冷却" in context
+    assert "000002 负面风险:财务风险" in context
+    assert "000003 公告:发布回购公告。" in context
+    assert "codes=3/3 pool=4 flags=1/1 announcements=1/1" in degradation[0]
+
+
+def test_candidate_evidence_preserves_complete_fund_flow_amounts_in_dense_prompts():
+    df = pd.DataFrame([
+        {"code": str(i), "name": f"样本{i}", "industry": "模拟行业", "screen_score": i,
+         "concepts": "热点概念" * 12, "board_heat_score": 90, "board_heat_summary": "模拟主题" * 15}
+        for i in range(1, 16)
+    ])
+    amount = "主力净流入-净额=-12345678.99万元"
+    flow = f"Tushare moneyflow_dc 日期=20261211，{amount}，主力净流入-净占比=8.15%"
+    rows = [
+        {"code": str(i), "news": "行业新闻。" * 50, "announcement": "董事会决议。" * 50,
+         "fund_flow": flow, "source_status": {"fund_flow": "fallback"}}
+        for i in range(1, 16)
+    ]
+    context = build_llm_context(
+        candidate_df=df, snapshot_df=df, candidate_context_rows=rows, event_profile={"notes": "背景" * 150}
+    )
+    assert len(context) <= 4000
+    assert context.count("资金流备用") == context.count(amount) == 15
+    assert context.count("公告:董事会决议。") == context.count("新闻:行业新闻。") == 15
+    assert context.count("主力净流入-净占比=") == context.count("主力净流入-净占比=8.15%")
