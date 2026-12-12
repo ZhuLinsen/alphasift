@@ -129,6 +129,8 @@ LLM 只在 Top K 候选上做相对排序，输入为：
 5. 候选级 CSV/JSON/JSONL 外部线索（如有），通过 `--candidate-context-file` 按 `code` 对齐，只注入当前候选池相关行
 6. 可选 Top K 抓取线索，通过 `--collect-candidate-context` 或 `LLM_CANDIDATE_CONTEXT_ENABLED=true` 抓取新闻、公告、资金流摘要，并带 `source_count`、`source_confidence`、`source_weight_score`、`context_summary`、公告类别、事件标签和负面风险标签
 
+公开跟踪工作流的 A 股默认排序池与候选线索采集上限均为 15 只。池子较小时只采集实际候选，单独调大排序池时仍最多采集前 15 只。采集成功的代码数会受数据源状态影响。本地 CLI 的默认配置不变。
+
 当候选线索超过 `LLM_CONTEXT_MAX_CHARS` 分配给该段的空间时，系统先保留完整的结构化负面风险标记，再按代码分配文字预算。同一代码的多条记录共享额度。短条目省下的空间分给其他候选。公告、新闻等长文本优先按标题或句子节选，`…` 表示有省略。缺失的证据应视为未知。若采集行带有来源状态，还会提示无结果、异常、冷却或启用备用来源。重排的硬性降分仍读取原始采集行中的风险标记。
 
 压缩时，`degradation` 会记录各段的汇总。例如 `collected codes=12/12 pool=15 flags=1/1 announcements=11/12` 表示候选池有 15 个代码，其中 12 个有采集记录，12 个都保留了至少一个字段。带结构化负面标记的 1 个代码保留了标记，带公告的 12 个代码中有 11 个保留了公告正文或节选。只有来源状态的行也计入 `codes`，单独的状态不计入 `announcements`。这些计数描述上下文组装结果。若后续最终提示仍超限，须同时检查 `LLM ranking prompt truncated` 中是否包含 `context`。
