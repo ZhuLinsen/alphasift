@@ -698,6 +698,32 @@ def test_fund_flow_mismatch_expires_early_and_revalidates_cached_date(monkeypatc
     assert not errors and "2026-12-10" in retry[0]["fund_flow"]
 
 
+def test_verified_session_pins_undated_snapshots_and_rejects_stale_stocks(monkeypatch, tmp_path):
+    monkeypatch.setattr(candidate_context, "_PROVIDER_COOLDOWN_UNTIL", {})
+    monkeypatch.setattr(candidate_context, "fetch_stock_news_summary", lambda code, limit: "新闻")
+    monkeypatch.setattr(candidate_context, "fetch_stock_fund_flow_summary",
+                        lambda code: "日期=2026-12-09，主力净流入=7万")
+    fallback_dates = []
+
+    def fallback(code, quote_date, now):
+        fallback_dates.append(quote_date)
+        return ""
+
+    monkeypatch.setattr(candidate_context, "fallback_fund_flow", fallback)
+    df = pd.DataFrame([{"code": "600001"}])
+    opts = dict(providers=["news", "fund_flow"], cache_dir=tmp_path)
+    cached, _ = collect_candidate_context(df, **opts)
+    assert "fund_flow" in cached[0]
+    rows, errors = collect_candidate_context(df, **opts, trade_date="2026-12-10")
+    assert errors == ["600001 fund_flow: date mismatch"]
+    assert fallback_dates == ["2026-12-10"] and "fund_flow" not in rows[0]
+    df["trade_date"] = "20261209"
+    rows, errors = collect_candidate_context(df, **opts, trade_date="2026-12-10")
+    assert errors == ["600001 fund_flow: snapshot date mismatch"]
+    assert rows[0]["news"] == "新闻" and rows[0]["source_status"]["fund_flow"] == "error"
+    assert len(fallback_dates) == 1
+
+
 def test_same_day_fund_flow_backup_once_per_session_with_optional_credentials(monkeypatch, tmp_path):
     from alphasift import tushare_flow
 

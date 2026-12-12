@@ -171,12 +171,14 @@ def collect_candidate_context(
     cache_dir: str | Path | None = None,
     cache_ttl_hours: int = 24,
     source_weights: dict[str, float] | None = None,
+    trade_date: str | None = None,
 ) -> tuple[list[dict[str, object]], list[str]]:
     """Collect candidate-level context rows keyed by stock code.
 
     The function is optional and best-effort. It should never decide
     eligibility; it only supplies LLM research material for already shortlisted
-    candidates.
+    candidates. A verified session date also pins fund flow when the snapshot
+    has no date of its own, and must agree with any per-stock date.
     """
     eff_max_rows = safe_int(max_rows, default=8)
     if candidate_df is None or candidate_df.empty or "code" not in candidate_df.columns or eff_max_rows <= 0:
@@ -198,6 +200,7 @@ def collect_candidate_context(
                 "code": code,
                 "name": _safe_text(candidate.get("name", ""), max_len=120),
                 "quote_date": _candidate_date(candidate, candidate_df),
+                "trade_date": _safe_text(trade_date),
             }
         )
 
@@ -296,7 +299,7 @@ def _candidate_source(
     ttl_hours: int, legacy: dict[str, object], errors: list[str],
 ) -> tuple[str, str]:
     code = candidate["code"]
-    quote_date = candidate["quote_date"] if provider == "fund_flow" else ""
+    quote_date = (candidate["trade_date"] or candidate["quote_date"]) if provider == "fund_flow" else ""
     cached = _read_cache(cache_path, ttl_hours)
     if cached:
         status, value = cached.get("status"), cached.get("text")
@@ -365,6 +368,14 @@ def _collect_candidate_context_row(
             for provider in providers:
                 if provider not in _SOURCE_WEIGHTS:
                     continue
+                if (
+                    provider == "fund_flow" and candidate["trade_date"] and candidate["quote_date"]
+                    and candidate["trade_date"][:10].replace("-", "") != candidate["quote_date"][:10].replace("-", "")
+                ):
+                    # Do not contaminate another session's cache or try a fallback for a stale stock.
+                    errors.append(f"{code} fund_flow: snapshot date mismatch")
+                    statuses[provider] = "error"
+                    continue
                 limit = limits.get(provider, 0)
                 path = base.parent / "sources" / f"{code}_{provider}_{limit}.json" if base else None
                 text, status = _candidate_source(
@@ -372,7 +383,7 @@ def _collect_candidate_context_row(
                 )
                 if provider == "fund_flow" and not text:
                     try:
-                        text = fallback_fund_flow(code, candidate["quote_date"], _cn_now())
+                        text = fallback_fund_flow(code, candidate["trade_date"] or candidate["quote_date"], _cn_now())
                     except Exception:
                         # Keep valid news/filings even if the optional provider is unavailable.
                         errors.append(f"{code} fund_flow: Tushare fallback unavailable")

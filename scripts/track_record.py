@@ -611,6 +611,7 @@ def run_session(
                                 "news",
                                 "fund_flow",
                             ]
+                            ai_kwargs["candidate_context_trade_date"] = effective_date
                         ai_result = call_with_timeout(
                             screen,
                             strategy,
