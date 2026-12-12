@@ -870,6 +870,35 @@ assert.equal(state.pairKey, "cn.dual_low");
 assert.equal(state.pairDate, date);
 assert.equal(state.compareWin, "10");
 assert.throws(() => loadDay("../bad"), /invalid date/);
+
+// Only share a matching pair, even after a slow response from a previous selection.
+const nodes = new Map();
+global.document = { getElementById(id) {
+  if (!nodes.has(id)) nodes.set(id, {});
+  return nodes.get(id);
+}};
+$("daily-pair").open = true;
+state.summary = { track_comparison: [row], days: [{date}] };
+state.compareWin = "5";
+(async () => {
+  state.dayCache[date] = Promise.resolve(data);
+  await renderDailyPair();
+  assert.equal($("pair-share").disabled, false);
+  let finish;
+  state.dayCache[date] = new Promise(resolve => { finish = resolve; });
+  const slow = renderDailyPair();
+  assert.equal($("pair-share").disabled, true);
+  state.dayCache[date] = Promise.resolve({date, runs: []});
+  await renderDailyPair();
+  finish(data);
+  await slow;
+  assert.equal($("pair-share").disabled, true);
+  assert($("pair-result").innerHTML.includes(t("pair_missing")));
+  state.dayCache[date] = Promise.reject(new Error("HTTP 404"));
+  await renderDailyPair();
+  assert.equal($("pair-share").disabled, true);
+  assert($("pair-result").textContent.includes("HTTP 404"));
+})().catch(error => { console.error(error); process.exitCode = 1; });
 """
     result = subprocess.run(
         [node, "-"], input=script.rsplit("init();", 1)[0] + harness, capture_output=True, text=True, check=False

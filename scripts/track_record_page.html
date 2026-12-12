@@ -1023,7 +1023,7 @@ footer {
           <div class="controls">
             <select id="pair-strategy" data-i18n-aria="pair_title"></select>
             <select id="pair-date" class="mono" data-i18n-aria="pair_date"></select>
-            <button type="button" id="pair-share" class="action-btn" data-i18n="pair_share">复制当日链接</button>
+            <button type="button" id="pair-share" class="action-btn" data-i18n="pair_share" disabled>复制当日链接</button>
             <a id="pair-source" target="_blank" rel="noopener" class="small" data-i18n="pair_source">当日记录 ↗</a>
           </div>
           <div id="pair-result" aria-live="polite"></div>
@@ -1315,8 +1315,8 @@ const I18N = {
     pair_reason: "AI 当日理由",
     pair_no_reason: "未记录 AI 当日理由",
     pair_trimmed: "模型输入已截断",
-    pair_flow: "资金流采集有缺口",
-    pair_error: "候选信息采集有缺口",
+    pair_flow: "资金流采集曾报错",
+    pair_error: "候选信息采集曾报错",
     pair_method: "按原始名单分组。个股显示相对基准的超额收益，两组各自等权计算有效结果（有效数 / 入选数）。各栏 Δ 为对单日差值的贡献，缺失、待定和不可成交均不计入均值。单日结果仅供复查。",
     tc_insuff: "样本不足 ({p}/{m})",
     tc_insuff_title: "需至少 {m} 个同日配对",
@@ -1640,8 +1640,8 @@ const I18N = {
     pair_reason: "AI rationale on the day",
     pair_no_reason: "No AI rationale recorded",
     pair_trimmed: "Model input truncated",
-    pair_flow: "Fund flow gaps",
-    pair_error: "Candidate data gaps",
+    pair_flow: "Fund flow collection warning",
+    pair_error: "Candidate data collection warning",
     pair_method: "Groups use the original lists. Each stock shows excess return over the benchmark. Each track equally weights its valid results (valid / selected), excluding pending, missing and blocked entries. Each Δ contributes to the single-day gap. One day is for review only.",
     tc_insuff: "Low N ({p}/{m})",
     tc_insuff_title: "Needs ≥{m} paired days",
@@ -1965,8 +1965,8 @@ const I18N = {
     pair_reason: "当日の AI 選定理由",
     pair_no_reason: "当日の AI 選定理由は記録なし",
     pair_trimmed: "モデル入力を短縮",
-    pair_flow: "資金フローに欠損あり",
-    pair_error: "候補情報に欠損あり",
+    pair_flow: "資金フロー取得時に警告あり",
+    pair_error: "候補情報取得時に警告あり",
     pair_method: "選定時のリストで分類し、各銘柄の対ベンチマーク超過リターンを表示。各組の有効データを等加重し（有効数 / 選定数）、保留・欠損・取引不可を除外。各欄の Δ は当日の差への寄与です。単日の結果は参考値です。",
     tc_insuff: "標本不足 ({p}/{m})",
     tc_insuff_title: "{m}日以上のペア比較が必要",
@@ -3676,6 +3676,7 @@ function dailyPairUrl(href, key, day, win, lang) {
 async function renderDailyPair() {
   const panel = $("daily-pair"), result = $("pair-result");
   const req = ++state.pairReqId;
+  $("pair-share").disabled = true;
   const rows = state.summary.track_comparison || [];
   const dates = (state.summary.days || []).map(d => d && d.date).filter(d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d));
   panel.hidden = !rows.length || !dates.length;
@@ -3693,7 +3694,6 @@ async function renderDailyPair() {
   strategySel.value = row ? key(row) : "";
   dateSel.value = day;
   const valid = row && dates.includes(day);
-  $("pair-share").disabled = !valid;
   $("pair-source").hidden = !valid;
   if (!valid) {
     result.innerHTML = dailyPairHtml(null);
@@ -3707,7 +3707,9 @@ async function renderDailyPair() {
   try {
     const data = await loadDay(day);
     if (req !== state.pairReqId) return;
-    result.innerHTML = dailyPairHtml(buildDailyPair(data, row, day, win));
+    const pair = buildDailyPair(data, row, day, win);
+    result.innerHTML = dailyPairHtml(pair);
+    $("pair-share").disabled = !pair;
   } catch (err) {
     if (req === state.pairReqId) result.textContent = t("load_fail", { msg: err.message });
   }
