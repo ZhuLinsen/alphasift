@@ -409,9 +409,19 @@ def _candidate_section(
             continue
         fields = {}
         for column in _CANDIDATE_CONTEXT_COLUMNS:
-            value = _safe_context_value(row.get(column))
+            # Read one extra character to detect a cut at the individual field
+            # limit, even when the whole prompt fits without compaction.
+            value = _safe_context_value(row.get(column), max_len=281)
             if value:
-                fields[column] = value
+                fields[column] = _excerpt(column, value, 280)
+        # The collector's automatic summary duplicates source fields and can
+        # itself contain a truncated amount. Keep independently supplied notes.
+        if collected and "source_count" in fields and (summary := fields.get("context_summary")):
+            if any(
+                summary.startswith(_CANDIDATE_CONTEXT_COLUMNS[src] + ":" + fields[src][:80])
+                for src in ("news", "announcement", "fund_flow", "quote") if src in fields
+            ):
+                del fields["context_summary"]
         if collected and (status := _source_status(row.get("source_status"))):
             fields["source_status"] = status
         if not fields:
@@ -627,17 +637,6 @@ def _compact_evidence(section: _ContextSection, limit: int) -> tuple[str, str]:
     for row in section.evidence:
         fields = grouped.setdefault(row.code, {})
         for key, text in row.fields.items():
-            # The collector repeats the source text inside its generated summary.
-            if (
-                key == "context_summary"
-                and section.kind == "candidate_collected_context"
-                and "source_count" in row.fields
-                and any(
-                    text.startswith(_CANDIDATE_CONTEXT_COLUMNS[src] + ":" + row.fields[src][:80])
-                    for src in ("news", "announcement", "fund_flow", "quote") if src in row.fields
-                )
-            ):
-                continue
             fields.setdefault(key, []).append(" ".join(text.split()))
 
     header = section.text.split("\n", 1)[0] + "（…为节选，未列信息未知）"

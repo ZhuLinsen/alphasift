@@ -535,6 +535,20 @@ def test_candidate_input_counts_distinguish_status_only_rows_from_visible_announ
     assert "codes=3/3 pool=4 flags=1/1 announcements=1/1" in degradation[0]
 
 
+@pytest.mark.parametrize("field", ["fund_flow", "fundflow", "quote"])
+def test_candidate_field_limit_never_splits_an_amount_even_in_short_prompts(field):
+    df = pd.DataFrame([{"code": "600001"}])
+    prefix = "日期=2026-12-11，" + "净额=12345678万元，" * 18
+    amount = "超大单净流入-净额=-9876543210987654321.99万元"
+    assert len(prefix) < 280 < len(prefix + amount)
+    row = {"code": "600001", field: prefix + amount, "source_count": 1}
+    if field == "fund_flow":
+        row["context_summary"] = "资金流:" + (prefix + amount)[:280]
+    ctx = build_llm_context(candidate_df=df, candidate_context_rows=[row])
+    assert "净额=12345678万元…" in ctx
+    assert "超大单净流入" not in ctx and "压缩摘要" not in ctx
+
+
 def test_candidate_evidence_preserves_complete_fund_flow_amounts_in_dense_prompts():
     df = pd.DataFrame([
         {"code": str(i), "name": f"样本{i}", "industry": "模拟行业", "screen_score": i,
