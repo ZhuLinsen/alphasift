@@ -246,7 +246,15 @@ alphasift daily-report --expected-trade-date 2026-11-20 --allow-stale-pack --ai-
 - **IM 渠道环境变量**：支持企业微信（`WECOM_WEBHOOK_URL`）、飞书机器人（`FEISHU_WEBHOOK_URL`，可选加签密钥 `FEISHU_WEBHOOK_SECRET`）与 Telegram（`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`），以及卡片详情跳转链接 `ALPHASIFT_DASHBOARD_URL`（或 `--detail-url`）。同一交易日同一渠道加进程/文件锁并发去重，失败自动落盘并允许下次自动重试；若 `--expected-trade-date` 检出旧包（`pack_is_stale=True`），默认跳过未强制推送（`skipped_stale_pack`）。未配置任何渠道时静默跳过。
 - **CLI 与 HTTP 同源输入**：`alphasift daily-report` 与 HTTP `/daily-report` 共用 `load_daily_report_runs()`（按沪深交易时段归属日加载规则榜与 AI 榜并生成 `ai_highlights`）。
 - **公告排雷**：默认对重点候选做近期公告负面关键词抽检，**卡片内优先预留公告预警篇幅并置于策略与形态概览之前**；离线或接口异常时降级写入 `degradation`，不影响日报生成。
-- **公开战绩双赛道（`scripts/track_record.py`）**：保留原有规则榜（`track=rules`）；当环境配置了 LLM Key 时，会在规则 pass 完成后自动追加 A 股 `AI` 赛道（`track=ai`，默认 `--ai-track auto`，LLM 超时/降级不影响规则榜落盘，无 Key 的 fork 自动仅跑规则榜）。**规则 vs AI 严格按同一策略共同信号日配对计算差值（配对天数 < 10 隐藏差值），单列 AI 缺失率与重合度。** 若有本地日线包，会一并记录盘面 7 桶收益分布、中位数收益与形态雷达快照（含 20 日迷你 K 线）到 `site/patterns.json`。Fork 启用、GitHub Pages 与 Cloudflare Pages 镜像步骤见 [deployment.md](deployment.md)。
+- **公开战绩双赛道（`scripts/track_record.py`）**：保留原有规则榜（`track=rules`）；当环境配置了 LLM Key 时，会在规则 pass 完成后自动追加 A 股 `AI` 赛道（`track=ai`，默认 `--ai-track auto`，LLM 超时/降级不影响规则榜落盘，无 Key 的 fork 自动仅跑规则榜）。**规则 vs AI 严格按同一策略共同信号日配对计算差值（配对天数 < 10 隐藏汇总差值），单列 AI 缺失率与重合度。** 若有本地日线包，会一并记录盘面 7 桶收益分布、中位数收益与形态雷达快照（含 20 日迷你 K 线）到 `site/patterns.json`。Fork 启用、GitHub Pages 与 Cloudflare Pages 镜像步骤见 [deployment.md](deployment.md)。
+
+### 逐日换股归因
+
+在公开看板第 05 节展开「逐日换股归因」，或点击对照表中的策略名，查看最近一个双方都有有效结果的信号日。可切换日期和 T+5 / T+10 / T+20 窗口。点击「复制当日链接」分享指定市场、策略、日期和评估窗口，例如 [资金热度 2026-11-26 T+5](https://alphasift.zhulinsen.tech/?pair=cn.capital_heat&date=2026-11-26&win=5&lang=zh#daily-pair)。链接指向当天记录，后续到期的结果会继续更新。
+
+- 「AI 换入」「AI 换出」「共同入选」由同一信号日的两份原始名单决定。某只共同入选的股票若只有一侧缺数据，仍归入共同入选。对照表的独选、剔除超额仅统计实际名单变动中已取得有效超额的标的。
+- 每组按有效标的等权计算超额，忽略未到期、缺失和不可成交项。各栏 Δ 是该栏 AI 标的超额之和除以 AI 组全部有效数，再减去该栏规则标的超额之和除以规则组全部有效数。两组分母不同时，共同入选也可能产生贡献。任一组无有效结果时不计算当日差值。
+- 「当日记录」打开 `site/days/YYYY-MM-DD.json`。AI 理由来自当时记录的 `ranking_reason`，未保存的理由不做推断。采集缺口和截断提示只反映当次运行的可见日志，不能据此断定某只股票缺少何种信息。单日数据用于核对，汇总差值仍需至少 10 个同日配对。
 
 ## Python 调用
 

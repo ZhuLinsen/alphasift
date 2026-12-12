@@ -778,3 +778,133 @@ assert.strictEqual(badProof.shortSha, "");
     proc = subprocess.run([node, "-e", harness], input=js_src, capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
 
+
+
+def test_attribution_uses_original_membership_before_outcome_filtering() -> None:
+    runs, outcomes = [], {}
+    for day, track, codes, values in (
+        ("2026-11-25", "rules", ["A", "B", "C"], {"A": 10, "B": "missing", "C": -1}),
+        ("2026-11-25", "ai", ["A", "B", "D"], {"A": "untradable_limit_up", "B": -8, "D": 2, "ghost": 99}),
+        ("2026-11-26", "rules", ["A"], {"A": 3}),
+        ("2026-11-26", "ai", ["B"], {"B": "pending"}),
+    ):
+        rid = f"{day}-{track}"
+        runs.append({
+            "run_id": rid, "market": "cn", "date": day, "track": track, "strategy": "dual_low",
+            "picks": [{"code": code} for code in codes],
+        })
+        outcomes[rid] = {"windows": {"5": {"picks": {
+            code: {"status": val} if isinstance(val, str) else {"status": "ok", "excess_return_pct": val}
+            for code, val in values.items()
+        }}}}
+    [row] = track_record.track_comparison(runs, outcomes)
+    window = row["windows"]["5"]
+    assert window["paired_days"] == 1
+    assert window["latest_paired_date"] == "2026-11-25"
+    assert row["windows"]["10"]["latest_paired_date"] is None
+    assert window["ai_minus_rules_pct"] is None
+    assert window["rules_excess_pct"] == 4.5
+    assert window["ai_excess_pct"] == -3
+    assert window["ai_unique_count"] == window["rules_dropped_count"] == 1
+    assert window["ai_unique_excess_pct"] == 2
+    assert window["rules_dropped_excess_pct"] == -1
+    cases = window["ai_case_studies"]
+    assert not cases["missed_by_ai"] and not cases["worst_ai_adds"]
+    assert cases["best_ai_adds"][0]["code"] == "D"
+    assert cases["best_ai_avoids"][0]["code"] == "C"
+
+
+def test_dashboard_daily_pair_attribution_and_share_link():
+    import re
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    html = (Path(__file__).resolve().parents[1] / "scripts" / "track_record_page.html").read_text(encoding="utf-8")
+    script = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, flags=re.DOTALL)[-1]
+    # Run the dashboard without the DOM bootstrap, using its actual formatters and translations.
+    harness = r"""
+const assert = require("node:assert/strict");
+const row = { market: "cn", strategy: "dual_low" };
+const date = "2026-11-25";
+const pick = (code, excess, status = "ok") => ({
+  code, name: "<img src=x>", evaluation: { 5: { status, excess_return_pct: excess } },
+});
+const note = "Candidate context row errors: fund_flow: private-detail";
+const data = { date, runs: [
+  { ...row, date, track: "ai", picks: [pick("old", 90)] },
+  { ...row, date, track: "rules", picks: [pick("both", 3), pick("drop", -1), pick("blocked", 4)] },
+  { ...row, date, track: "ai", degradation_notes: [note, "LLM context truncated: ..."], picks: [
+    { ...pick("add", "5.0"), ranking_reason: "<script>unsafe</script>" },
+    pick("both", 3), pick("blocked", 7, "untradable_limit_up"),
+    pick("pending", 42, "pending"), pick("bad", true), pick("bad2", Infinity),
+  ] },
+  { ...row, market: "hk", date, track: "ai", picks: [pick("wrong", 100)] },
+]};
+const pair = buildDailyPair(data, row, date, "5");
+assert.equal(pair.rules.count, 3);
+assert.equal(pair.ai.count, 2);
+assert.equal(pair.delta, 2);
+assert.deepEqual(pair.groups.shared.map(p => p.a.code), ["both", "blocked"]);
+assert.deepEqual(pair.groups.dropped.map(p => p.r.code), ["drop"]);
+assert.equal(pair.groups.added[0].contribution, 2.5);
+const sum = Object.values(pair.groups).flat().reduce((q, item) => q + item.contribution, 0);
+assert(Math.abs(sum - pair.delta) < 1e-9);
+assert.equal(buildDailyPair(data, row, date, "10").delta, null);
+assert.equal(buildDailyPair(data, row, "2026-11-24", "5"), null);
+assert.equal(buildDailyPair({date, runs: data.runs.slice(0, 1)}, row, date, "5"), null);
+for (const lang of SUPPORTED_LANGS) {
+  state.lang = lang;
+  const html = dailyPairHtml(pair);
+  assert(html.includes("&lt;script&gt;") && !html.includes("<img"));
+  assert(html.includes(t("pair_trimmed")) && html.includes(t("pair_flow")));
+  assert(html.includes(t("st_untradable_title")) && html.includes(t("st_pending")));
+  assert(!/private-detail|Infinity|NaN|pair_/.test(html));
+  assert(html.includes("+2.00 " + t("pair_pp")));
+}
+const url = new URL(dailyPairUrl("https://example.org/fork/?q=private#home", "cn.dual_low", date, "10", "ja"));
+assert.equal(url.href, "https://example.org/fork/?pair=cn.dual_low&date=2026-11-25&win=10&lang=ja#daily-pair");
+global.window = {location: url};
+restoreQueryState();
+assert.equal(state.pairKey, "cn.dual_low");
+assert.equal(state.pairDate, date);
+assert.equal(state.compareWin, "10");
+assert.throws(() => loadDay("../bad"), /invalid date/);
+
+// Only share a matching pair, even after a slow response from a previous selection.
+const nodes = new Map();
+global.document = { getElementById(id) {
+  if (!nodes.has(id)) nodes.set(id, {});
+  return nodes.get(id);
+}};
+$("daily-pair").open = true;
+state.summary = { track_comparison: [row], days: [{date}] };
+state.compareWin = "5";
+(async () => {
+  state.dayCache[date] = Promise.resolve(data);
+  await renderDailyPair();
+  assert.equal($("pair-share").disabled, false);
+  let finish;
+  state.dayCache[date] = new Promise(resolve => { finish = resolve; });
+  const slow = renderDailyPair();
+  assert.equal($("pair-share").disabled, true);
+  state.dayCache[date] = Promise.resolve({date, runs: []});
+  await renderDailyPair();
+  finish(data);
+  await slow;
+  assert.equal($("pair-share").disabled, true);
+  assert($("pair-result").innerHTML.includes(t("pair_missing")));
+  state.dayCache[date] = Promise.reject(new Error("HTTP 404"));
+  await renderDailyPair();
+  assert.equal($("pair-share").disabled, true);
+  assert($("pair-result").textContent.includes("HTTP 404"));
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+    result = subprocess.run(
+        [node, "-"], input=script.rsplit("init();", 1)[0] + harness, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr + result.stdout
