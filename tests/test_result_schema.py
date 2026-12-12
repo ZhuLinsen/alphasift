@@ -88,6 +88,7 @@ def test_screen_result_contract_fixture_and_legacy_roundtrip(tmp_path):
     assert loaded_legacy.portfolio_topic_exposure == {}
     assert loaded_legacy.daily_source_counts == {}
     assert loaded_legacy.daily_quality_flag_counts == {}
+    assert loaded_legacy.risk_control == {}
     assert loaded_legacy.picks[0].topic_alignment_status == ""
 
     # Live ScreenResult serialization matches schema metadata + positional saved_path backwards-compatible

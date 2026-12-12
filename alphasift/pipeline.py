@@ -4,6 +4,7 @@
 import logging
 import math
 import uuid
+from copy import deepcopy
 from pathlib import Path
 
 import pandas as pd
@@ -22,7 +23,7 @@ from alphasift.filter import (
     without_daily_filters,
 )
 from alphasift.industry import enrich_industry_concepts
-from alphasift.models import Pick, ScreenResult
+from alphasift.models import Pick, ScreeningConfig, ScreenResult
 from alphasift.normalize import (
     normalize_code,
     safe_bool as _safe_bool,
@@ -42,7 +43,7 @@ from alphasift.pack import (
 )
 from alphasift.pack_features import compute_pack_daily_features
 from alphasift.post_analysis import normalize_post_analyzers, run_post_analyzers
-from alphasift.ranker import rank_candidates_with_metadata
+from alphasift.ranker import rank_candidates_with_metadata, rank_risk_only
 from alphasift.risk import (
     PORTFOLIO_DIVERSITY_SKIPPED_NOTE,
     apply_portfolio_overlay,
@@ -66,6 +67,7 @@ def screen(
     llm_context_files: list[str | Path] | None = None,
     candidate_context_files: list[str | Path] | None = None,
     collect_llm_candidate_context: bool | None = None,
+    record_risk_control: bool = False,
     candidate_context_max_candidates: int | None = None,
     candidate_context_providers: list[str] | None = None,
     industry_map_files: list[str | Path] | None = None,
@@ -96,6 +98,7 @@ def screen(
         llm_context_files: Optional text files appended to LLM context.
         candidate_context_files: Optional CSV/JSON/JSONL files keyed by code with candidate-level context.
         collect_llm_candidate_context: Whether to fetch Top-K candidate news/fund-flow context for LLM.
+        record_risk_control: Save an isolated, pre-model red-flag control alongside successful AI picks.
         candidate_context_max_candidates: Max candidates to fetch external context for.
         candidate_context_providers: Optional provider names: news, fund_flow, announcement.
         industry_map_files: Optional code->industry/concepts files used before L1/L2.
@@ -486,6 +489,7 @@ def screen(
     degradation.extend(apply_dsa_provider_context(picks, context))
 
     # 7. L2 LLM ranking
+    risk_control = {}
     llm_ranked = False
     llm_market_view = ""
     llm_selection_logic = ""
@@ -538,6 +542,11 @@ def screen(
                     else ""
                 )
                 degradation.append(f"Candidate context row errors: {sample}{suffix}")
+        if record_risk_control and candidate_context_rows:
+            try:
+                risk_control = _build_risk_control(picks, candidate_context_rows, config, screening, output_count)
+            except Exception as exc:  # optional telemetry cannot block the main ranking
+                degradation.append(f"Risk control unavailable: {type(exc).__name__}")
         llm_context_degradation: list[str] = []
         effective_context = build_llm_context(
             base_context=llm_context if llm_context is not None else config.llm_context,
@@ -592,28 +601,7 @@ def screen(
             p.rank = i + 1
             p.final_score = p.screen_score
 
-    # 8. Independent risk overlay
-    if config.risk_enabled:
-        picks, risk_degradation = apply_risk_overlay(
-            picks,
-            max_penalty=config.risk_max_penalty,
-            veto_high_risk=config.risk_veto_high,
-            profile=screening.risk_profile,
-        )
-        degradation.extend(risk_degradation)
-
-    # 9. LLM-driven portfolio overlay. This runs before trimming so an
-    # over-crowded sector can make room for a comparable candidate elsewhere.
-    portfolio_concentration_notes: list[str] = []
-    if config.portfolio_diversity_enabled:
-        picks, portfolio_concentration_notes = apply_portfolio_overlay(
-            picks,
-            max_same_sector=config.portfolio_max_same_llm_sector,
-            concentration_penalty=config.portfolio_concentration_penalty,
-            profile=screening.portfolio_profile,
-        )
-        if PORTFOLIO_DIVERSITY_SKIPPED_NOTE in portfolio_concentration_notes:
-            degradation.append(PORTFOLIO_DIVERSITY_SKIPPED_NOTE)
+    picks, portfolio_concentration_notes = _apply_overlays(picks, config, screening, degradation)
 
     # 10. Trim to max_output (retaining deferred candidates for exposure diagnostics)
     overflow_picks = picks[output_count:]
@@ -658,6 +646,7 @@ def screen(
         run_id=run_id,
         track="ai" if llm_ranked else "rules",
         llm_ranked=llm_ranked,
+        risk_control=risk_control if llm_ranked else {},
         llm_market_view=llm_market_view,
         llm_selection_logic=llm_selection_logic,
         llm_portfolio_risk=llm_portfolio_risk,
@@ -679,6 +668,60 @@ def screen(
         overconcentrated_topics=overconcentrated_topics,
         replacement_candidates=replacement_candidates,
     )
+
+
+def _apply_overlays(
+    picks: list[Pick], config: Config, screening: ScreeningConfig, degradation: list[str],
+) -> tuple[list[Pick], list[str]]:
+    # 8. Independent risk overlay
+    if config.risk_enabled:
+        picks, risk_degradation = apply_risk_overlay(
+            picks,
+            max_penalty=config.risk_max_penalty,
+            veto_high_risk=config.risk_veto_high,
+            profile=screening.risk_profile,
+        )
+        degradation.extend(risk_degradation)
+
+    # 9. LLM-driven portfolio overlay. This runs before trimming so an
+    # over-crowded sector can make room for a comparable candidate elsewhere.
+    portfolio_concentration_notes: list[str] = []
+    if config.portfolio_diversity_enabled:
+        picks, portfolio_concentration_notes = apply_portfolio_overlay(
+            picks,
+            max_same_sector=config.portfolio_max_same_llm_sector,
+            concentration_penalty=config.portfolio_concentration_penalty,
+            profile=screening.portfolio_profile,
+        )
+        if PORTFOLIO_DIVERSITY_SKIPPED_NOTE in portfolio_concentration_notes:
+            degradation.append(PORTFOLIO_DIVERSITY_SKIPPED_NOTE)
+
+    return picks, portfolio_concentration_notes
+
+
+def _build_risk_control(
+    picks: list[Pick], rows: list[dict[str, object]], config: Config,
+    screening: ScreeningConfig, output_count: int,
+) -> dict[str, object]:
+    """Freeze the control before the LLM, without copying provider text to the ledger."""
+    control, flagged, weight = rank_risk_only(picks, rows, config.llm_rank_weight)
+    control, _ = _apply_overlays(control, config, screening, [])
+    # An independently screened rules run can differ on a retry. Store the
+    # expected rule selection so the comparison can reject a mismatched day.
+    baseline, _ = _apply_overlays(deepcopy(picks), config, screening, [])
+    observed = {normalize_code(row.get("code")) for row in rows if isinstance(row, dict)}
+    return {
+        "rank_weight": weight,
+        "candidate_count": len(picks),
+        "context_count": sum(p.code in observed for p in picks),
+        "flagged_codes": flagged,
+        "rules_codes": [p.code for p in baseline[:output_count]],
+        "picks": [
+            {"code": p.code, "name": p.name, "price": p.price, "screen_score": p.screen_score,
+             "final_score": p.final_score, "rank": p.rank}
+            for p in control[:output_count]
+        ],
+    }
 
 
 def _df_to_picks(df: pd.DataFrame) -> list[Pick]:

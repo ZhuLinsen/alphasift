@@ -231,3 +231,12 @@ Readiness statuses:
 ## Non-goals
 
 AlphaSift does not execute trades and does not implement complete portfolio accounting. It can export watchlist/review-ready screening results, but trade execution and full account bookkeeping belong outside this repository.
+
+## A 股排雷对照
+
+公开跟踪脚本在 A 股 AI 组启用候选情报时传入 `screen(..., record_risk_control=True)`。新运行在调用模型之前复制同一候选池，保留初筛分。对采集到的结构化重大风险及已有风险证据，沿用模型遗漏候选的确定性分数上限，取初筛分和 `初筛分 × (1 − rank_weight) + 35 × rank_weight` 的较小值。之后按相同设置执行独立风险扣分、行业分散和名额限制。对照组不请求模型，不使用模型给出的理由、风险或行业标签。AI 组相对对照组的差异包含这些输入的综合影响。
+
+- 成功运行的 `ScreenResult.risk_control` 保存 `picks`、实际 `rank_weight`、初筛候选数 `candidate_count`、有采集记录的候选数 `context_count`、触发风险的 `flagged_codes` 和同一初筛池复算出的 `rules_codes`。采集记录可能只覆盖部分来源。此字段不保存新闻和公告原文。旧记录、未启用、采集无结果或模型降级时默认为空对象，不回填。
+- 控制组与 AI 共用信号时间和运行 ID。原始信号仍随 AI 记录存证，不增加账本运行数。评估按相同的次日开盘、交易成本、涨跌停和基准规则执行，独立保存在 `site/evaluation.json` 的 `risk_controls[run_id]`。可在 `site/days/YYYY-MM-DD.json` 的 AI 记录下查看每只对照标的的评估。
+- `site/summary.json` 中的 `risk_control_comparison` 按策略输出 `control_days` 和 T+5、T+10、T+20 的同日三组比较。仅使用同版本、同日、同基准的 `next_open` 结果，并核对规则组名单与顺序。各组均须全部结算、一字涨停剔除后至少一只有效、有效标的均有基准超额。部分结算的日期留待下次评估，因此配对日数可能少于原有双组统计。
+- 先在每组每日等权，再按信号日等权。配对日数不足 10 时，排雷对照减规则的 `risk_control_minus_rules_pct` 和 AI 减排雷对照的 `ai_minus_risk_control_pct` 均为 `null`。两项差值的单位为百分点。展示门槛不代表统计显著性，相邻日期的持有期可能重叠。

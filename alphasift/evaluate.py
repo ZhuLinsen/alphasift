@@ -34,7 +34,7 @@ def _normalize_code(value: object) -> str:
 
 
 def evaluate_saved_run(
-    run_ref: str | Path,
+    run_ref: str | Path | ScreenResult,
     *,
     config: Config | None = None,
     current_snapshot: pd.DataFrame | None = None,
@@ -48,7 +48,7 @@ def evaluate_saved_run(
     benchmark_paths: dict[str, pd.DataFrame] | None = None,
     entry_mode: str = "close",
 ) -> EvaluationResult:
-    """Evaluate saved picks.
+    """Evaluate saved picks or an in-memory set from the same signal time.
 
     By default each pick's return is measured to the latest snapshot price.
     With ``horizon_days``, both modes target the close of the Nth available
@@ -66,7 +66,7 @@ def evaluate_saved_run(
     if config is None:
         config = Config.from_env()
 
-    run = load_screen_result(run_ref, data_dir=config.data_dir)
+    run = run_ref if isinstance(run_ref, ScreenResult) else load_screen_result(run_ref, data_dir=config.data_dir)
     if current_snapshot is None:
         # Must fetch the snapshot for the run's own market — a CN-default
         # snapshot can't resolve US tickers (or vice versa), which silently

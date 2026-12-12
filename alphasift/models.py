@@ -239,6 +239,7 @@ class ScreenResult:
     replacement_candidates: list[dict[str, Any]] = field(default_factory=list)
     daily_source_counts: dict[str, int] = field(default_factory=dict)
     daily_quality_flag_counts: dict[str, int] = field(default_factory=dict)
+    risk_control: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.track:
