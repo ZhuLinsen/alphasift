@@ -160,6 +160,9 @@ jobs:
       - name: Screen
         if: steps.session.outputs.session != 'rebuild'
         env:
+          # Keep the optional flow credential separate from snapshot source selection.
+          LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK: ${{ vars.LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK || 'false' }}
+          TUSHARE_FLOW_TOKEN: ${{ steps.session.outputs.session == 'asia' && vars.LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK == 'true' && secrets.TUSHARE_FLOW_TOKEN || '' }}
           SESSION: ${{ steps.session.outputs.session }}
           MARKETS: ${{ steps.session.outputs.markets }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}

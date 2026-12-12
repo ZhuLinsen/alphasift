@@ -175,13 +175,15 @@ tushare -> em_datacenter -> sina -> efinance -> akshare_em
 
 有可用数据的候选行会带上 `source_status`。各来源分别记录 `ok`（有数据）、`empty`（无可用结果）、`error`（请求异常或日期不符）、`cooldown`（冷却跳过）或 `fallback`（采用备用资金流）。空结果不能证明没有公告，也不能当作资金净流入为零。每次收集都会按实际可用的来源重新计算置信度、策略权重分和事件风险标签。
 
-如需开启可选备用源，先确认已配置 `TUSHARE_TOKEN` 或 `TUSHARE_API_TOKEN`，并具备 [Tushare 个股资金流向（DC）权限](https://tushare.pro/document/2?doc_id=349)。以下配置会启用候选采集和备用源。
+如需开启可选备用源，先确认已配置 `TUSHARE_FLOW_TOKEN`（优先使用）、`TUSHARE_TOKEN` 或 `TUSHARE_API_TOKEN`，并具备 [Tushare 个股资金流向（DC）权限](https://tushare.pro/document/2?doc_id=349)。以下配置会启用候选采集和备用源。
 
 ```dotenv
 LLM_CANDIDATE_CONTEXT_ENABLED=true
 LLM_CANDIDATE_CONTEXT_PROVIDERS=news,announcement,fund_flow
 LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK=true
 ```
+
+GitHub Actions 用户可在仓库 Variables 中设置 `LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK=true`，并在 Secrets 中单独配置 `TUSHARE_FLOW_TOKEN`。跟踪工作流只在启用该选项的亚洲盘筛选步骤读取此密钥，不改变快照行情源的优先级。
 
 仅当主来源缺失且 A 股当日收盘已结算时才尝试补充。每个进程每天最多通过[官方 HTTPS 接口](https://tushare.pro/document/1?doc_id=130)发起一次整日查询，失败当日不再重试，重启进程后计数重新开始。使用自定义 Tushare 网关时停用该补充，避免把网关凭证发送到其他主机。整批结果只保存在进程内存中。仅采用匹配当日、股票代码和交易所的记录，候选行情日期或指定的 `TUSHARE_TRADE_DATE` 也须与当日一致。补充内容标明来源、日期、主力净流入额（万元）和可用的净占比（%）。原始限流告警仍会保留。
 

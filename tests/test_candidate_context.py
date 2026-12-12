@@ -706,7 +706,7 @@ def test_same_day_fund_flow_backup_once_per_session_with_optional_credentials(mo
     now = datetime(2026, 12, 10, 18, tzinfo=timezone(timedelta(hours=8)))
     monkeypatch.setattr(candidate_context, "_cn_now", lambda: now)
     for var in ("TUSHARE_API_URL", "TUSHARE_HTTP_URL", "TUSHARE_API_TOKEN", "TUSHARE_TOKEN", "TUSHARE_TRADE_DATE",
-                "LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK"):
+                "TUSHARE_FLOW_TOKEN", "LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK"):
         monkeypatch.delenv(var, raising=False)
     calls = []
 
@@ -749,6 +749,10 @@ def test_same_day_fund_flow_backup_once_per_session_with_optional_credentials(mo
     assert not backup("600001", "", now)
     monkeypatch.delenv("TUSHARE_API_URL")
     assert not calls
+    # Actions can opt in without setting TUSHARE_TOKEN, which would also
+    # change config defaults for the market snapshot provider.
+    monkeypatch.delenv("TUSHARE_TOKEN")
+    monkeypatch.setenv("TUSHARE_FLOW_TOKEN", "test-secret")
     df = pd.DataFrame({"code": ["600001", "000001", "600002", "600003", "600004"]})
     df.attrs["quote_date"] = "2026-12-10"
     options = dict(providers=["news", "fund_flow"], cache_dir=tmp_path)

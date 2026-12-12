@@ -64,7 +64,11 @@ def fallback_fund_flow(code: str, quote_date: str, now: datetime) -> str:
     global _session
     if os.getenv("LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK", "").strip().lower() not in {"1", "true", "yes", "on"}:
         return ""
-    token = os.getenv("TUSHARE_TOKEN", "").strip() or os.getenv("TUSHARE_API_TOKEN", "").strip()
+    token = (
+        os.getenv("TUSHARE_FLOW_TOKEN", "").strip()
+        or os.getenv("TUSHARE_TOKEN", "").strip()
+        or os.getenv("TUSHARE_API_TOKEN", "").strip()
+    )
     # A custom gateway's token must never be forwarded to another host.
     endpoint = os.getenv("TUSHARE_API_URL", "").strip() or os.getenv("TUSHARE_HTTP_URL", "").strip()
     if not token or endpoint.rstrip("/") not in {"", _URL, "http://api.waditu.com"}:
