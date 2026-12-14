@@ -1,4 +1,4 @@
-# 部署、Fork 启用与 Cloudflare Pages 镜像说明
+# 部署、Fork 启用、Cloudflare Pages 镜像与 Floo 定时任务说明
 
 AlphaSift 当前看板定位为**量化形态观测与回测基准**，仅供研究与后验验证，不作自动交易或投资建议。
 
@@ -40,6 +40,31 @@ uvx alphasift mcp                               # 零安装启动 14 工具 STDI
    - **Build command**：留空
    - **Build output directory**：`.`（仓库根目录直接包含 `index.html` 与 `site/`）
 3. 保存后每次 `track-record` 分支更新都会自动触发静态镜像部署。
+
+## Floo 定时任务与托管（仅文档方案）
+
+[Floo](https://getfloo.com) 是供 agent 部署与运行生产 Web 应用的平台，提供托管、Postgres、登录、定时任务与文件存储，全部通过其远程 MCP Server 管理。若不想依赖 GitHub Actions 的定时 workflow（例如 Fork 默认禁用定时任务），可以把每日盘后筛选/日报改成 Floo 定时任务，并把工作台托管在 Floo 上（无需改动仓库代码）：
+
+1. 在你的 agent 的 MCP 配置中接入 Floo 远程 MCP Server（`FLOO_KEY` 为你的 Floo API Key，仅供 agent 部署时使用，AlphaSift 本身不读取它；也可用 OAuth 登录，见 [Floo MCP 文档](https://getfloo.com/docs/guides/mcp)）：
+
+   ```json
+   {
+     "mcpServers": {
+       "floo": {
+         "url": "https://api.getfloo.com/mcp",
+         "headers": { "Authorization": "Bearer ${FLOO_KEY}" }
+       }
+     }
+   }
+   ```
+
+2. 让 agent 用本仓库根目录的 `Dockerfile` 在 Floo 上部署应用，启动命令保持镜像默认的 `alphasift serve --host 0.0.0.0 --port 8765`。远程访问工作台时必须同时设置 `ALPHASIFT_API_TOKEN` 与 `ALPHASIFT_ALLOWED_HOSTS`（见 `Dockerfile` 注释），并把 `ALPHASIFT_DATA_DIR` 指向应用的持久化存储目录。
+3. 在 Floo 上创建两个定时任务，时刻与 `track-record.yml` 一致（UTC，工作日）：
+   - `30 10 * * 1-5`（亚洲盘后，北京时间 18:30）：运行 `alphasift daily-report --push --explain`，按需加 `--output-json` / `--output-html` 把日报写入持久化存储；
+   - `30 22 * * 1-5`（美股盘后）：运行 `alphasift daily-report --markets us --push --explain`。
+4. 在 Floo 应用的 Secrets/环境变量中按需配置与 GitHub Actions 相同的可选变量：AI 的 `DEEPSEEK_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY`（或 `LLM_*` 系列）与通知推送的 `NOTIFY_URLS`（或各单通道变量），未配置时行为与本地一致（纯规则赛道、静默跳过推送）。完整变量说明见 [`configuration.md`](configuration.md) 与 [`.env.example`](../.env.example)。
+
+> 注意：完整的战绩流水线（A 股日线包私有缓存、`track-record` 分支台账提交、GitHub Pages 发布）仍由 `track-record.yml` 承担；Floo 方案覆盖的是每日筛选/日报定时运行、通知推送与工作台托管，不替代台账与看板发布。
 
 ## 看板中的门槛与演化约定
 
