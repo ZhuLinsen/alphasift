@@ -1,0 +1,363 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5578,
+  "after_filter_count": 2,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "601177",
+      "name": "杭齿前进",
+      "final_score": 72.1125,
+      "screen_score": 66.85415356800002,
+      "llm_score": 75.0,
+      "ranking_reason": "PE仅20倍具备价值防守性，放量突破半年线且无解禁负面情报扰动。",
+      "risk_summary": "横盘整理仅9天略低于标准，且板块整体热度处于冷却状态。",
+      "price": 13.66,
+      "change_pct": 4.27,
+      "amount": 270486915.0,
+      "total_mv": 5569366410.0,
+      "turnover_rate": 4.93,
+      "volume_ratio": 2.51,
+      "pe_ratio": 20.26632608,
+      "pb_ratio": 1.81431516,
+      "industry": "通用设备",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 0.4412,
+      "signal_score": 72.1544,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -0.5822,
+      "range_20d_pct": 29.0859,
+      "volume_ratio_20d": 1.5448,
+      "body_pct": 4.5942,
+      "pullback_to_ma20_pct": 7.4364,
+      "consolidation_days_20d": 9,
+      "volatility_20d_pct": 67.9718,
+      "max_drawdown_20d_pct": -11.4014,
+      "atr_20_pct": 5.6698,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 90.375,
+        "liquidity": 50.0,
+        "momentum": 72.7161,
+        "reversal": 5.0,
+        "activity": 81.5496,
+        "stability": 57.5112,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.82,
+      "llm_sector": "通用设备",
+      "llm_theme": "中线走稳与均线突破",
+      "llm_tags": [
+        "价值",
+        "趋势",
+        "sector:通用设备",
+        "theme:中线走稳与均线突破",
+        "style_fit:放量突破半年线且站稳MA20，符合右侧温和突破偏好。"
+      ],
+      "llm_catalysts": [
+        "中线突破半年线",
+        "机械设备板块轮动"
+      ],
+      "llm_risks": [
+        "板块热度偏低"
+      ],
+      "llm_thesis": "低估值蓝筹放量突破半年线，均线多头排列且抛压干净。",
+      "llm_style_fit": "放量突破半年线且站稳MA20，符合右侧温和突破偏好。",
+      "llm_watch_items": [
+        "半年线支撑有效性",
+        "成交量持续性"
+      ],
+      "llm_invalidators": [
+        "跌破半年线与MA20支撑",
+        "成交量急剧萎缩"
+      ],
+      "risk_score": 10.0,
+      "risk_level": "low",
+      "risk_penalty": 1.2,
+      "risk_flags": [
+        "板块热度偏低"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed；风险: 板块热度偏低"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.2
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "板块热度偏低"
+          ],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "300249",
+      "name": "依米康",
+      "final_score": 56.1293,
+      "screen_score": 75.882237752,
+      "llm_score": 42.0,
+      "ranking_reason": "面临1794万股定增解禁上市流通，PE超120倍且RSI处于超买区。",
+      "risk_summary": "定增限售股解禁面临集中兑现压力，且伴随行业资金大幅流出。",
+      "price": 11.27,
+      "change_pct": 3.3,
+      "amount": 289130299.82,
+      "total_mv": 5166457639.0,
+      "turnover_rate": 6.65,
+      "volume_ratio": 2.58,
+      "pe_ratio": 120.41942128,
+      "pb_ratio": 7.70823055,
+      "industry": "计算机硬件",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -12.2957,
+      "signal_score": 66.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "overbought",
+      "breakout_20d_pct": 0.625,
+      "range_20d_pct": 25.4386,
+      "volume_ratio_20d": 2.4709,
+      "body_pct": 3.3945,
+      "pullback_to_ma20_pct": 7.682,
+      "consolidation_days_20d": 11,
+      "volatility_20d_pct": 73.5318,
+      "max_drawdown_20d_pct": -15.4128,
+      "atr_20_pct": 5.0799,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 50.0,
+        "liquidity": 100.0,
+        "momentum": 66.336,
+        "reversal": 5.0,
+        "activity": 83.3792,
+        "stability": 53.0853,
+        "size": 50.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "计算机硬件",
+      "llm_theme": "高位横盘放量突破",
+      "llm_tags": [
+        "流动性",
+        "高估值",
+        "sector:计算机硬件",
+        "theme:高位横盘放量突破",
+        "style_fit:突破形态符合标准但基本面风险偏高，盈亏比欠佳。"
+      ],
+      "llm_catalysts": [
+        "液冷算力需求爆发"
+      ],
+      "llm_risks": [
+        "定增解禁抛压",
+        "估值过高",
+        "RSI超买"
+      ],
+      "llm_thesis": "虽形态上完成11天横盘向上突破，但高估值叠加解禁抛压剧增。",
+      "llm_style_fit": "突破形态符合标准但基本面风险偏高，盈亏比欠佳。",
+      "llm_watch_items": [
+        "解禁日抛压承接力",
+        "MA20回踩支撑"
+      ],
+      "llm_invalidators": [
+        "解禁放量低开跌破均线",
+        "计算机资金持续流出"
+      ],
+      "risk_score": 42.5,
+      "risk_level": "medium",
+      "risk_penalty": 5.1,
+      "risk_flags": [
+        "rsi_overbought",
+        "定增解禁抛压",
+        "估值过高",
+        "RSI超买"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项；风险: 定增解禁抛压、估值过高、RSI超买"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": -1.1
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "定增解禁抛压",
+            "估值过高",
+            "RSI超买"
+          ],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "01682d731faf-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "市场结构分化且存量博弈明显，突破策略需警惕高估值解禁与超买个股。",
+  "llm_selection_logic": "重点比对横盘突破有效性、估值安全边际及限售解禁等潜在抛压风险。",
+  "llm_portfolio_risk": "样本池两极分化，机械与硬件板块联动性较弱且面临资金流出压力。",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=2",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 2 candidates)"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 71,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [],
+  "saved_path": "track/data/runs/01682d731faf-ai.json",
+  "created_at": "2026-12-15T10:41:58.593091+00:00",
+  "portfolio_topic_exposure": {
+    "计算机硬件": {
+      "count": 1,
+      "share_pct": 50.0,
+      "codes": [
+        "300249"
+      ],
+      "overconcentrated": false
+    },
+    "通用设备": {
+      "count": 1,
+      "share_pct": 50.0,
+      "codes": [
+        "601177"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 71
+  },
+  "daily_quality_flag_counts": {},
+  "risk_control": {
+    "rank_weight": 0.4,
+    "candidate_count": 2,
+    "context_count": 2,
+    "flagged_codes": [],
+    "rules_codes": [
+      "300249",
+      "601177"
+    ],
+    "picks": [
+      {
+        "code": "300249",
+        "name": "依米康",
+        "price": 11.27,
+        "screen_score": 75.882237752,
+        "final_score": 74.3822,
+        "rank": 1
+      },
+      {
+        "code": "601177",
+        "name": "杭齿前进",
+        "price": 13.66,
+        "screen_score": 66.85415356800002,
+        "final_score": 66.8542,
+        "rank": 2
+      }
+    ]
+  }
+}
