@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "object": "MarketDigest",
-  "trade_date": "2026-12-15",
+  "trade_date": "2026-12-16",
   "market": "us",
   "markets": [
     "us"
   ],
   "detail_url": "",
-  "generated_at": "2026-12-15T22:36:38.742236+00:00",
+  "generated_at": "2026-12-16T22:34:24.563126+00:00",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
     "blue_chip_income": "蓝筹收益质量",
@@ -27,18 +27,18 @@
       "market": "us",
       "market_name": "美股",
       "benchmark": "S&P 500 (SPY)",
-      "trade_date": "2026-12-15",
+      "trade_date": "2026-12-16",
       "strategy_count": 2,
       "strategies": [
         {
-          "run_id": "8b667cef5a78",
+          "run_id": "97cf32a1996d",
           "strategy": "global_value",
           "display_name": "全球低估值",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-12-15T22:36:04.472023+00:00",
+          "created_at": "2026-12-16T22:34:17.902638+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
@@ -47,13 +47,13 @@
               "code": "FIS",
               "name": "Fidelity National Information Services, Inc.",
               "industry": "Technology",
-              "price": 23.05,
+              "price": 22.98,
               "pe_ratio": 3.4,
               "pb_ratio": 0.73,
-              "market_cap_yi": 118.8,
-              "final_score": 81.27,
-              "screen_score": 78.87,
-              "change_pct": 0.22,
+              "market_cap_yi": 118.5,
+              "final_score": 80.56,
+              "screen_score": 78.16,
+              "change_pct": -0.3,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+估值因子靠前",
@@ -61,16 +61,16 @@
             },
             {
               "rank": 2,
-              "code": "PBR-A",
+              "code": "PBR",
               "name": "Petróleo Brasileiro S.A. - Petrobras",
               "industry": "Energy",
-              "price": 13.51,
-              "pe_ratio": 3.2,
-              "pb_ratio": 0.87,
-              "market_cap_yi": 925.0,
-              "final_score": 80.5,
-              "screen_score": 76.9,
-              "change_pct": -1.46,
+              "price": 15.14,
+              "pe_ratio": 3.6,
+              "pb_ratio": 0.97,
+              "market_cap_yi": 975.7,
+              "final_score": 79.1,
+              "screen_score": 76.7,
+              "change_pct": -0.2,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "市值规模+流动性因子靠前",
@@ -78,98 +78,98 @@
             },
             {
               "rank": 3,
-              "code": "PBR",
+              "code": "PBR-A",
               "name": "Petróleo Brasileiro S.A. - Petrobras",
               "industry": "Energy",
-              "price": 15.17,
-              "pe_ratio": 3.6,
-              "pb_ratio": 0.97,
-              "market_cap_yi": 977.6,
-              "final_score": 79.27,
-              "screen_score": 75.67,
-              "change_pct": -1.62,
+              "price": 13.53,
+              "pe_ratio": 3.3,
+              "pb_ratio": 0.87,
+              "market_cap_yi": 926.3,
+              "final_score": 78.12,
+              "screen_score": 75.72,
+              "change_pct": 0.15,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "市值规模+流动性因子靠前",
+              "ranking_reason": "市值规模+估值因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "BCS",
-              "name": "Barclays PLC",
-              "industry": "Financial Services",
-              "price": 19.74,
-              "pe_ratio": 7.4,
-              "pb_ratio": 0.77,
-              "market_cap_yi": 652.3,
-              "final_score": 78.93,
-              "screen_score": 75.33,
-              "change_pct": -3.05,
+              "code": "TAP",
+              "name": "Molson Coors Beverage Company",
+              "industry": "Consumer Defensive",
+              "price": 36.53,
+              "pe_ratio": 8.2,
+              "pb_ratio": 0.66,
+              "market_cap_yi": 67.7,
+              "final_score": 77.29,
+              "screen_score": 74.89,
+              "change_pct": -0.11,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "超跌反转+市值规模因子靠前",
+              "ranking_reason": "活跃度+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 5,
-              "code": "LNC",
-              "name": "Lincoln National Corporation",
-              "industry": "Financial Services",
-              "price": 35.61,
-              "pe_ratio": 2.2,
-              "pb_ratio": 0.76,
-              "market_cap_yi": 67.8,
-              "final_score": 78.91,
-              "screen_score": 75.31,
-              "change_pct": -3.08,
+              "code": "CTVA",
+              "name": "Corteva, Inc.",
+              "industry": "Basic Materials",
+              "price": 7.58,
+              "pe_ratio": 5.8,
+              "pb_ratio": 0.5,
+              "market_cap_yi": 50.6,
+              "final_score": 77.11,
+              "screen_score": 74.71,
+              "change_pct": -0.92,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "超跌反转+估值因子靠前",
+              "ranking_reason": "估值+低波稳健因子靠前",
               "announcement_risk_flags": []
             }
           ]
         },
         {
-          "run_id": "54f0d1a5801f",
+          "run_id": "bc5f3df5fcfe",
           "strategy": "us_momentum_quality",
           "display_name": "US Momentum Quality",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-12-15T22:36:04.504001+00:00",
+          "created_at": "2026-12-16T22:34:17.941819+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "BAC",
-              "name": "Bank of America Corporation",
+              "code": "WFC",
+              "name": "Wells Fargo & Company",
               "industry": "Financial Services",
-              "price": 44.21,
-              "pe_ratio": 10.6,
-              "pb_ratio": 1.13,
-              "market_cap_yi": 3050.6,
-              "final_score": 83.48,
-              "screen_score": 81.08,
-              "change_pct": -0.11,
+              "price": 74.24,
+              "pe_ratio": 10.4,
+              "pb_ratio": 1.4,
+              "market_cap_yi": 2228.6,
+              "final_score": 76.71,
+              "screen_score": 74.31,
+              "change_pct": 1.38,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "市值规模+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 2,
-              "code": "HAL",
-              "name": "Halliburton Company",
-              "industry": "Energy",
-              "price": 26.97,
-              "pe_ratio": 11.3,
-              "pb_ratio": 2.01,
-              "market_cap_yi": 223.1,
-              "final_score": 82.48,
-              "screen_score": 82.48,
-              "change_pct": 0.67,
+              "code": "GM",
+              "name": "General Motors Company",
+              "industry": "Consumer Cyclical",
+              "price": 82.55,
+              "pe_ratio": 18.1,
+              "pb_ratio": 1.12,
+              "market_cap_yi": 696.4,
+              "final_score": 76.21,
+              "screen_score": 76.21,
+              "change_pct": 2.05,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
@@ -177,33 +177,33 @@
             },
             {
               "rank": 3,
-              "code": "XEL",
-              "name": "Xcel Energy Inc.",
-              "industry": "Utilities",
-              "price": 77.12,
-              "pe_ratio": 18.0,
-              "pb_ratio": 1.92,
-              "market_cap_yi": 495.0,
-              "final_score": 82.07,
-              "screen_score": 82.07,
-              "change_pct": 0.19,
+              "code": "ORCL",
+              "name": "Oracle Corporation",
+              "industry": "Technology",
+              "price": 112.42,
+              "pe_ratio": 17.5,
+              "pb_ratio": 4.23,
+              "market_cap_yi": 3504.9,
+              "final_score": 74.96,
+              "screen_score": 74.96,
+              "change_pct": 3.79,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+活跃度因子靠前",
+              "ranking_reason": "流动性+市值规模因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "AJG",
-              "name": "Arthur J. Gallagher & Co.",
-              "industry": "Financial Services",
-              "price": 275.42,
-              "pe_ratio": 42.0,
-              "pb_ratio": 2.94,
-              "market_cap_yi": 706.2,
-              "final_score": 81.11,
-              "screen_score": 81.11,
-              "change_pct": 0.88,
+              "code": "EMR",
+              "name": "Emerson Electric Co.",
+              "industry": "Industrials",
+              "price": 156.92,
+              "pe_ratio": 32.8,
+              "pb_ratio": 4.22,
+              "market_cap_yi": 861.5,
+              "final_score": 73.76,
+              "screen_score": 73.76,
+              "change_pct": 4.38,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+市值规模因子靠前",
@@ -211,79 +211,25 @@
             },
             {
               "rank": 5,
-              "code": "FTI",
-              "name": "TechnipFMC plc",
-              "industry": "Energy",
-              "price": 57.25,
-              "pe_ratio": 18.0,
-              "pb_ratio": 6.7,
-              "market_cap_yi": 222.6,
-              "final_score": 80.62,
-              "screen_score": 80.62,
-              "change_pct": 0.17,
+              "code": "CEG",
+              "name": "Constellation Energy Corporation",
+              "industry": "Utilities",
+              "price": 252.0,
+              "pe_ratio": 20.3,
+              "pb_ratio": 2.71,
+              "market_cap_yi": 886.1,
+              "final_score": 73.72,
+              "screen_score": 73.72,
+              "change_pct": 4.01,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "活跃度+流动性因子靠前",
+              "ranking_reason": "流动性+市值规模因子靠前",
               "announcement_risk_flags": []
             }
           ]
         }
       ],
       "top_picks": [
-        {
-          "code": "BAC",
-          "name": "Bank of America Corporation",
-          "industry": "Financial Services",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 83.48,
-          "price": 44.21,
-          "pe_ratio": 10.6,
-          "pb_ratio": 1.13,
-          "change_pct": -0.11,
-          "ranking_reason": "流动性+市值规模因子靠前"
-        },
-        {
-          "code": "HAL",
-          "name": "Halliburton Company",
-          "industry": "Energy",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 82.48,
-          "price": 26.97,
-          "pe_ratio": 11.3,
-          "pb_ratio": 2.01,
-          "change_pct": 0.67,
-          "ranking_reason": "流动性+活跃度因子靠前"
-        },
-        {
-          "code": "XEL",
-          "name": "Xcel Energy Inc.",
-          "industry": "Utilities",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 82.07,
-          "price": 77.12,
-          "pe_ratio": 18.0,
-          "pb_ratio": 1.92,
-          "change_pct": 0.19,
-          "ranking_reason": "流动性+活跃度因子靠前"
-        },
         {
           "code": "FIS",
           "name": "Fidelity National Information Services, Inc.",
@@ -295,16 +241,88 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 81.27,
-          "price": 23.05,
+          "avg_final_score": 80.56,
+          "price": 22.98,
           "pe_ratio": 3.4,
           "pb_ratio": 0.73,
-          "change_pct": 0.22,
+          "change_pct": -0.3,
           "ranking_reason": "流动性+估值因子靠前"
         },
         {
-          "code": "AJG",
-          "name": "Arthur J. Gallagher & Co.",
+          "code": "PBR",
+          "name": "Petróleo Brasileiro S.A. - Petrobras",
+          "industry": "Energy",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 79.1,
+          "price": 15.14,
+          "pe_ratio": 3.6,
+          "pb_ratio": 0.97,
+          "change_pct": -0.2,
+          "ranking_reason": "市值规模+流动性因子靠前"
+        },
+        {
+          "code": "PBR-A",
+          "name": "Petróleo Brasileiro S.A. - Petrobras",
+          "industry": "Energy",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 78.12,
+          "price": 13.53,
+          "pe_ratio": 3.3,
+          "pb_ratio": 0.87,
+          "change_pct": 0.15,
+          "ranking_reason": "市值规模+估值因子靠前"
+        },
+        {
+          "code": "TAP",
+          "name": "Molson Coors Beverage Company",
+          "industry": "Consumer Defensive",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 77.29,
+          "price": 36.53,
+          "pe_ratio": 8.2,
+          "pb_ratio": 0.66,
+          "change_pct": -0.11,
+          "ranking_reason": "活跃度+流动性因子靠前"
+        },
+        {
+          "code": "CTVA",
+          "name": "Corteva, Inc.",
+          "industry": "Basic Materials",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 77.11,
+          "price": 7.58,
+          "pe_ratio": 5.8,
+          "pb_ratio": 0.5,
+          "change_pct": -0.92,
+          "ranking_reason": "估值+低波稳健因子靠前"
+        },
+        {
+          "code": "WFC",
+          "name": "Wells Fargo & Company",
           "industry": "Financial Services",
           "strategy_count": 1,
           "strategies": [
@@ -313,30 +331,12 @@
           "strategy_display_names": [
             "US Momentum Quality"
           ],
-          "avg_final_score": 81.11,
-          "price": 275.42,
-          "pe_ratio": 42.0,
-          "pb_ratio": 2.94,
-          "change_pct": 0.88,
-          "ranking_reason": "流动性+市值规模因子靠前"
-        },
-        {
-          "code": "FTI",
-          "name": "TechnipFMC plc",
-          "industry": "Energy",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 80.62,
-          "price": 57.25,
-          "pe_ratio": 18.0,
-          "pb_ratio": 6.7,
-          "change_pct": 0.17,
-          "ranking_reason": "活跃度+流动性因子靠前"
+          "avg_final_score": 76.71,
+          "price": 74.24,
+          "pe_ratio": 10.4,
+          "pb_ratio": 1.4,
+          "change_pct": 1.38,
+          "ranking_reason": "市值规模+流动性因子靠前"
         }
       ]
     }
@@ -347,6 +347,6 @@
     "errors": []
   },
   "degradation": [],
-  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-15)｜美股**\n- **美股**（2 组策略 · 2026-12-15）：BAC Bank of(83.5分)、HAL Hallibur(82.5分)、XEL Xcel Ene(82.1分)\n注：量化形态观测与回测基准，非投资建议。",
-  "im_card_chars": 147
+  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-16)｜美股**\n- **美股**（2 组策略 · 2026-12-16）：FIS Fidelity(80.6分)、PBR Petróleo(79.1分)、PBR-A Petróleo(78.1分)\n注：量化形态观测与回测基准，非投资建议。",
+  "im_card_chars": 150
 }
