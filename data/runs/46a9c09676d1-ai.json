@@ -1,0 +1,211 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5577,
+  "after_filter_count": 1,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "603686",
+      "name": "福龙马",
+      "final_score": 55.8132,
+      "screen_score": 74.18862968799999,
+      "llm_score": 32.0,
+      "ranking_reason": "横盘仅8天未达策略门槛，且近期出现重要前期会计差错更正及对外担保红旗",
+      "risk_summary": "重要前期会计差错更正显示内控与信披瑕疵，叠加诉讼担保隐患极大",
+      "price": 13.43,
+      "change_pct": 6.17,
+      "amount": 561858428.0,
+      "total_mv": 5579230326.0,
+      "turnover_rate": 10.26,
+      "volume_ratio": 3.09,
+      "pe_ratio": 33.03097417,
+      "pb_ratio": 1.5868596,
+      "industry": "环保",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -4.2083,
+      "signal_score": 66.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "overbought",
+      "breakout_20d_pct": -0.8856,
+      "range_20d_pct": 30.9179,
+      "volume_ratio_20d": 1.8717,
+      "body_pct": 3.3872,
+      "pullback_to_ma20_pct": 10.9001,
+      "consolidation_days_20d": 8,
+      "volatility_20d_pct": 70.7832,
+      "max_drawdown_20d_pct": -8.3846,
+      "atr_20_pct": 4.9739,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 90.375,
+        "liquidity": 100.0,
+        "momentum": 72.2916,
+        "reversal": 5.0,
+        "activity": 71.8806,
+        "stability": 49.2876,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "环保",
+      "llm_theme": "环卫装备与服务",
+      "llm_tags": [
+        "流动性",
+        "事件",
+        "sector:环保",
+        "theme:环卫装备与服务",
+        "style_fit:突破形态初成但横盘不足10日且严重触犯情报排雷红旗"
+      ],
+      "llm_catalysts": [
+        "环保装备订单",
+        "站稳半年线"
+      ],
+      "llm_risks": [
+        "会计差错更正",
+        "对外担保风险"
+      ],
+      "llm_thesis": "盘中放量突破半年线，但整理期不足且受财务差错更正利空压制",
+      "llm_style_fit": "突破形态初成但横盘不足10日且严重触犯情报排雷红旗",
+      "llm_watch_items": [
+        "差错更正监管问询",
+        "MA20均线支撑有效性"
+      ],
+      "llm_invalidators": [
+        "跌破半年线与MA20",
+        "监管立案或信披处罚"
+      ],
+      "risk_score": 32.5,
+      "risk_level": "low",
+      "risk_penalty": 3.9,
+      "risk_flags": [
+        "rsi_overbought",
+        "会计差错更正",
+        "对外担保风险"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed；风险: 会计差错更正、对外担保风险"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 2.4
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "会计差错更正",
+            "对外担保风险"
+          ],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "46a9c09676d1-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "大盘整体偏弱且下跌占比近七成，个股突破半年线但存在孤立炒作与基本面隐患",
+  "llm_selection_logic": "重点核查突破量价健康度、横盘整理充分度以及财务差错更正等合规排雷红旗",
+  "llm_portfolio_risk": "标的单一缺乏板块效应，且背负会计差错与担保事项，面临监管及估值杀跌风险",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=1",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 1 candidates)"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 58,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [],
+  "saved_path": "track/data/runs/46a9c09676d1-ai.json",
+  "created_at": "2026-12-16T10:39:03.633140+00:00",
+  "portfolio_topic_exposure": {
+    "公用事业": {
+      "count": 1,
+      "share_pct": 100.0,
+      "codes": [
+        "603686"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 58
+  },
+  "daily_quality_flag_counts": {},
+  "risk_control": {
+    "rank_weight": 0.4,
+    "candidate_count": 1,
+    "context_count": 1,
+    "flagged_codes": [],
+    "rules_codes": [
+      "603686"
+    ],
+    "picks": [
+      {
+        "code": "603686",
+        "name": "福龙马",
+        "price": 13.43,
+        "screen_score": 74.18862968799999,
+        "final_score": 72.6886,
+        "rank": 1
+      }
+    ]
+  }
+}
