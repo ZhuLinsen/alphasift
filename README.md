@@ -2,7 +2,7 @@
 
 Every trading day after the close, a GitHub Action runs each built-in strategy with `--no-llm --save-run` and commits the saved run here. Picks are never edited afterwards; the git history is the timestamped record. Each pick is then measured at T+5 / T+10 / T+20 trading days against its market benchmark.
 
-**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · Updated 2026-12-16T22:34:25+00:00 · 606 saved runs
+**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · Updated 2026-12-17T10:41:35+00:00 · 631 saved runs
 
 > For research only, not investment advice. From 2026-11-21, entry uses `next_open` (explicitly tracking one-price limit-up untradable blocks); legacy pre-switch runs used signal-day `close`. Returns deduct round-trip costs, ignore dividends, and small samples are noisy.
 
@@ -10,31 +10,31 @@ Every trading day after the close, a GitHub Action runs each built-in strategy w
 
 | Market | Strategy | Runs | T+5 n | T+5 excess | T+5 beat | T+20 n | T+20 excess | T+20 beat |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| cn | 均衡多因子 [AI] | 17 | 60 | +2.88% | 65% | 0 | – | – |
-| cn | 均衡多因子 | 26 | 105 | +1.95% | 59% | 30 | -0.70% | 40% |
-| cn | 蓝筹收益质量 [AI] | 17 | 60 | -0.93% | 45% | 0 | – | – |
-| cn | 蓝筹收益质量 | 26 | 105 | -0.17% | 54% | 30 | +0.33% | 50% |
-| cn | 资金热度 [AI] | 18 | 65 | +1.18% | 54% | 0 | – | – |
-| cn | 资金热度 | 26 | 105 | -0.60% | 49% | 30 | +3.17% | 57% |
-| cn | 双低选股 [AI] | 17 | 60 | +2.09% | 75% | 0 | – | – |
-| cn | 双低选股 | 26 | 105 | +1.40% | 67% | 30 | +0.61% | 63% |
-| cn | 低波质量 [AI] | 18 | 65 | +0.86% | 65% | 0 | – | – |
-| cn | 低波质量 | 26 | 105 | +1.35% | 67% | 30 | -0.46% | 43% |
-| cn | 趋势质量 [AI] | 18 | 65 | +0.62% | 51% | 0 | – | – |
-| cn | 趋势质量 | 26 | 105 | +0.66% | 59% | 30 | -0.03% | 47% |
-| cn | 超跌反转 [AI] | 17 | 60 | +2.64% | 72% | 0 | – | – |
-| cn | 超跌反转 | 26 | 105 | -0.15% | 50% | 30 | +0.47% | 47% |
-| cn | 稳健价值 [AI] | 18 | 65 | +1.15% | 57% | 0 | – | – |
-| cn | 稳健价值 | 26 | 105 | +1.41% | 62% | 30 | +0.42% | 57% |
-| cn | 缩量回踩 [AI] | 17 | 60 | +0.77% | 67% | 0 | – | – |
-| cn | 缩量回踩 | 26 | 104 | +0.50% | 61% | 29 | +0.36% | 62% |
-| cn | 放量突破 [AI] | 11 | 18 | +2.73% | 72% | 0 | – | – |
-| cn | 放量突破 | 26 | 44 | -1.59% | 45% | 21 | +3.65% | 57% |
-| hk | 全球低估值 | 26 | 95 | +0.45% | 54% | 25 | +1.65% | 60% |
-| in | 全球低估值 | 25 | 90 | -0.67% | 38% | 20 | -3.46% | 15% |
-| jp | 全球低估值 | 25 | 90 | -0.29% | 48% | 20 | -1.13% | 55% |
-| kr | 全球低估值 | 26 | 95 | +2.60% | 68% | 25 | +6.75% | 84% |
-| tw | 全球低估值 | 26 | 95 | +0.65% | 54% | 25 | +2.37% | 68% |
+| cn | 均衡多因子 [AI] | 18 | 65 | +2.98% | 68% | 0 | – | – |
+| cn | 均衡多因子 | 27 | 110 | +2.01% | 60% | 35 | -0.84% | 40% |
+| cn | 蓝筹收益质量 [AI] | 18 | 65 | -0.97% | 42% | 0 | – | – |
+| cn | 蓝筹收益质量 | 27 | 110 | -0.23% | 52% | 35 | -0.00% | 46% |
+| cn | 资金热度 [AI] | 19 | 70 | +1.48% | 54% | 0 | – | – |
+| cn | 资金热度 | 27 | 110 | -0.38% | 49% | 35 | +2.97% | 54% |
+| cn | 双低选股 [AI] | 18 | 65 | +2.16% | 75% | 0 | – | – |
+| cn | 双低选股 | 27 | 110 | +1.47% | 67% | 35 | +0.47% | 60% |
+| cn | 低波质量 [AI] | 19 | 70 | +0.73% | 64% | 0 | – | – |
+| cn | 低波质量 | 27 | 110 | +1.22% | 65% | 35 | -0.78% | 40% |
+| cn | 趋势质量 [AI] | 19 | 70 | +0.58% | 50% | 0 | – | – |
+| cn | 趋势质量 | 27 | 110 | +0.70% | 59% | 35 | -0.15% | 46% |
+| cn | 超跌反转 [AI] | 18 | 65 | +2.72% | 72% | 0 | – | – |
+| cn | 超跌反转 | 27 | 110 | -0.04% | 50% | 35 | +0.86% | 49% |
+| cn | 稳健价值 [AI] | 19 | 70 | +1.04% | 57% | 0 | – | – |
+| cn | 稳健价值 | 27 | 110 | +1.26% | 61% | 35 | +0.20% | 54% |
+| cn | 缩量回踩 [AI] | 18 | 65 | +0.66% | 65% | 0 | – | – |
+| cn | 缩量回踩 | 27 | 109 | +0.41% | 59% | 34 | +0.35% | 59% |
+| cn | 放量突破 [AI] | 12 | 23 | +1.40% | 57% | 0 | – | – |
+| cn | 放量突破 | 27 | 49 | -1.78% | 41% | 25 | +2.37% | 48% |
+| hk | 全球低估值 | 27 | 110 | +0.72% | 58% | 35 | +1.54% | 57% |
+| in | 全球低估值 | 26 | 105 | -0.90% | 35% | 30 | -3.86% | 10% |
+| jp | 全球低估值 | 26 | 105 | -0.00% | 47% | 30 | -2.19% | 40% |
+| kr | 全球低估值 | 27 | 110 | +1.90% | 65% | 35 | +6.48% | 80% |
+| tw | 全球低估值 | 27 | 110 | +0.72% | 55% | 35 | +1.61% | 66% |
 | us | 全球低估值 | 25 | 95 | +0.28% | 46% | 20 | +0.48% | 55% |
 | us | US Momentum Quality | 25 | 95 | +0.04% | 55% | 20 | +0.15% | 50% |
 
@@ -44,20 +44,20 @@ Rules plus pre-model red flags use the original candidate pool. Only settled thr
 
 | Strategy | Paired / recorded | Rules | Rules + flags | AI | Flags − rules (pp) | AI − flags (pp) |
 |---|---:|---:|---:|---:|---:|---:|
-| balanced_alpha | 0 / 3 | – | – | – | – | – |
-| blue_chip_income | 0 / 3 | – | – | – | – | – |
-| capital_heat | 0 / 3 | – | – | – | – | – |
-| dual_low | 0 / 3 | – | – | – | – | – |
-| low_volatility_quality | 0 / 3 | – | – | – | – | – |
-| momentum_quality | 0 / 3 | – | – | – | – | – |
-| oversold_reversal | 0 / 3 | – | – | – | – | – |
-| quality_value | 0 / 3 | – | – | – | – | – |
-| shrink_pullback | 0 / 3 | – | – | – | – | – |
-| volume_breakout | 0 / 3 | – | – | – | – | – |
+| balanced_alpha | 0 / 4 | – | – | – | – | – |
+| blue_chip_income | 0 / 4 | – | – | – | – | – |
+| capital_heat | 0 / 4 | – | – | – | – | – |
+| dual_low | 0 / 4 | – | – | – | – | – |
+| low_volatility_quality | 0 / 4 | – | – | – | – | – |
+| momentum_quality | 0 / 4 | – | – | – | – | – |
+| oversold_reversal | 0 / 4 | – | – | – | – | – |
+| quality_value | 0 / 4 | – | – | – | – | – |
+| shrink_pullback | 0 / 4 | – | – | – | – | – |
+| volume_breakout | 0 / 4 | – | – | – | – | – |
 
 ## Latest session
 
-- **asia** finished 2026-12-16T10:39:19+00:00: 15/15 strategies ok
+- **asia** finished 2026-12-17T10:39:37+00:00: 15/15 strategies ok
 - **us** finished 2026-12-16T22:34:17+00:00: 2/2 strategies ok
 
 Raw runs: [`data/runs/`](data/runs) · derived site data: [`site/`](site)
