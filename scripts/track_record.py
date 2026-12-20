@@ -1264,6 +1264,7 @@ def build_site(track: Path) -> dict[str, Any]:
     atomic_write_text(site / "feed.xml", render_atom_feed(summary))
     atomic_write_text(track / "robots.txt", render_robots_txt())
     atomic_write_text(track / "sitemap.xml", render_sitemap_xml(summary))
+    atomic_write_text(track / "llms.txt", render_llms_txt(summary))
 
     # Emit standard `sha256sum -c` manifest relative to `site/` covering all published site files.
     manifest_path = site / "manifest.sha256"
@@ -1806,6 +1807,7 @@ def render_sitemap_xml(summary: dict[str, Any], *, dashboard_url: str | None = N
         rep_date = _clean_text(report_html_art.get("trade_date")) or fallback_date
         urls.append((f"{base}site/daily_report.html", rep_date, "daily", "0.8"))
     urls.append((f"{base}site/feed.xml", fallback_date, "daily", "0.6"))
+    urls.append((f"{base}llms.txt", fallback_date, "daily", "0.7"))
 
     url_blocks = [
         "\n".join([
@@ -1823,6 +1825,69 @@ def render_sitemap_xml(summary: dict[str, Any], *, dashboard_url: str | None = N
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         *url_blocks,
         "</urlset>",
+        "",
+    ])
+
+
+def render_llms_txt(summary: dict[str, Any], *, dashboard_url: str | None = None) -> str:
+    """Render an llmstxt.org-compliant site summary for AI search and coding agents."""
+    sum_obj = _as_dict(summary)
+    base = _resolve_dashboard_url(dashboard_url)
+    days = _as_dict_list(sum_obj.get("days"))
+    latest_day = _clean_text(days[0].get("date")) if days else ""
+    run_count = _non_neg_int(sum_obj.get("run_count"))
+    market_ids = [
+        _clean_text(m.get("id"))
+        for m in _as_dict_list(sum_obj.get("markets"))
+        if _clean_text(m.get("id"))
+    ]
+    markets_str = ", ".join(market_ids) if market_ids else "cn, us, hk, jp, kr, tw, in"
+
+    tc_w5 = [
+        row
+        for row in _as_dict_list(sum_obj.get("track_comparison"))
+        if _as_dict(row).get("window") == 5
+    ]
+    unlocked_cnt = sum(1 for row in tc_w5 if _coerce_bool(_as_dict(row).get("sample_sufficient"), default=False))
+    live_line = (
+        f"- Live ledger snapshot: {run_count} logged runs across {len(days)} trading days"
+        + (f" (latest: {latest_day})" if latest_day else "")
+        + f"; markets: {markets_str}"
+        + (f"; paired AI-vs-Rules T+5 unlocked strategies: {unlocked_cnt}/{len(tc_w5)}." if tc_w5 else ".")
+    )
+
+    return "\n".join([
+        "# AlphaSift",
+        "",
+        "> Open-source multi-market quantitative stock screening engine, zero-dependency STDIO MCP server (15 tools), portable Agent Skill (`SKILL.md`), and public next-open T+5/T+10/T+20 paper track-record ledger across CN A-shares, US, HK, JP, KR, TW, and IN equities. Research and screening only — not investment advice or automated order execution.",
+        "",
+        "## Live Status & Empirical Highlights",
+        live_line,
+        "- Zero-key deterministic screening: 12 auditable YAML strategies with 8-sector hard caps (`max_same_bucket: 1`) and 1-click local interactive workbench (`alphasift ui`).",
+        "- Code-enforced AI red lines: optional LLM re-ranking injects live filings/news/fund-flow context and caps unresolved severe adverse filings at `llm_score <= 35` in Python.",
+        "- Walk-forward candlestick falsification (`2026-02-27..2026-11-20`, 5,582 CN stocks, 180 sessions, `next_open`, 25bp cost, HAC/BH-FDR): `0/9` textbook candlestick setups pass unconditionally; even after out-of-sample H1->H2 regime + low-overhead (`<15%`) joint gating, `8/9` remain negative or zero-signal.",
+        "- Upstream funnel for multi-agent frameworks: narrows `5,000+` stocks to a clean Top-K shortlist with 0 LLM tokens before handing off to `daily_stock_analysis`, `TradingAgents`, or `OpenAlice`.",
+        "",
+        "## Live Dashboard & Machine-Readable Endpoints",
+        f"- [Live Track-Record Dashboard]({base}): Daily multi-market consensus picks, T+5/T+10/T+20 excess returns vs benchmarks, and paired AI-vs-Rules comparison.",
+        f"- [Printable Post-Close Daily Report]({base}site/daily_report.html): CN market breadth, limit-up ladder, red-flag filings audit, and mini K-line cards.",
+        f"- [Summary JSON]({base}site/summary.json): Full machine-readable scorecard, paired track comparison, and latest picks.",
+        f"- [Daily Report JSON]({base}site/report.json): Structured post-close market digest and freshness metadata.",
+        f"- [Pattern Radar JSON]({base}site/patterns.json): Live walk-forward candlestick replay metrics and experimental status.",
+        f"- [Atom RSS Feed]({base}site/feed.xml): Daily track-record updates.",
+        f"- [SHA-256 Integrity Manifest]({base}site/manifest.sha256): Verifiable checksums for all published site data files.",
+        "",
+        "## Install & Connect (CLI / MCP / Agent Skill / Docker)",
+        "- PyPI: `pip install alphasift` or zero-install `uvx alphasift mcp`",
+        "- Agent Skill (`skills.sh`): `npx skills add ZhuLinsen/alphasift`",
+        "- Docker (GHCR): `docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/zhulinsen/alphasift:latest`",
+        "",
+        "## Source & Documentation",
+        "- [GitHub Repository](https://github.com/ZhuLinsen/alphasift): Source code, YAML strategies, CI workflows, and public `track-record` branch.",
+        "- [Agent Skill Specification (SKILL.md)](https://github.com/ZhuLinsen/alphasift/blob/main/SKILL.md): Portable skill instructions for Claude Code, Cursor, Codex, OpenClaw, and Antigravity.",
+        "- [Empirical Candlestick Regime Study](https://github.com/ZhuLinsen/alphasift/blob/main/docs/pattern-regime-research.md): Full 250-day walk-forward HAC/BH-FDR audit methodology and results.",
+        "- [Agent & Multi-Agent Integrations](https://github.com/ZhuLinsen/alphasift/blob/main/docs/integrations.md): MCP setup, TradingAgents zero-token pre-filter bridge (`examples/tradingagents_bridge.py`), and LLM provider templates.",
+        "- [MCP & Quant Trio Ecosystem](https://github.com/ZhuLinsen/alphasift/blob/main/docs/ecosystem.md): 15 MCP tools, 4 resources, 4 prompts, and Quant Trio architecture with `daily_stock_analysis` and `AlphaEvo`.",
         "",
     ])
 

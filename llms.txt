@@ -1,0 +1,37 @@
+# AlphaSift
+
+> Open-source multi-market quantitative stock screening engine, zero-dependency STDIO MCP server (15 read-only tools), portable Agent Skill (`SKILL.md`), and public next-open T+5/T+10/T+20 paper track-record ledger across CN A-shares, US, HK, JP, KR, TW, and IN equities. Research and screening only — not investment advice or automated order execution.
+
+## What AlphaSift Solves
+
+- **Full-market zero-key screening**: Scans 5,000+ equities across 7 markets (`cn`, `us`, `hk`, `jp`, `kr`, `tw`, `in`) in seconds using 12 auditable YAML factor strategies and 8-sector hard caps (`max_same_bucket: 1`) — zero LLM keys required.
+- **Code-enforced AI red lines**: Optional LLM re-ranking (Gemini, DeepSeek, OpenAI, SiliconFlow, Volcengine Ark, DashScope, Ollama) injects live announcements, news, and fund-flow context and hard-caps severe unresolved adverse filings at `llm_score <= 35` in Python.
+- **Honest post-hoc falsification**: Logs daily picks to the public `track-record` branch with `next_open` entry pricing (excluding untradable limit-up opens), SHA-256 manifests, and same-day paired `AI vs Rules` tracking.
+- **250-day candlestick empirical audit**: Across 5,582 CN stocks (`2026-02-27..2026-11-20`, 180 sessions, 25bp round-trip cost, Newey-West HAC + BH-FDR), `0/9` textbook candlestick patterns pass unconditionally; even after out-of-sample H1->H2 regime + low-overhead (`<15%`) gating, `8/9` remain negative or zero-signal.
+- **Upstream funnel for multi-agent frameworks**: Pairs cleanly with `daily_stock_analysis`, `TradingAgents`, and `OpenAlice` by narrowing thousands of symbols to a clean Top-K shortlist with 0 LLM tokens before expensive single-stock multi-agent debates.
+
+## Quick Install & Connect
+
+- **PyPI**: `pip install alphasift` (interactive workbench: `alphasift ui`)
+- **MCP Server (zero-install)**: `uvx alphasift mcp` (Official MCP Registry: `io.github.ZhuLinsen/alphasift`)
+- **Agent Skill**: `npx skills add ZhuLinsen/alphasift` ([skills.sh/zhulinsen/alphasift](https://skills.sh/zhulinsen/alphasift))
+- **Docker (GHCR)**: `docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/zhulinsen/alphasift:latest`
+
+## Live Dashboard & Public Data
+
+- [Live Track-Record Dashboard](https://alphasift.zhulinsen.tech/): Daily consensus picks, T+5/T+10/T+20 scorecards, and paired AI-vs-Rules comparison.
+- [Site llms.txt](https://alphasift.zhulinsen.tech/llms.txt): Dynamically refreshed live ledger summary.
+- [Summary JSON](https://alphasift.zhulinsen.tech/site/summary.json): Machine-readable scorecard, paired comparisons, and latest picks.
+- [Printable Daily Report](https://alphasift.zhulinsen.tech/site/daily_report.html): CN post-close market breadth, red-flag filings audit, and 20-day mini K-line cards.
+- [SHA-256 Manifest](https://alphasift.zhulinsen.tech/site/manifest.sha256): Checksums for published site artifacts.
+
+## Core Repository Docs
+
+- [README (Chinese)](https://github.com/ZhuLinsen/alphasift/blob/main/README.md)
+- [README (English)](https://github.com/ZhuLinsen/alphasift/blob/main/README.en.md)
+- [Agent Skill (SKILL.md)](https://github.com/ZhuLinsen/alphasift/blob/main/SKILL.md)
+- [Integrations & TradingAgents Bridge](https://github.com/ZhuLinsen/alphasift/blob/main/docs/integrations.md)
+- [TradingAgents Zero-Token Bridge Script](https://github.com/ZhuLinsen/alphasift/blob/main/examples/tradingagents_bridge.py)
+- [250-Day Candlestick Regime Study](https://github.com/ZhuLinsen/alphasift/blob/main/docs/pattern-regime-research.md)
+- [MCP & Quant Trio Ecosystem](https://github.com/ZhuLinsen/alphasift/blob/main/docs/ecosystem.md)
+- [Security Policy](https://github.com/ZhuLinsen/alphasift/blob/main/SECURITY.md)

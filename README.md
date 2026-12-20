@@ -107,7 +107,7 @@
 }
 ```
 
-> *上方为免预装的 `uvx` 写法；如已执行 `pip install alphasift`，可将 `"command"` 改为 `"alphasift"`。Codex（`mcp_servers` TOML）与 OpenClaw（`mcp.servers`）写法见 [docs/ecosystem.md](docs/ecosystem.md)。*
+> *上方为免预装的 `uvx` 写法；如已执行 `pip install alphasift`，可将 `"command"` 改为 `"alphasift"`。也可直接用 `npx skills add ZhuLinsen/alphasift` 安装便携 Agent Skill（已收录于 [skills.sh](https://skills.sh/zhulinsen/alphasift)）。Codex（`mcp_servers` TOML）与 OpenClaw（`mcp.servers`）写法见 [docs/ecosystem.md](docs/ecosystem.md)。*
 
 **接好后直接用自然语言提问：**
 - *“用 AlphaSift 跑一遍今天低估且没有公告利空的 A 股 `dual_low` 策略，给出前 5 只及入选理由”*
@@ -136,8 +136,9 @@ alphasift quickstart                            # 30 秒终端端到端演示
 alphasift screen dual_low --no-llm              # 跑 A 股双低纯规则筛选
 alphasift screen global_value --market hk --no-llm   # 扫描港股低估值
 alphasift serve --host 127.0.0.1 --port 8765    # 仅启动服务（不自动弹出浏览器）
-# 或用 Docker Compose 在同一回环端口启动：
-docker compose up --build -d
+# 或直接拉取 GHCR 预构建镜像 / Docker Compose 在同一回环端口启动：
+docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/zhulinsen/alphasift:latest
+# docker compose up --build -d
 ```
 
 **可选开启 AI 情报复核、250 日回放与可打印研报：**

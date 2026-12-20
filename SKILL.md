@@ -1,6 +1,6 @@
 ---
 name: alphasift
-description: "全市场选股 Skill。Use when: 用户要按策略筛选 A 股、美股、港股、日股、韩股、台股或印度股票，列出可用策略，运行双低/放量突破/全球低估值等选股，或保存运行并做 T+N 后验评估。通过 alphasift CLI 或 Python 接口输出候选股票列表。"
+description: "Multi-market read-only stock screening & paper track-record Skill (CN/US/HK/JP/KR/TW/IN). Use when: screening stocks with YAML factor strategies (dual_low, volume_breakout, global_value, us_momentum_quality), diagnosing a single ticker, replaying candlestick patterns, or evaluating T+N post-hoc returns via alphasift CLI, Python API, or STDIO MCP. 全市场选股与公开验真 Skill。"
 ---
 
 # alphasift — 自动选股 Skill
@@ -20,7 +20,7 @@ description: "全市场选股 Skill。Use when: 用户要按策略筛选 A 股�
 ## Preconditions
 
 - 默认 `market="cn"`；`market` 也可以是 `us` / `hk` / `jp` / `kr` / `tw` / `in`（Yahoo 筛选器快照 + yfinance 日 K，代码为 Yahoo 代码如 `0700.HK`；无 hotspot/board_heat/tushare/候选级新闻等 A 股专属数据），需使用 `market_scope` 包含该市场的策略：`global_value`（us/hk/jp/kr/tw/in）或 `us_momentum_quality`（us）。韩国 PE/PB 来自 Naver Finance
-- 需要先安装软件包：直接 `pip install alphasift`（或使用 `uvx alphasift`），也可安装 [`v0.3.1` Release Wheel](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.3.1) 或在仓库根目录执行 `pip install -e .`
+- 需要先安装软件包：直接 `pip install alphasift`（或使用 `uvx alphasift`），通过 `npx skills add ZhuLinsen/alphasift` 安装 Skill，也可安装 [`v0.5.0` Release Wheel](https://github.com/ZhuLinsen/alphasift/releases/tag/v0.5.0) 或在仓库根目录执行 `pip install -e .`
 - 如需 LLM 排序，可设置 `GEMINI_API_KEY`（默认主模型 `gemini/gemini-3.8-flash`，未覆盖时自动挂载 `gemini/gemini-4-hydrogen` 备选）、`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`、`LLM_MODEL`、`LLM_FALLBACK_MODELS`、`LLM_CHANNELS` 或 `LLM_API_KEY/LLM_BASE_URL`
 - LLM 排序直接通过轻量 HTTP 客户端调用 OpenAI 兼容 `/chat/completions` 接口（无第三方 SDK 依赖），多路由配置统一使用 `LLM_CHANNELS` 与 `LLM_<NAME>_*`
 - 策略 YAML 可通过 `scoring_profile`、`risk_profile`、`portfolio_profile`、`scorecard_profile` 覆盖默认规则

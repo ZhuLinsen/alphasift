@@ -489,7 +489,12 @@ def test_build_site_emits_robots_txt_and_fork_safe_sitemap(tmp_path: Path, monke
         "https://forkuser.github.io/alphasift/",
         "https://forkuser.github.io/alphasift/site/daily_report.html",
         "https://forkuser.github.io/alphasift/site/feed.xml",
+        "https://forkuser.github.io/alphasift/llms.txt",
     ]
+    llms_text = (tmp_path / "llms.txt").read_text(encoding="utf-8")
+    assert "# AlphaSift" in llms_text
+    assert "https://forkuser.github.io/alphasift/site/summary.json" in llms_text
     assert "alphasift.zhulinsen.tech" not in robots
     assert "alphasift.zhulinsen.tech" not in sitemap_text
+    assert "alphasift.zhulinsen.tech" not in llms_text
 

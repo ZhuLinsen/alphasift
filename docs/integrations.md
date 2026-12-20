@@ -10,7 +10,7 @@
 
 ## 1. Connect Coding Agents (`Antigravity`, `Claude Code`, `Cursor`, `Codex`, `OpenClaw`)
 
-AlphaSift ships both a portable [SKILL.md](../SKILL.md) and a **zero-dependency STDIO MCP Server** (`14` read-only tools + `4` resources + `4` preset workflow prompts: `cn_post_close_audit`, `pattern_walk_forward_check`, `rules_vs_ai_attribution`, `global_market_screen`).
+AlphaSift ships both a portable [SKILL.md](../SKILL.md) (installable via `npx skills add ZhuLinsen/alphasift`) and a **zero-dependency STDIO MCP Server** (`15` read-only tools + `4` resources + `4` preset workflow prompts: `cn_post_close_audit`, `pattern_walk_forward_check`, `rules_vs_ai_attribution`, `global_market_screen`).
 
 ### Zero-Install JSON Config (`uvx`)
 
@@ -49,7 +49,20 @@ alphasift screen us_momentum_quality --market us --no-llm --max-output 5 --outpu
 alphasift screen dual_low --market cn --no-llm --max-output 5 --output top5_cn.json
 ```
 
-In your agent workflow (or Python script), extract clean candidate codes for deep fundamental / bull-bear debate:
+A complete runnable bridge script is available at [`examples/tradingagents_bridge.py`](../examples/tradingagents_bridge.py):
+
+```bash
+# Dry-run shortlist (0 LLM tokens used for full-market pre-screening)
+python examples/tradingagents_bridge.py --market us --strategy us_momentum_quality --top 3 --json
+
+# CN A-Share shortlist (for TradingAgents-CN)
+python examples/tradingagents_bridge.py --market cn --strategy dual_low --top 3
+
+# Optional: pipe the clean shortlist straight into an installed TradingAgentsGraph
+python examples/tradingagents_bridge.py --market us --strategy us_momentum_quality --top 3 --run-tradingagents
+```
+
+Or in Python directly:
 
 ```python
 from alphasift import screen
@@ -58,7 +71,7 @@ res = screen("global_value", market="us", max_output=5, use_llm=False)
 clean_tickers = [
     pick.code
     for pick in res.picks
-    if "red_flag_capped" not in pick.risk_flags
+    if not pick.excluded_by_risk and "red_flag_capped" not in pick.risk_flags
 ]
 print("Shortlist for deep agent debate:", clean_tickers)
 ```

@@ -107,7 +107,7 @@
 }
 ```
 
-> *事前インストール不要の `uvx` 例です。`pip install alphasift` で導入済みの場合は `"command"` を `"alphasift"` に変更してください。Codex（`mcp_servers` TOML）や OpenClaw（`mcp.servers`）の設定形式は [docs/ecosystem.md](docs/ecosystem.md) を参照してください。*
+> *事前インストール不要の `uvx` 例です。`pip install alphasift` で導入済みの場合は `"command"` を `"alphasift"` に変更してください。Agent Skill は `npx skills add ZhuLinsen/alphasift` でも導入できます（[skills.sh](https://skills.sh/zhulinsen/alphasift) 掲載済み）。Codex（`mcp_servers` TOML）や OpenClaw（`mcp.servers`）の設定形式は [docs/ecosystem.md](docs/ecosystem.md) を参照してください。*
 
 **接続後のプロンプト例：**
 - *「AlphaSift で割安かつ適時開示の悪材料がない中国A株 `dual_low` 上位5銘柄を抽出し、業種分散と根拠を要約して」*
@@ -136,8 +136,9 @@ alphasift quickstart                            # 30秒デモ
 alphasift screen dual_low --no-llm              # 中国A株ルールスクリーニング
 alphasift screen global_value --market jp --no-llm   # 日本株バリュー選定
 alphasift serve --host 127.0.0.1 --port 8765    # ブラウザ自動起動なしで API/UI 起動
-# または Docker Compose で同一ループバックポート起動：
-docker compose up --build -d
+# または GHCR ビルド済みコンテナ / Docker Compose で同一ループバックポート起動：
+docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/zhulinsen/alphasift:latest
+# docker compose up --build -d
 ```
 
 **AI 再ランク・250日リプレイ・日次 HTML レポート：**

@@ -107,7 +107,7 @@ Connect directly with zero pre-install via **`uvx`** (or `pip install alphasift`
 }
 ```
 
-> *Zero-install `uvx` config shown above; if you installed via `pip install alphasift`, change `"command"` to `"alphasift"`. For Codex (`mcp_servers` TOML) or OpenClaw (`mcp.servers`), see [docs/ecosystem.md](docs/ecosystem.md).*
+> *Zero-install `uvx` config shown above; if you installed via `pip install alphasift`, change `"command"` to `"alphasift"`. Install the portable Agent Skill directly via `npx skills add ZhuLinsen/alphasift` (indexed on [skills.sh](https://skills.sh/zhulinsen/alphasift)). For Codex (`mcp_servers` TOML) or OpenClaw (`mcp.servers`), see [docs/ecosystem.md](docs/ecosystem.md).*
 
 **Try asking your AI assistant:**
 - *"Screen today's CN `dual_low` strategy for top-5 undervalued picks with clean filings and explain the sector mix."*
@@ -136,8 +136,9 @@ alphasift quickstart                            # 30s end-to-end sample
 alphasift screen dual_low --no-llm              # CN deterministic rules track
 alphasift screen global_value --market hk --no-llm
 alphasift serve --host 127.0.0.1 --port 8765    # Headless Workbench & API on loopback
-# Or containerized on the same loopback port:
-docker compose up --build -d
+# Or run the prebuilt GHCR container (or docker compose) on the same loopback port:
+docker run --rm -p 127.0.0.1:8765:8765 ghcr.io/zhulinsen/alphasift:latest
+# docker compose up --build -d
 ```
 
 **Optional red-flag AI ranking, 250-day replay & printable daily report:**
