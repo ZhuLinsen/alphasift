@@ -2,7 +2,7 @@
 
 Every trading day after the close, a GitHub Action runs each built-in strategy with `--no-llm --save-run` and commits the saved run here. Picks are never edited afterwards; the git history is the timestamped record. Each pick is then measured at T+5 / T+10 / T+20 trading days against its market benchmark.
 
-**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · Updated 2026-12-18T22:34:46+00:00 · 660 saved runs
+**Dashboard:** https://alphasift.zhulinsen.tech/ · Code: [ZhuLinsen/alphasift](https://github.com/ZhuLinsen/alphasift) · Updated 2026-12-20T14:39:33+00:00 · 660 saved runs
 
 > For research only, not investment advice. From 2026-11-21, entry uses `next_open` (explicitly tracking one-price limit-up untradable blocks); legacy pre-switch runs used signal-day `close`. Returns deduct round-trip costs, ignore dividends, and small samples are noisy.
 
@@ -30,13 +30,13 @@ Every trading day after the close, a GitHub Action runs each built-in strategy w
 | cn | 缩量回踩 | 28 | 114 | +0.42% | 58% | 39 | -0.22% | 54% |
 | cn | 放量突破 [AI] | 13 | 28 | +0.84% | 50% | 0 | – | – |
 | cn | 放量突破 | 28 | 54 | -1.93% | 39% | 26 | +2.18% | 46% |
-| hk | 全球低估值 | 28 | 114 | +0.76% | 59% | 35 | +1.54% | 57% |
-| in | 全球低估值 | 27 | 110 | -0.87% | 35% | 30 | -3.86% | 10% |
-| jp | 全球低估值 | 27 | 110 | -0.11% | 45% | 30 | -2.19% | 40% |
-| kr | 全球低估值 | 28 | 115 | +1.60% | 62% | 35 | +6.48% | 80% |
-| tw | 全球低估值 | 28 | 115 | +0.55% | 52% | 35 | +1.61% | 66% |
-| us | 全球低估值 | 27 | 110 | +0.15% | 45% | 35 | -0.42% | 49% |
-| us | US Momentum Quality | 27 | 110 | -0.36% | 52% | 35 | +0.48% | 46% |
+| hk | 全球低估值 | 28 | 115 | +0.78% | 59% | 40 | +1.51% | 57% |
+| in | 全球低估值 | 27 | 110 | -0.87% | 35% | 35 | -3.75% | 11% |
+| jp | 全球低估值 | 27 | 110 | -0.11% | 45% | 35 | -2.07% | 40% |
+| kr | 全球低估值 | 28 | 115 | +1.60% | 62% | 40 | +7.12% | 80% |
+| tw | 全球低估值 | 28 | 115 | +0.55% | 52% | 40 | +1.28% | 62% |
+| us | 全球低估值 | 27 | 110 | +0.13% | 45% | 35 | -0.42% | 49% |
+| us | US Momentum Quality | 27 | 110 | -0.38% | 52% | 35 | +0.48% | 46% |
 
 ## Same-day risk control (CN, T+5)
 
