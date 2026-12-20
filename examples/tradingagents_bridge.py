@@ -32,7 +32,6 @@ import argparse
 from datetime import date
 import importlib
 import json
-import sys
 from typing import Any, Callable
 
 from alphasift import screen
