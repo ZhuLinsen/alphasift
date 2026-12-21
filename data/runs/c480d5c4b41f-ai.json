@@ -1,0 +1,846 @@
+{
+  "strategy": "low_volatility_quality",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "quality",
+  "snapshot_count": 5576,
+  "after_filter_count": 93,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "600323",
+      "name": "瀚蓝环境",
+      "final_score": 82.2963,
+      "screen_score": 72.49381720430107,
+      "llm_score": 88.0,
+      "ranking_reason": "重大资产重组注册稿推进，PE仅12倍且高稳定性因子靠前",
+      "risk_summary": "重组实施进度不及预期及现金对价整合压力",
+      "price": 33.74,
+      "change_pct": 0.18,
+      "amount": 194454191.0,
+      "total_mv": 27509812706.0,
+      "turnover_rate": 0.7,
+      "volume_ratio": 0.93,
+      "pe_ratio": 12.42559878,
+      "pb_ratio": 1.76375295,
+      "industry": "环保",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 17.7322,
+      "signal_score": 92.2063,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -2.3444,
+      "range_20d_pct": 13.3529,
+      "volume_ratio_20d": 0.9467,
+      "body_pct": 0.1782,
+      "pullback_to_ma20_pct": 3.8937,
+      "consolidation_days_20d": 14,
+      "volatility_20d_pct": 22.3531,
+      "max_drawdown_20d_pct": -1.9084,
+      "atr_20_pct": 2.463,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 68.3562,
+        "liquidity": 51.6129,
+        "momentum": 77.5061,
+        "reversal": 58.66,
+        "activity": 79.0124,
+        "stability": 82.5248,
+        "size": 47.3118,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.88,
+      "llm_sector": "环保",
+      "llm_theme": "资产重组与低波公用事业",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "事件",
+        "sector:环保",
+        "theme:资产重组与低波公用事业",
+        "style_fit:高度契合低波稳健与防守配置需求"
+      ],
+      "llm_catalysts": [
+        "重组批文落地",
+        "业绩并表预期"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "重组落地增厚质地，估值低且稳定性强适合防守",
+      "llm_style_fit": "高度契合低波稳健与防守配置需求",
+      "llm_watch_items": [
+        "资产重组最终批文",
+        "整合现金流"
+      ],
+      "llm_invalidators": [
+        "重组方案遇阻中止",
+        "业绩转亏"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "002352",
+      "name": "顺丰控股",
+      "final_score": 79.2163,
+      "screen_score": 69.36048387096773,
+      "llm_score": 85.0,
+      "ranking_reason": "11月月度业务改善，20日区间振幅仅8.15%且流动性充沛",
+      "risk_summary": "电商件价格竞争加剧压制单票毛利",
+      "price": 33.17,
+      "change_pct": -0.9,
+      "amount": 518986566.52,
+      "total_mv": 169337761747.0,
+      "turnover_rate": 0.34,
+      "volume_ratio": 0.9,
+      "pe_ratio": 15.36088875,
+      "pb_ratio": 1.65852699,
+      "industry": "物流",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 7.7648,
+      "signal_score": 88.7177,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -3.7993,
+      "range_20d_pct": 8.1556,
+      "volume_ratio_20d": 0.7722,
+      "body_pct": -1.6602,
+      "pullback_to_ma20_pct": 0.5578,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 17.322,
+      "max_drawdown_20d_pct": -1.9799,
+      "atr_20_pct": 2.0953,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 64.625,
+        "liquidity": 93.5484,
+        "momentum": 72.4735,
+        "reversal": 72.7,
+        "activity": 77.5803,
+        "stability": 79.9461,
+        "size": 98.9247,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.86,
+      "llm_sector": "物流",
+      "llm_theme": "综合物流龙头与业绩企稳",
+      "llm_tags": [
+        "防守",
+        "流动性",
+        "趋势",
+        "sector:物流",
+        "theme:综合物流龙头与业绩企稳",
+        "style_fit:大市值低波动，适合作为策略核心压舱石"
+      ],
+      "llm_catalysts": [
+        "快递旺季件量超预期",
+        "降本增效拐点"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "经营简报验证复苏，20日振幅极低具备防守底仓价值",
+      "llm_style_fit": "大市值低波动，适合作为策略核心压舱石",
+      "llm_watch_items": [
+        "单票收入走势",
+        "国际业务拓展"
+      ],
+      "llm_invalidators": [
+        "单票收入失速下滑",
+        "行业恶性价格战"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "600660",
+      "name": "福耀玻璃",
+      "final_score": 77.9889,
+      "screen_score": 67.98145161290323,
+      "llm_score": 84.0,
+      "ranking_reason": "20日振幅仅7.62%为候选池最低，基本面护城河深厚",
+      "risk_summary": "全球乘用车终端需求放缓及汇率大幅波动",
+      "price": 56.78,
+      "change_pct": -0.39,
+      "amount": 477005780.0,
+      "total_mv": 148181237747.0,
+      "turnover_rate": 0.42,
+      "volume_ratio": 0.79,
+      "pe_ratio": 17.95063434,
+      "pb_ratio": 3.95456354,
+      "industry": "汽车",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 7.7783,
+      "signal_score": 88.7224,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -2.0697,
+      "range_20d_pct": 7.6233,
+      "volume_ratio_20d": 0.6009,
+      "body_pct": -0.386,
+      "pullback_to_ma20_pct": 2.3091,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 23.1832,
+      "max_drawdown_20d_pct": -5.008,
+      "atr_20_pct": 2.4982,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 29.3427,
+        "liquidity": 90.3226,
+        "momentum": 73.1745,
+        "reversal": 66.07,
+        "activity": 77.3691,
+        "stability": 81.4767,
+        "size": 96.7742,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "汽车",
+      "llm_theme": "全球汽车玻璃龙头与出海红利",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "流动性",
+        "sector:汽车",
+        "theme:全球汽车玻璃龙头与出海红利",
+        "style_fit:极度契合防守型与回撤控制诉求"
+      ],
+      "llm_catalysts": [
+        "高附加值全景天幕渗透",
+        "海外工厂放量"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "竞争格局坚固，超低振幅为防守观察标杆",
+      "llm_style_fit": "极度契合防守型与回撤控制诉求",
+      "llm_watch_items": [
+        "海外市场营收增速",
+        "高附加值产品占比"
+      ],
+      "llm_invalidators": [
+        "汽车销量大幅下滑",
+        "海外贸易关税限制"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 4,
+      "code": "603939",
+      "name": "益丰药房",
+      "final_score": 75.1776,
+      "screen_score": 69.96263440860216,
+      "llm_score": 74.0,
+      "ranking_reason": "稳定性因子高达82.9位列首位，融资资金持续青睐",
+      "risk_summary": "门诊统筹落地政策变动对药店毛利率产生扰动",
+      "price": 28.08,
+      "change_pct": -0.14,
+      "amount": 269464184.0,
+      "total_mv": 34129269795.0,
+      "turnover_rate": 0.8,
+      "volume_ratio": 0.72,
+      "pe_ratio": 18.89397359,
+      "pb_ratio": 2.87808507,
+      "industry": "医药商业",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 24.8944,
+      "signal_score": 94.713,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -4.3597,
+      "range_20d_pct": 17.9117,
+      "volume_ratio_20d": 0.66,
+      "body_pct": -1.1268,
+      "pullback_to_ma20_pct": 2.9061,
+      "consolidation_days_20d": 10,
+      "volatility_20d_pct": 23.0529,
+      "max_drawdown_20d_pct": -2.7027,
+      "atr_20_pct": 3.5506,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 34.6788,
+        "liquidity": 69.8925,
+        "momentum": 79.6262,
+        "reversal": 62.82,
+        "activity": 78.4195,
+        "stability": 82.9456,
+        "size": 61.2903,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.81,
+      "llm_sector": "医药商业",
+      "llm_theme": "连锁药房稳健扩张与客流改善",
+      "llm_tags": [
+        "防守",
+        "趋势",
+        "sector:医药商业",
+        "theme:连锁药房稳健扩张与客流改善",
+        "style_fit:高稳定性品种，符合防守策略基础"
+      ],
+      "llm_catalysts": [
+        "门诊统筹门店快速接入",
+        "处方外流加速"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "经营稳健性位列候选第一，医药零售现金流良好",
+      "llm_style_fit": "高稳定性品种，符合防守策略基础",
+      "llm_watch_items": [
+        "同店销售增速",
+        "门诊统筹结算毛利"
+      ],
+      "llm_invalidators": [
+        "医保政策大幅收紧",
+        "同店增速转负"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 5,
+      "code": "601021",
+      "name": "春秋航空",
+      "final_score": 73.7515,
+      "screen_score": 66.91908602150538,
+      "llm_score": 75.0,
+      "ranking_reason": "11月主要运营数据景气回升，叠加股权激励利益绑定",
+      "risk_summary": "航油成本大幅上涨及国际航线恢复不均",
+      "price": 46.47,
+      "change_pct": 0.04,
+      "amount": 293959473.0,
+      "total_mv": 45463154167.0,
+      "turnover_rate": 0.65,
+      "volume_ratio": 0.63,
+      "pe_ratio": 24.91137768,
+      "pb_ratio": 2.5077576,
+      "industry": "航空机场",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": 11.7865,
+      "signal_score": 90.1253,
+      "ma_bullish": true,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": -1.3585,
+      "range_20d_pct": 10.6648,
+      "volume_ratio_20d": 0.7737,
+      "body_pct": -0.3859,
+      "pullback_to_ma20_pct": 3.5947,
+      "consolidation_days_20d": 20,
+      "volatility_20d_pct": 27.9311,
+      "max_drawdown_20d_pct": -4.5934,
+      "atr_20_pct": 2.8179,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 31.0739,
+        "liquidity": 72.043,
+        "momentum": 75.1924,
+        "reversal": 60.48,
+        "activity": 77.4711,
+        "stability": 82.695,
+        "size": 70.9677,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.8,
+      "llm_sector": "航空机场",
+      "llm_theme": "低成本航空龙头与激励绑定",
+      "llm_tags": [
+        "趋势",
+        "事件",
+        "sector:航空机场",
+        "theme:低成本航空龙头与激励绑定",
+        "style_fit:业务弹性强于纯防守标的，适度增厚收益"
+      ],
+      "llm_catalysts": [
+        "春运出行数据超预期",
+        "低成本优势扩大份额"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "航网效率领先，月度运营稳健且有激励护航",
+      "llm_style_fit": "业务弹性强于纯防守标的，适度增厚收益",
+      "llm_watch_items": [
+        "客座率与综合收益率",
+        "航油出厂价"
+      ],
+      "llm_invalidators": [
+        "客座率大幅恶化",
+        "汇率油价剧烈双杀"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: capital_confirmed"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "capital_confirmed"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "capital_confirmed"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "c480d5c4b41f-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "市场情绪偏暖但候选防守属性偏强，适合构建低波稳健观察仓",
+  "llm_selection_logic": "优先低估值与低振幅防守标的，奖赏重组回购催化，严控监管利空",
+  "llm_portfolio_risk": "高股息与顺周期权重偏高，若风格急剧切换至高贝塔题材或承压",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=15",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 15 candidates)",
+    "LLM context truncated: trimmed=candidate_collected_context collected codes=15/15 pool=15 flags=1/1 announcements=14/14"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 414,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [
+    "Portfolio concentration bucket=汽车: penalized=1, codes=600066:汽车(-4.5)",
+    "Portfolio concentration bucket=医药: penalized=1, codes=002223:医药(-4.5)",
+    "Portfolio concentration bucket=平面媒体: penalized=1, codes=601900:平面媒体(-4.5)",
+    "Portfolio concentration bucket=周期资源: penalized=1, codes=000683:化学原料(-4.5)",
+    "Portfolio concentration bucket=航空机场: penalized=1, codes=601156:航空机场(-4.5)",
+    "Portfolio hard cap bucket=汽车: max=1, deferred=600066",
+    "Portfolio hard cap bucket=医药: max=1, deferred=002223",
+    "Portfolio hard cap bucket=平面媒体: max=1, deferred=601900",
+    "Portfolio hard cap bucket=周期资源: max=1, deferred=000683",
+    "Portfolio hard cap bucket=航空机场: max=1, deferred=601156"
+  ],
+  "saved_path": "track/data/runs/c480d5c4b41f-ai.json",
+  "created_at": "2026-12-21T10:37:12.113277+00:00",
+  "portfolio_topic_exposure": {
+    "公用事业": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "600323"
+      ],
+      "overconcentrated": false
+    },
+    "医药": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "603939"
+      ],
+      "overconcentrated": false
+    },
+    "基建航运": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "002352"
+      ],
+      "overconcentrated": false
+    },
+    "汽车": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "600660"
+      ],
+      "overconcentrated": false
+    },
+    "航空机场": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "601021"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [
+    {
+      "code": "000792",
+      "name": "盐湖股份",
+      "bucket": "化肥农药",
+      "sector": "化肥农药",
+      "final_score": 69.086
+    },
+    {
+      "code": "601098",
+      "name": "中南传媒",
+      "bucket": "平面媒体",
+      "sector": "平面媒体",
+      "final_score": 68.1908
+    },
+    {
+      "code": "002064",
+      "name": "华峰化学",
+      "bucket": "合成纤维及树脂",
+      "sector": "合成纤维及树脂",
+      "final_score": 68.1218
+    },
+    {
+      "code": "300012",
+      "name": "华测检测",
+      "bucket": "专业服务",
+      "sector": "专业服务",
+      "final_score": 66.8373
+    },
+    {
+      "code": "601216",
+      "name": "君正集团",
+      "bucket": "周期资源",
+      "sector": "化学原料",
+      "final_score": 66.2108
+    }
+  ],
+  "daily_source_counts": {
+    "pack": 414
+  },
+  "daily_quality_flag_counts": {},
+  "risk_control": {
+    "rank_weight": 0.4,
+    "candidate_count": 15,
+    "context_count": 15,
+    "flagged_codes": [
+      "601156"
+    ],
+    "rules_codes": [
+      "600323",
+      "603939",
+      "601156",
+      "002352",
+      "300012"
+    ],
+    "picks": [
+      {
+        "code": "600323",
+        "name": "瀚蓝环境",
+        "price": 33.74,
+        "screen_score": 72.49381720430107,
+        "final_score": 72.4938,
+        "rank": 1
+      },
+      {
+        "code": "603939",
+        "name": "益丰药房",
+        "price": 28.08,
+        "screen_score": 69.96263440860216,
+        "final_score": 69.9626,
+        "rank": 2
+      },
+      {
+        "code": "002352",
+        "name": "顺丰控股",
+        "price": 33.17,
+        "screen_score": 69.36048387096773,
+        "final_score": 69.3605,
+        "rank": 3
+      },
+      {
+        "code": "300012",
+        "name": "华测检测",
+        "price": 16.47,
+        "screen_score": 68.06209677419355,
+        "final_score": 68.0621,
+        "rank": 4
+      },
+      {
+        "code": "600066",
+        "name": "宇通客车",
+        "price": 32.14,
+        "screen_score": 68.05564516129033,
+        "final_score": 68.0556,
+        "rank": 5
+      }
+    ]
+  }
+}
