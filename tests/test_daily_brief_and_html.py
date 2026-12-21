@@ -1319,6 +1319,100 @@ def test_daily_brief_guards_bool_scalars_nonstring_llm_json_and_news_scanning() 
     assert valid_llm["watch_points"] == ["关注量能"]
 
 
+def test_daily_report_and_dashboard_deduplication_plan_a() -> None:
+    """Verify Plan A role split: compact report (folded details + 1-kline exp rows) & non-overlapping dashboard."""
+    kline_bars = [[10.0, 10.5, 9.8, 10.2], [10.2, 10.7, 10.0, 10.6]]
+    report = {
+        "trade_date": "2026-12-21",
+        "pack_trade_date": "2026-12-21",
+        "expected_trade_date": "2026-12-21",
+        "pack_is_stale": False,
+        "market_regime": {"regime_stage": "neutral", "regime_stage_label": "震荡"},
+        "announcement_risks": {"checked_count": 5, "flagged_items": []},
+        "market_news": {"items": [{"category": "政策", "title": "盘后要闻", "source": "Test"}], "sources": ["Test"]},
+        "strategies": [
+            {
+                "strategy": "dual_low",
+                "track": "rules",
+                "picks": [{"rank": 1, "code": "601169", "name": "北京银行", "final_score": 84.5, "change_pct": 0.5}],
+            },
+            {
+                "strategy": "dual_low",
+                "track": "ai",
+                "picks": [{"rank": 1, "code": "601668", "name": "中国建筑", "final_score": 85.1, "change_pct": 1.2}],
+            },
+        ],
+        "ai_highlights": [
+            {
+                "strategy": "dual_low",
+                "overlap_pct": 60.0,
+                "rules_pick_count": 5,
+                "ai_pick_count": 5,
+                "added_by_ai": [{"code": "601668", "name": "中国建筑"}],
+                "dropped_by_ai": [{"code": "601169", "name": "北京银行"}],
+            }
+        ],
+        "patterns": {
+            "active": [],
+            "experimental": [
+                {
+                    "pattern": "box_breakout",
+                    "display_name": "箱体突破",
+                    "status": "experimental",
+                    "expectancy_tier": "negative_watch",
+                    "hit_count": 8,
+                    "signals": [
+                        {"code": f"60000{i}", "name": f"标的{i}", "change_pct": 1.0, "kline": kline_bars}
+                        for i in range(6)
+                    ],
+                }
+            ],
+        },
+        "cross_strategy_synthesis": {},
+        "ai_brief": {"headline": "测试综述"},
+    }
+    track_summary = {
+        "strategy_names": {"dual_low": "双低选股"},
+        "track_comparison": [
+            {
+                "market": "cn",
+                "strategy": "dual_low",
+                "windows": {
+                    "5": {
+                        "ai_case_studies": {
+                            "best_ai_adds": [{"date": "2026-12-10", "code": "600519", "name": "贵州茅台", "excess_return_pct": 4.2}],
+                            "best_ai_avoids": [],
+                            "missed_by_ai": [],
+                        }
+                    }
+                },
+            }
+        ],
+    }
+
+    html = render_daily_report_html(report, track_summary=track_summary)
+    # Announcements promoted ahead of market news and synthesis
+    assert html.index('id="announcements"') < html.index('id="news"') < html.index('id="synthesis"')
+    # Historical paired cases & full strategy breakdown folded by default + hidden when unexpanded on print
+    assert '<details class="fold-block" id="historical-cases"' in html
+    assert '<details class="fold-block" id="strategies-full"' in html
+    assert "details.fold-block:not([open]) { display: none !important; }" in html
+    # Strategy matrix + interactive explorer deep-link present
+    assert 'data-dash-hash="explorer"' in html
+    # Compact experimental pattern table renders at most 1 lead K-line SVG per experimental pattern (not 6)
+    assert 'class="pat-compact-tbl"' in html
+    assert html.count('class="kline"') == 1
+
+    # Dashboard overview shows 7-market snapshot + compact CN pulse strip with report deep-links
+    dash_html = (Path(__file__).resolve().parents[1] / "scripts" / "track_record_page.html").read_text(encoding="utf-8")
+    assert 'class="cn-pulse-bar"' in dash_html
+    assert 'data-report-hash="panorama"' in dash_html
+    assert 'data-report-hash="announcements"' in dash_html
+    assert 'data-report-hash="news"' in dash_html
+    assert 'data-report-hash="brief"' in dash_html
+
+
+
 
 
 

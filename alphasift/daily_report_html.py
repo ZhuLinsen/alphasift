@@ -250,7 +250,16 @@ def _render_case_studies(track_summary: dict[str, Any] | None) -> str:
         )
     if not cards:
         return ""
-    return f'<div style="margin-top:14px;"><h3 class="subhead" {_i18n("case_section_title")}>历史同日配对 · AI 个股级案例复盘</h3><div class="grid">{"".join(cards)}</div></div>'
+    return (
+        f'<details class="fold-block" id="historical-cases" style="margin-top:14px;">'
+        f'<summary class="fold-summary">'
+        f'<span class="fold-title"><strong {_i18n("case_section_title")}>历史同日配对 · AI 个股级案例复盘</strong>'
+        f'<span class="badge" {_i18n("fold_cases_cnt", n=len(cards))}>{len(cards)} 组策略 · 长期归因归档</span></span>'
+        f'<span class="fold-hint no-print" {_i18n("fold_expand_hint")}>点击展开</span>'
+        f'</summary>'
+        f'<div class="fold-body"><div class="grid">{"".join(cards)}</div></div>'
+        f'</details>'
+    )
 
 
 def _policy_html(raw: object) -> str:
@@ -498,28 +507,43 @@ def render_daily_report_html(
         or f'<div class="dim small" {_i18n("no_sector")}>暂无行业分布</div>'
     )
 
-    ai_cards_parts: list[str] = []
-    none_span = f'<span {_i18n("none_lbl")}>无</span>'
+    ai_rows_parts: list[str] = []
+    none_span = f'<span class="dim" {_i18n("none_lbl")}>无</span>'
     for h in ai_hl:
         overlap_f = finite_float(h.get("overlap_pct"))
-        overlap_txt = f"{overlap_f:.1f}%" if overlap_f is not None else "–"
+        overlap_txt = f"{overlap_f:.0f}%" if overlap_f is not None else "–"
         rules_cnt = _non_neg_int(h.get("rules_pick_count"))
         ai_cnt = _non_neg_int(h.get("ai_pick_count"))
         mv = _clean_text(h.get("llm_market_view"))
-        view_html = f'<div><b {_i18n("ai_view")}>市场观点：</b>{_esc(mv)}</div>' if mv else ""
-        added_names = "、".join(f'{_clean_text(x.get("name"))}({_clean_text(x.get("code"))})' for x in _as_dict_list(h.get("added_by_ai")))
-        dropped_names = "、".join(f'{_clean_text(x.get("name"))}({_clean_text(x.get("code"))})' for x in _as_dict_list(h.get("dropped_by_ai")))
-        added_html = _esc(added_names) if added_names else none_span
-        dropped_html = _esc(dropped_names) if dropped_names else none_span
-        ai_cards_parts.append(
-            f'<div class="card"><div class="card-top"><h3>{_sname_span(h.get("strategy"))}<span class="badge ai" {_i18n("ai_rebalance")}>AI 调仓</span></h3>'
-            f'<div class="sub" {_i18n("ai_sub", ov=overlap_txt, r=rules_cnt, a=ai_cnt)}>重合度 {overlap_txt} · 规则 {rules_cnt} / AI {ai_cnt}</div></div>'
-            f'<div class="prose small" style="padding:10px 14px;">{view_html}'
-            f'<div><b {_i18n("ai_add")}>AI 新增：</b>{added_html}</div>'
-            f'<div><b {_i18n("ai_drop")}>AI 剔除：</b>{dropped_html}</div>'
-            "</div></div>"
+        added_chips = "".join(
+            f'<span class="sig-chip"><strong>{_esc(_clean_text(x.get("name")))}</strong> <span class="mono dim">{_esc(_clean_text(x.get("code")))}</span></span>'
+            for x in _as_dict_list(h.get("added_by_ai"))
         )
-    ai_cards = "".join(ai_cards_parts)
+        dropped_chips = "".join(
+            f'<span class="sig-chip">{_esc(_clean_text(x.get("name")))} <span class="mono dim">{_esc(_clean_text(x.get("code")))}</span></span>'
+            for x in _as_dict_list(h.get("dropped_by_ai"))
+        )
+        added_html = f'<div class="sig-chips">{added_chips}</div>' if added_chips else none_span
+        dropped_html = f'<div class="sig-chips">{dropped_chips}</div>' if dropped_chips else none_span
+        view_cell = f'<div class="small dim" style="margin-top:3px;">{_esc(mv)}</div>' if mv else ""
+        ai_rows_parts.append(
+            f'<tr>'
+            f'<td class="l"><strong>{_sname_span(h.get("strategy"))}</strong><div class="small dim mono">{rules_cnt}/{ai_cnt}</div></td>'
+            f'<td class="mono">{overlap_txt}</td>'
+            f'<td class="l">{added_html}{view_cell}</td>'
+            f'<td class="l">{dropped_html}</td>'
+            f'</tr>'
+        )
+    ai_table_html = (
+        '<div class="scroll"><table class="pat-compact-tbl"><thead><tr>'
+        f'<th class="l" {_i18n("col_strategy")}>策略</th>'
+        f'<th {_i18n("col_overlap")}>重合度</th>'
+        f'<th class="l" {_i18n("ai_add")}>AI 新增：</th>'
+        f'<th class="l" {_i18n("ai_drop")}>AI 剔除：</th>'
+        f'</tr></thead><tbody>{"".join(ai_rows_parts)}</tbody></table></div>'
+        if ai_rows_parts
+        else ""
+    )
 
     resonance = _as_dict_list(syn.get("strategy_pattern_resonance"))
     res_items: list[str] = []
@@ -547,15 +571,23 @@ def render_daily_report_html(
         <div class="sub-panel"><h3 class="subhead" {_i18n("sub_sector_conc")}>候选行业集中度</h3><div class="ladder-list">{sector_html}</div></div>
         <div class="sub-panel"><h3 class="subhead" {_i18n("sub_res")}>策略 × 形态共振观察</h3>{res_html}</div>
       </div>
-      {f'<div id="ai-rebalance" style="margin-top:12px;"><h3 class="subhead" {_i18n("sub_ai_today")}>今日 AI 调仓对比</h3><div class="grid">{ai_cards}</div></div>' if ai_cards else ""}
+      {f'<div id="ai-rebalance" style="margin-top:12px;"><h3 class="subhead" {_i18n("sub_ai_today")}>今日 AI 调仓对比</h3>{ai_table_html}</div>' if ai_table_html else ""}
       {_render_case_studies(track_summary)}
     </section>
     """
 
-    # 5. Strategy Picks Full Cards
+    # 5. Strategy Picks: Compact Matrix (always visible) + Full Detail Tables (collapsed)
     strat_cards = []
+    strat_groups: dict[str, dict[str, dict[str, Any]]] = {}
+    strat_order: list[str] = []
     for st in strategies:
+        skey = _clean_text(st.get("strategy")) or "unknown"
         tr = "ai" if (_clean_text(st.get("track")) == "ai" or _coerce_bool(st.get("llm_ranked"))) else "rules"
+        if skey not in strat_groups:
+            strat_groups[skey] = {}
+            strat_order.append(skey)
+        strat_groups[skey][tr] = st
+
         badge = '<span class="badge ai">AI</span>' if tr == "ai" else f'<span class="badge" {_i18n("badge_rules")}>规则</span>'
         picks = _as_dict_list(st.get("picks"))
         if picks:
@@ -584,15 +616,75 @@ def render_daily_report_html(
             f'<div class="card"><div class="card-top"><h3>{_sname_span(st.get("strategy"))}{badge}</h3>'
             f'<div class="sub" {_i18n("strat_picks_cnt", n=n_picks)}>入选 {n_picks} 只</div></div>{tbl}</div>'
         )
+
+    def _fmt_top_chips(run_obj: dict[str, Any] | None) -> str:
+        if not run_obj:
+            return '<span class="dim">–</span>'
+        picks = _as_dict_list(run_obj.get("picks"))
+        if not picks:
+            return f'<span class="dim small" {_i18n("no_picks")}>无入选股票</span>'
+        chips: list[str] = []
+        for pk in picks[:2]:
+            sc = _fmt_num(pk.get("final_score"), 1)
+            flags = _coerce_str_list(pk.get("announcement_risk_flags"))
+            f_badge = f' <span class="badge bad">{_esc("/".join(flags))}</span>' if flags else ""
+            chips.append(
+                f'<span class="sig-chip"><strong>{_esc(_clean_text(pk.get("name")))}</strong> '
+                f'<span class="mono dim">{_esc(_clean_text(pk.get("code")))}</span> '
+                f'<span class="mono small dim">{sc}</span>{f_badge}</span>'
+            )
+        extra = len(picks) - 2
+        if extra > 0:
+            chips.append(f'<span class="dim small mono">+{extra}</span>')
+        return '<div class="sig-chips">' + "".join(chips) + "</div>"
+
+    has_any_ai_strat = any("ai" in g for g in strat_groups.values())
+    if strat_order:
+        m_rows: list[str] = []
+        for skey in strat_order:
+            grp = strat_groups[skey]
+            r_obj = grp.get("rules")
+            a_obj = grp.get("ai")
+            r_cnt = (_non_neg_int(r_obj.get("pick_count"), default=len(_as_dict_list(r_obj.get("picks")))) or len(_as_dict_list(r_obj.get("picks")))) if r_obj else 0
+            a_cnt = (_non_neg_int(a_obj.get("pick_count"), default=len(_as_dict_list(a_obj.get("picks")))) or len(_as_dict_list(a_obj.get("picks")))) if a_obj else 0
+            cnt_txt = f"{r_cnt} / {a_cnt}" if has_any_ai_strat else str(r_cnt)
+            ai_cell = f'<td class="l">{_fmt_top_chips(a_obj)}</td>' if has_any_ai_strat else ""
+            m_rows.append(
+                f'<tr><td class="l"><strong>{_sname_span(skey)}</strong></td>'
+                f'<td class="l">{_fmt_top_chips(r_obj)}</td>'
+                f'{ai_cell}'
+                f'<td class="mono dim">{cnt_txt}</td></tr>'
+            )
+        ai_hdr = f'<th class="l" {_i18n("col_ai_top")}>AI Top 2</th>' if has_any_ai_strat else ""
+        cnt_hdr = f'<th {_i18n("col_cnt_pair" if has_any_ai_strat else "col_cnt_single")}>{"规则/AI 数" if has_any_ai_strat else "入选数"}</th>'
+        strat_matrix_html = (
+            '<div class="scroll"><table><thead><tr>'
+            f'<th class="l" {_i18n("col_strategy")}>策略</th>'
+            f'<th class="l" {_i18n("col_rules_top")}>规则 Top 2</th>'
+            f'{ai_hdr}{cnt_hdr}</tr></thead>'
+            f'<tbody>{"".join(m_rows)}</tbody></table></div>'
+            f'<details class="fold-block" id="strategies-full" style="margin-top:12px;">'
+            f'<summary class="fold-summary">'
+            f'<span class="fold-title"><strong {_i18n("fold_strats_title")}>完整策略逐股明细</strong>'
+            f'<span class="badge" {_i18n("strat_runs_badge", n=len(strategies))}>{len(strategies)} 组运行</span></span>'
+            f'<span class="fold-hint no-print" {_i18n("fold_expand_hint")}>点击展开</span>'
+            f'</summary>'
+            f'<div class="fold-body"><div class="grid">{"".join(strat_cards)}</div></div>'
+            f'</details>'
+        )
+    else:
+        strat_matrix_html = f'<div class="empty" {_i18n("no_strats")}>未附加策略运行结果。</div>'
+
     strat_block = f"""
     <section class="panel" id="strategies">
-      <div class="sec-head"><h2 {_i18n("sec_strats")}>今日策略精选全览</h2><span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="badge" {_i18n("strat_runs_badge", n=len(strategies))}>{len(strategies)} 组运行</span>{_dash_link("leaderboard", "link_leaderboard", "T+N 排行 →")}</span></div>
-      {f'<div class="grid">{"".join(strat_cards)}</div>' if strat_cards else f'<div class="empty" {_i18n("no_strats")}>未附加策略运行结果。</div>'}
+      <div class="sec-head"><h2 {_i18n("sec_strats")}>今日策略精选速览</h2><span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="badge" {_i18n("strat_runs_badge", n=len(strategies))}>{len(strategies)} 组运行</span>{_dash_link("explorer", "link_explorer_board", "多市场交互筛选 →")}{_dash_link("leaderboard", "link_leaderboard", "T+N 排行 →")}</span></div>
+      {strat_matrix_html}
     </section>
     """
 
-    # 6. Pattern Radar Cards (active + expectancy-tiered experimental)
-    pat_cards = []
+    # 6. Pattern Radar: Active expanded cards + Compact Observational Table (avoids 160KB negative-pattern SVG dump)
+    active_pat_cards: list[str] = []
+    exp_pat_rows: list[str] = []
     for bucket, is_active in (("active", True), ("experimental", False)):
         pats_list = _as_dict_list(pat_sec.get(bucket))
         if not is_active:
@@ -657,23 +749,6 @@ def render_daily_report_html(
                     f' · 联合OOS {wf_joint_pct:+.2f}%({wf_joint_days}d)</span>{low_tag}'
                 )
             sigs = _as_dict_list(pat.get("signals"))
-            if sigs:
-                s_rows = "".join(
-                    f'<tr><td class="l"><strong>{_esc(_clean_text(s.get("name")))}</strong> <span class="mono dim small">{_esc(_clean_text(s.get("code")))}</span></td>'
-                    f'<td class="mono">{_fmt_pct(s.get("change_pct"))}</td>'
-                    f'<td class="dim mono">{_fmt_num(s.get("overhead_supply_10pct"), 0, "%")}</td>'
-                    f'<td>{_render_mini_kline_svg(s.get("kline"))}</td></tr>'
-                    for s in sigs[:8]
-                )
-                body = (
-                    '<div class="scroll"><table><thead><tr>'
-                    f'<th class="l" {_i18n("col_stock")}>股票</th>'
-                    f'<th {_i18n("col_chg")}>涨跌</th>'
-                    f'<th {_i18n("col_overhead")}>上方套牢</th>'
-                    f'<th {_i18n("col_kline")}>近20日K线</th></tr></thead><tbody>{s_rows}</tbody></table></div>'
-                )
-            else:
-                body = f'<div class="empty" {_i18n("no_pat_sig")}>今日无触发信号</div>'
             hits_n = _non_neg_int(pat.get("hit_count"))
             pat_link = _dash_link("walk-forward-wrap", "link_pat_wf", "样本外回放 →", pat_id=pkey) if pkey else ""
             cli_cmd = _build_wf_cli(pat) if pkey else ""
@@ -685,10 +760,60 @@ def render_daily_report_html(
                 else ""
             )
             pat_id_attr = f' id="pat-{_esc(pkey)}"' if pkey else ""
-            pat_cards.append(
-                f'<div class="card {"muted-card" if not is_active else ""}"{pat_id_attr}><div class="card-top"><h3><span data-pattern="{_esc(pkey)}">{_esc(dname)}</span><span style="display:inline-flex;flex-wrap:wrap;gap:4px;">{badge}{wf_adv_badge}{wf_pending_badge}</span></h3>'
-                f'<div class="sub"><span {_i18n("pat_hits_cnt", n=hits_n)}>命中 {hits_n} 只</span>{replay_note}{pat_link}{wf_cli_btn}</div></div>{body}</div>'
-            )
+            if is_active:
+                if sigs:
+                    s_rows = "".join(
+                        f'<tr><td class="l"><strong>{_esc(_clean_text(s.get("name")))}</strong> <span class="mono dim small">{_esc(_clean_text(s.get("code")))}</span></td>'
+                        f'<td class="mono">{_fmt_pct(s.get("change_pct"))}</td>'
+                        f'<td class="dim mono">{_fmt_num(s.get("overhead_supply_10pct"), 0, "%")}</td>'
+                        f'<td>{_render_mini_kline_svg(s.get("kline"))}</td></tr>'
+                        for s in sigs[:8]
+                    )
+                    body = (
+                        '<div class="scroll"><table><thead><tr>'
+                        f'<th class="l" {_i18n("col_stock")}>股票</th>'
+                        f'<th {_i18n("col_chg")}>涨跌</th>'
+                        f'<th {_i18n("col_overhead")}>上方套牢</th>'
+                        f'<th {_i18n("col_kline")}>近20日K线</th></tr></thead><tbody>{s_rows}</tbody></table></div>'
+                    )
+                else:
+                    body = f'<div class="empty" {_i18n("no_pat_sig")}>今日无触发信号</div>'
+                active_pat_cards.append(
+                    f'<div class="card"{pat_id_attr}><div class="card-top"><h3><span data-pattern="{_esc(pkey)}">{_esc(dname)}</span><span style="display:inline-flex;flex-wrap:wrap;gap:4px;">{badge}{wf_adv_badge}{wf_pending_badge}</span></h3>'
+                    f'<div class="sub"><span {_i18n("pat_hits_cnt", n=hits_n)}>命中 {hits_n} 只</span>{replay_note}{pat_link}{wf_cli_btn}</div></div>{body}</div>'
+                )
+            else:
+                if sigs:
+                    lead = sigs[0]
+                    lead_kline = _render_mini_kline_svg(lead.get("kline"))
+                    lead_ov = _fmt_num(lead.get("overhead_supply_10pct"), 0, "%")
+                    more_chips = "".join(
+                        f'<span class="sig-chip">{_esc(_clean_text(s.get("name")))} <span class="mono dim">{_esc(_clean_text(s.get("code")))}</span> {_fmt_pct(s.get("change_pct"))}</span>'
+                        for s in sigs[1:3]
+                    )
+                    rem = max(0, max(hits_n, len(sigs)) - min(3, len(sigs)))
+                    rem_chip = f'<span class="dim small mono">+{rem}</span>' if rem > 0 else ""
+                    sig_cell = (
+                        f'<div class="pat-lead">'
+                        f'<div class="pat-lead-main"><strong>{_esc(_clean_text(lead.get("name")))}</strong> '
+                        f'<span class="mono dim small">{_esc(_clean_text(lead.get("code")))}</span> '
+                        f'<span class="mono small">{_fmt_pct(lead.get("change_pct"))}</span> '
+                        f'<span class="dim small mono">({lead_ov})</span></div>'
+                        f'<div class="pat-lead-kline">{lead_kline}</div>'
+                        f'</div>'
+                        + (f'<div class="sig-chips" style="margin-top:4px;">{more_chips}{rem_chip}</div>' if (more_chips or rem_chip) else "")
+                    )
+                else:
+                    sig_cell = f'<span class="dim small" {_i18n("no_pat_sig")}>今日无触发信号</span>'
+                exp_pat_rows.append(
+                    f'<tr class="pat-exp-row"{pat_id_attr}>'
+                    f'<td class="l"><div class="pat-name-line"><strong><span data-pattern="{_esc(pkey)}">{_esc(dname)}</span></strong>'
+                    f'<span style="display:inline-flex;flex-wrap:wrap;gap:4px;">{badge}{wf_adv_badge}{wf_pending_badge}</span></div>'
+                    f'<div class="small dim mono" style="margin-top:3px;"><span {_i18n("pat_hits_cnt", n=hits_n)}>命中 {hits_n} 只</span>{replay_note}</div></td>'
+                    f'<td class="l">{sig_cell}</td>'
+                    f'<td class="no-print" style="white-space:nowrap;">{pat_link}{wf_cli_btn}</td></tr>'
+                )
+
     all_scan_pats = [*_as_dict_list(pat_sec.get("active")), *_as_dict_list(pat_sec.get("experimental"))]
     wf_mid_date = next((_clean_text(p.get("wf_eval_mid_date")) for p in all_scan_pats if _clean_text(p.get("wf_eval_mid_date"))), "")
     total_purged = sum(_non_neg_int(p.get("wf_h1_purged_signals")) for p in all_scan_pats)
@@ -698,10 +823,24 @@ def render_daily_report_html(
         if wf_mid_date
         else f'<p class="dim small" style="margin:10px 0 0;" {_i18n("pat_wf_boundary_note")}>注：Walk-Forward H1 严格按实际退出日 &lt; 切分日截断并剔除跨界样本，避免 H2 价格区间泄漏进逆风判定。</p>'
     )
+    pat_inner_parts: list[str] = []
+    if active_pat_cards:
+        pat_inner_parts.append(f'<div class="grid">{"".join(active_pat_cards)}</div>')
+    if exp_pat_rows:
+        pat_inner_parts.append(
+            f'<div class="small dim" style="margin:{"12px" if active_pat_cards else "0"} 0 8px;" {_i18n("pat_exp_compact_note", n=len(exp_pat_rows))}>'
+            f'当前 {len(exp_pat_rows)} 套观察期 / 负期望形态采用精简一览表（每项仅展示首位代表信号，完整命中列表与 250 日回测见在线看板）。</div>'
+            '<div class="scroll"><table class="pat-compact-tbl"><thead><tr>'
+            f'<th class="l" {_i18n("col_pat_status")}>形态 / 样本外指标</th>'
+            f'<th class="l" {_i18n("col_lead_sig")}>代表信号 &amp; 近20日K线</th>'
+            f'<th class="no-print" {_i18n("col_pat_ops")}>核验</th></tr></thead>'
+            f'<tbody>{"".join(exp_pat_rows)}</tbody></table></div>'
+        )
+    pat_body_html = "".join(pat_inner_parts) if pat_inner_parts else f'<div class="empty" {_i18n("no_pats")}>无形态扫描记录</div>'
     pat_block = f"""
     <section class="panel" id="patterns">
       <div class="sec-head"><h2 {_i18n("sec_patterns")}>无状态形态雷达命中</h2>{_dash_link("walk-forward-wrap", "link_wf_board", "250日 Walk-Forward 回放 →")}</div>
-      <div class="grid">{"".join(pat_cards) if pat_cards else f'<div class="empty" {_i18n("no_pats")}>无形态扫描记录</div>'}</div>
+      {pat_body_html}
       {pat_boundary_footer}
     </section>
     """
@@ -865,8 +1004,30 @@ main {{ max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }}
 }}
 .wf-cli-btn:hover {{ border-color: var(--accent-hi); background: var(--accent-soft); }}
 .wf-cli-btn.copied {{ border-color: var(--down); color: var(--down); background: var(--down-soft); }}
-section[id], #ai-rebalance, .card[id] {{ scroll-margin-top: 64px; }}
+section[id], #ai-rebalance, .card[id], tr[id] {{ scroll-margin-top: 64px; }}
 .card:target {{ border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-hi); opacity: 1; }}
+tr:target {{ background: var(--accent-soft); }}
+details.fold-block {{ border: 1px solid var(--border); border-radius: 10px; background: var(--sub); overflow: hidden; }}
+details.fold-block > summary.fold-summary {{
+  list-style: none; cursor: pointer; padding: 10px 14px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 12.5px; color: var(--ink);
+}}
+details.fold-block > summary.fold-summary::-webkit-details-marker {{ display: none; }}
+.fold-title {{ display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
+.fold-hint {{ font-size: 11.5px; color: var(--accent-hi); font-weight: 600; }}
+details.fold-block[open] > summary.fold-summary {{ border-bottom: 1px solid var(--border); }}
+.fold-body {{ padding: 12px 14px; background: var(--surface); }}
+.sig-chips {{ display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }}
+.sig-chip {{
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
+  background: var(--sub); border: 1px solid var(--border); font-size: 11.5px; white-space: nowrap;
+}}
+.pat-compact-tbl td {{ white-space: normal; vertical-align: middle; }}
+.pat-name-line {{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }}
+.pat-lead {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }}
+.pat-lead-main {{ display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }}
+.pat-lead-kline {{ flex-shrink: 0; }}
 
 .rank-num {{
   display: inline-flex; align-items: center; justify-content: center;
@@ -915,6 +1076,7 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
 @media print {{
   @page {{ margin: 12mm; }}
   .no-print, .topbar {{ display: none !important; }}
+  details.fold-block:not([open]) {{ display: none !important; }}
   :root {{ --bg: #ffffff; --surface: #ffffff; --sub: #f8fafc; --ink: #111111; --ink-2: #222222; --muted: #555555; --border: #dddddd; }}
   body {{ background: #ffffff; color: #111111; font-size: 12px; }}
   main {{ max-width: 100%; padding: 0; }}
@@ -973,10 +1135,10 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
     <nav class="sec-pills no-print" aria-label="Section navigation">
       <a class="sec-pill" href="#brief" {_i18n("nav_brief")}>盘后综述</a>
       <a class="sec-pill" href="#panorama" {_i18n("nav_panorama")}>盘面全景</a>
-      {f'<a class="sec-pill" href="#news" {_i18n("nav_news")}>市场快讯</a>' if news_items else ""}
       <a class="sec-pill" href="#announcements" {_i18n("nav_ann")}>公告排雷</a>
+      {f'<a class="sec-pill" href="#news" {_i18n("nav_news")}>市场快讯</a>' if news_items else ""}
       <a class="sec-pill" href="#synthesis" {_i18n("nav_syn")}>共识与 AI</a>
-      <a class="sec-pill" href="#strategies" {_i18n("nav_strats")}>策略精选</a>
+      <a class="sec-pill" href="#strategies" {_i18n("nav_strats")}>策略速览</a>
       <a class="sec-pill" href="#patterns" {_i18n("nav_patterns")}>形态雷达</a>
     </nav>
   </header>
@@ -984,8 +1146,8 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
   {deg_html}
   {brief_block}
   {panorama_block}
-  {news_block}
   {ann_block}
+  {news_block}
   {synthesis_block}
   {strat_block}
   {pat_block}
@@ -1058,6 +1220,7 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       res_strat: "策略",
       res_pat: "形态",
       sub_ai_today: "今日 AI 调仓对比",
+      col_overlap: "重合度",
       ai_rebalance: "AI 调仓",
       ai_view: "市场观点：",
       ai_add: "AI 新增：",
@@ -1068,7 +1231,20 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       case_adds: "AI 独选高光：",
       case_avoids: "AI 避坑剔除：",
       case_misses: "AI 错杀遗憾：",
-      sec_strats: "今日策略精选全览",
+      sec_strats: "今日策略精选速览",
+      col_strategy: "策略",
+      col_rules_top: "规则 Top 2",
+      col_ai_top: "AI Top 2",
+      col_cnt_pair: "规则/AI 数",
+      col_cnt_single: "入选数",
+      fold_strats_title: "完整策略逐股明细",
+      fold_cases_cnt: "{{n}} 组策略 · 长期归因归档",
+      fold_expand_hint: "点击展开",
+      link_explorer_board: "多市场交互筛选 →",
+      pat_exp_compact_note: "当前 {{n}} 套观察期 / 负期望形态采用精简一览表（每项仅展示首位代表信号，完整命中列表与 250 日回测见在线看板）。",
+      col_pat_status: "形态 / 样本外指标",
+      col_lead_sig: "代表信号 &amp; 近20日K线",
+      col_pat_ops: "核验",
       badge_rules: "规则",
       col_total_score: "综合分",
       col_note: "备注/风险",
@@ -1176,6 +1352,7 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       res_strat: "Strats",
       res_pat: "Patterns",
       sub_ai_today: "Today's AI Re-Ranking Deltas",
+      col_overlap: "Overlap",
       ai_rebalance: "AI Re-Rank",
       ai_sub: "Overlap {{ov}} · Rules {{r}} / AI {{a}}",
       ai_view: "Market View: ",
@@ -1187,7 +1364,20 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       case_adds: "Top AI Adds: ",
       case_avoids: "AI Avoided Losses: ",
       case_misses: "Missed by AI: ",
-      sec_strats: "Today's Strategy Picks Overview",
+      sec_strats: "Today's Strategy Matrix",
+      col_strategy: "Strategy",
+      col_rules_top: "Rules Top 2",
+      col_ai_top: "AI Top 2",
+      col_cnt_pair: "Rules/AI",
+      col_cnt_single: "Picks",
+      fold_strats_title: "Full Per-Strategy Pick Tables",
+      fold_cases_cnt: "{{n}} strategies · archived",
+      fold_expand_hint: "Expand",
+      link_explorer_board: "Interactive Explorer →",
+      pat_exp_compact_note: "Compact view for {{n}} observational / negative-expectancy patterns (lead signal shown; see Dashboard for full hits & 250D replay).",
+      col_pat_status: "Pattern / OOS Metrics",
+      col_lead_sig: "Lead Signal &amp; 20D K-Line",
+      col_pat_ops: "Audit",
       strat_runs_badge: "{{n}} runs",
       badge_rules: "Rules",
       col_total_score: "Score",
@@ -1301,6 +1491,7 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       res_strat: "戦略",
       res_pat: "パターン",
       sub_ai_today: "本日の AI 再ランク調整",
+      col_overlap: "重複率",
       ai_rebalance: "AI 調整",
       ai_sub: "重複率 {{ov}} · ルール {{r}} / AI {{a}}",
       ai_view: "市場見通し：",
@@ -1312,7 +1503,20 @@ footer {{ margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--borde
       case_adds: "AI 独自選定ハイライト：",
       case_avoids: "AI 回避成功：",
       case_misses: "AI 見逃し：",
-      sec_strats: "本日の戦略別選定一覧",
+      sec_strats: "本日の戦略クイック一覧",
+      col_strategy: "戦略",
+      col_rules_top: "ルール上位2",
+      col_ai_top: "AI 上位2",
+      col_cnt_pair: "ルール/AI数",
+      col_cnt_single: "選定数",
+      fold_strats_title: "全戦略の詳細銘柄テーブル",
+      fold_cases_cnt: "{{n}} 戦略 · 長期アーカイブ",
+      fold_expand_hint: "展開する",
+      link_explorer_board: "多市場エクスプローラー →",
+      pat_exp_compact_note: "観測期・負期待の {{n}} パターンをコンパクト一覧で表示（代表銘柄のみ；全件と250日検証はダッシュボードへ）。",
+      col_pat_status: "パターン / OOS 指標",
+      col_lead_sig: "代表銘柄・直近20日足",
+      col_pat_ops: "検証",
       strat_runs_badge: "{{n}} 実行",
       badge_rules: "ルール",
       col_total_score: "総合点",

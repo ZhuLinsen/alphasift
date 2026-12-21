@@ -470,6 +470,28 @@ section { margin-top: 28px; scroll-margin-top: 66px; }
 .mkt-snap-strat { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mkt-snap-meta { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
 .mkt-snap-val { text-align: right; font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.cn-pulse-bar {
+  padding: 9px 11px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.cn-pulse-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; font-weight: 600;
+}
+.cn-pulse-metrics {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+  font-size: 11.5px; color: var(--muted); font-family: var(--font-mono);
+}
+.brief-actions {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px;
+}
+.brief-pill-link {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
+  font-size: 11px; font-weight: 600; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--border); color: var(--accent-hi);
+}
+.brief-pill-link:hover { border-color: var(--accent-hi); background: var(--accent-soft); text-decoration: none; }
+.brief-pill-link.warn { color: var(--up); border-color: rgba(248, 113, 113, 0.35); background: var(--up-soft); }
 
 /* Controls / Toolbars */
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
@@ -906,8 +928,8 @@ footer {
   <section id="overview">
     <div class="sec-head">
       <div>
-        <h2><span class="sec-num">01</span><span data-i18n="sec1_title">今日高共识精选与盘面快照</span></h2>
-        <p class="sec-hint" data-i18n="sec1_hint">优先提取多策略共同命中标的、公告排雷结论，以及 A 股宽度/全球 7 市场领跑基准，首屏直给核心信号。</p>
+        <h2><span class="sec-num">01</span><span data-i18n="sec1_title">今日高共识精选与 7 市场领跑快照</span></h2>
+        <p class="sec-hint" data-i18n="sec1_hint">聚焦多策略共同命中标的与 7 大市场 T+5 领跑基准；完整 A 股 7 档涨跌分布、连板梯队、盘后快讯与公告排雷见《盘后研报》。</p>
       </div>
     </div>
     <div class="bento-command">
@@ -1159,8 +1181,8 @@ const I18N = {
     loading_hero: "加载盘面与跨市场快照…",
     loading_pat: "加载形态命中…",
     no_replay_yet: "暂无 250 日形态回放结果",
-    sec1_title: "今日高共识精选与盘面快照",
-    sec1_hint: "优先提取多策略共同命中标的、公告排雷结论，以及 A 股宽度/全球 7 市场领跑基准，首屏直给核心信号。",
+    sec1_title: "今日高共识精选与 7 市场领跑快照",
+    sec1_hint: "聚焦多策略共同命中标的与 7 大市场 T+5 领跑基准；完整 A 股 7 档涨跌分布、连板梯队、盘后快讯与公告排雷见《盘后研报》。",
     sec2_title: "策略 T+N 超额排行榜",
     sec2_hint: "按单只选股统计已到期窗口（超额 = 选股收益 − 同期市场基准收益）；切换日前 <code>close</code> 口径标为「未评估」，切换日起 <code>next_open</code> 统计一字涨停不可成交率。",
     sort_aria: "排序维度",
@@ -1272,7 +1294,13 @@ const I18N = {
     snap_7mkt_title: "全球 7 市场 T+5 领跑快照",
     snap_pending: "待评估",
     snap_beat_eval: "{bench} · 跑赢 {beat} · {n}只",
-    snap_note: "注：A 股 7 档涨跌分布与连板梯队将在 GitHub Actions 私有日线缓存完成首个交易日构建后自动显示。",
+    snap_note: "数据口径：按公开 track-record 账本统计各市场 T+5 领跑策略超额收益；完整 A 股盘面分布、连板梯队与快讯见盘后研报。",
+    cn_pulse_title: "A 股盘面速览",
+    cn_pulse_link: "7档分布与连板梯队 →",
+    brief_read_full: "完整研报（盘面/AI调仓）→",
+    brief_ann_warn: "⚠️ 公告预警 {{n}} 只 →",
+    brief_ann_ok: "✓ 公告排雷 {{n}} 只正常 →",
+    brief_news_link: "📰 盘后快讯 ({{n}}) →",
     no_dist: "暂无涨跌分布统计",
     cn_hero_title: "A 股微观盘面与情绪分布",
     breadth_up: "涨",
@@ -1484,8 +1512,8 @@ const I18N = {
     loading_hero: "Loading market regime & 7-market benchmark…",
     loading_pat: "Loading pattern radar hits…",
     no_replay_yet: "No 250-day pattern replay available yet",
-    sec1_title: "Today's Consensus Signals & Market Pulse",
-    sec1_hint: "Highlights stocks selected by ≥2 independent strategies, announcement risk alerts, and CN microstructure breadth / 7-market leaders.",
+    sec1_title: "Today's Consensus & 7-Market Leaders",
+    sec1_hint: "Cross-strategy consensus picks and 7-market T+5 benchmark leaders; open the Post-Close Brief for CN 7-bucket distribution, limit-up ladder, news, and filing alerts.",
     sec2_title: "Strategy T+N Excess Return Leaderboard",
     sec2_hint: "Evaluated per pick over matured trading windows (excess = stock return − matched benchmark). Pre-switchover <code>close</code> runs mark untradable as unassessed; <code>next_open</code> tracks open limit-up blocks.",
     sort_aria: "Sort metric",
@@ -1597,7 +1625,13 @@ const I18N = {
     snap_7mkt_title: "7-Market T+5 Leaders",
     snap_pending: "Pending",
     snap_beat_eval: "{bench} · Beat {beat} · n={n}",
-    snap_note: "CN 7-bucket return distribution and limit-up ladder appear once the private GitHub Actions daily pack cache completes a session.",
+    snap_note: "T+5 leading strategy excess per market from the public track-record ledger; see the Post-Close Brief for full CN breadth distribution, limit-up ladder, and news.",
+    cn_pulse_title: "CN Session Pulse",
+    cn_pulse_link: "7-Bucket & Ladder →",
+    brief_read_full: "Full Daily Brief →",
+    brief_ann_warn: "⚠️ {{n}} Filing Alerts →",
+    brief_ann_ok: "✓ {{n}} Filings Clean →",
+    brief_news_link: "📰 Headlines ({{n}}) →",
     no_dist: "No return distribution data",
     cn_hero_title: "CN Microstructure & Breadth",
     breadth_up: "Adv",
@@ -1809,8 +1843,8 @@ const I18N = {
     loading_hero: "市場地合い・7市場スナップショットを読込中…",
     loading_pat: "パターン検出結果を読込中…",
     no_replay_yet: "250日リプレイ結果はまだありません",
-    sec1_title: "本日のコンセンサス銘柄・市場サマリー",
-    sec1_hint: "複数戦略で重複選定された銘柄、適時開示アラート、および中国 A 株地合い／世界 7 市場の首位戦略を即座に把握できます。",
+    sec1_title: "本日のコンセンサス＆7市場トップ概況",
+    sec1_hint: "複数戦略の共通銘柄と7市場 T+5 首位戦略を一覧表示。中国A株の詳細な騰落分布・連騰ラダー・ニュース・適時開示は「日次レポート」へ。",
     sec2_title: "戦略別 T+N 超過リターンランキング",
     sec2_hint: "満期到来済みの銘柄単位で集計（超過 = 銘柄リターン − 同期ベンチマーク）。切替前の <code>close</code> 基準は「未評価」、<code>next_open</code> 以降は寄付ストップ高による取引不可率を集計します。",
     sort_aria: "並び順",
@@ -1922,7 +1956,13 @@ const I18N = {
     snap_7mkt_title: "世界 7 市場 T+5 首位スナップショット",
     snap_pending: "評価待ち",
     snap_beat_eval: "{bench} · 勝率 {beat} · {n}件",
-    snap_note: "注：A 株の 7 区分騰落分布と連騰ストップ高ラダーは GitHub Actions 非公開日足キャッシュの初回構築後に自動表示されます。",
+    snap_note: "公開 track-record 台帳に基づく7市場 T+5 首位戦略の超過リターン。中国A株の7区分騰落分布・連騰ラダー・ニュースは日次レポートを参照。",
+    cn_pulse_title: "中国A株 地合い速報",
+    cn_pulse_link: "7区分分布・連騰ラダー →",
+    brief_read_full: "日次レポート全文 →",
+    brief_ann_warn: "⚠️ 開示警戒 {{n}} 銘柄 →",
+    brief_ann_ok: "✓ 開示検査 {{n}} 銘柄正常 →",
+    brief_news_link: "📰 市況ニュース ({{n}}) →",
     no_dist: "騰落分布データなし",
     cn_hero_title: "A 株ミクロ地合い・騰落分布",
     breadth_up: "上昇",
@@ -3288,19 +3328,40 @@ function renderConsensusPane() {
       }
       subText = subParts.join(" · ");
     }
-    headlineHtml = `<div class="brief-callout"><b>${modeBadge} ${esc(t("brief_headline_lbl"))}</b>${esc(hlText)}${subText ? `<div class="small dim" style="margin-top:4px;">${esc(subText)}</div>` : ""}</div>`;
+    const quickLinks = [];
+    if (state.reportReady) {
+      quickLinks.push(`<a class="brief-pill-link" data-report-hash="brief" href="${esc(reportHref("brief"))}">${esc(t("brief_read_full"))}</a>`);
+      if (flagged.length) {
+        quickLinks.push(`<a class="brief-pill-link warn" data-report-hash="announcements" href="${esc(reportHref("announcements"))}">${esc(t("brief_ann_warn", { n: flagged.length }))}</a>`);
+      } else if (checked > 0) {
+        quickLinks.push(`<a class="brief-pill-link" data-report-hash="announcements" href="${esc(reportHref("announcements"))}">${esc(t("brief_ann_ok", { n: checked }))}</a>`);
+      }
+      if (mNews.length) {
+        quickLinks.push(`<a class="brief-pill-link" data-report-hash="news" href="${esc(reportHref("news"))}">${esc(t("brief_news_link", { n: mNews.length }))}</a>`);
+      }
+    }
+    headlineHtml = `<div class="brief-callout"><div><b>${modeBadge} ${esc(t("brief_headline_lbl"))}</b>${esc(hlText)}</div>${quickLinks.length ? `<div class="brief-actions">${quickLinks.join("")}</div>` : ""}</div>`;
   }
 
   let annHtml = "";
-  if (flagged.length) {
+  if (flagged.length && !brief.headline) {
     annHtml = `<div class="alert-strip">
       <div><b>${esc(t("ann_alert_head", { checked, flagged: flagged.length }))}</b></div>
-      ${flagged.slice(0, 4).map((x) => {
+      ${flagged.slice(0, 2).map((x) => {
         const fl = (x.negative_event_flags || []).map(esc).join("/");
-        return `<div class="small"><strong>${esc(x.name || x.code)}</strong> <span class="mono dim">${esc(x.code)}</span> <span class="badge bad">${fl}</span> · <span class="dim">${esc((x.announcement_summary || "").slice(0, 52))}</span></div>`;
+        return `<div class="small"><strong>${esc(x.name || x.code)}</strong> <span class="mono dim">${esc(x.code)}</span> <span class="badge bad">${fl}</span></div>`;
       }).join("")}
     </div>`;
-  } else if (checked > 0) {
+  } else if (flagged.length) {
+    const flagChips = flagged.slice(0, 4).map((x) => {
+      const fl = (x.negative_event_flags || []).map(esc).join("/");
+      return `<span class="badge bad">${esc(x.name || x.code)} · ${fl}</span>`;
+    }).join(" ");
+    annHtml = `<div class="alert-strip" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>${esc(t("ann_alert_head", { checked, flagged: flagged.length }))}</b> ${flagChips}</div>
+      ${state.reportReady ? `<a class="brief-pill-link warn" data-report-hash="announcements" href="${esc(reportHref("announcements"))}">${esc(t("full_report_btn"))}</a>` : ""}
+    </div>`;
+  } else if (checked > 0 && !brief.headline) {
     annHtml = `<div class="alert-ok">${esc(t("ann_ok_msg", { n: checked }))}</div>`;
   }
 
@@ -3337,37 +3398,14 @@ function renderConsensusPane() {
     tableHtml = `<div class="empty">${esc(t("no_consensus"))}</div>`;
   }
 
-  const sectorHtml = sectors.length
-    ? `<div class="sector-pills">
-        <div class="small dim" style="display:flex;justify-content:space-between;"><span>${esc(t("sector_dist_title", { n: Math.min(5, sectors.length) }))}</span><span class="mono">${esc(t("sector_dist_col"))}</span></div>
-        ${sectors.slice(0, 5).map((s) => {
-          const sp = Math.max(0, finiteNum(s.share_pct) ?? 0);
-          return `
-          <div class="sector-row">
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(indname(s.industry))}</span>
-            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, sp).toFixed(1)}%"></div></div>
-            <span class="mono small" style="text-align:right;">${sp.toFixed(1)}% (${nonNegInt(s.pick_count, 0)})</span>
-          </div>`;
-        }).join("")}
+  const newsHtml = mNews.length && state.reportReady
+    ? `<div class="news-strip" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 11px;">
+        <div class="news-strip-head" style="gap:6px;"><span>📰 ${esc(t("news_strip_title"))}</span><span class="dim" style="font-weight:400;">${esc((mNews[0] && mNews[0].title) || "").slice(0, 46)}${(mNews[0] && mNews[0].title && mNews[0].title.length > 46) ? "…" : ""}</span></div>
+        <a class="brief-pill-link" data-report-hash="news" href="${esc(reportHref("news"))}">${esc(t("brief_news_link", { n: mNews.length }))}</a>
       </div>`
     : "";
 
-  const safeNewsUrl = (raw) => (/^https?:\/\//i.test(String(raw || "").trim()) ? String(raw).trim() : "");
-  const newsHtml = mNews.length
-    ? `<div class="news-strip">
-        <div class="news-strip-head"><span>📰 ${esc(t("news_strip_title"))}</span><span class="mono">${esc(((rep.market_news || {}).sources || []).join(" · "))}</span></div>
-        ${mNews.slice(0, 4).map((n) => {
-          const href = safeNewsUrl(n.url);
-          const meta = [n.time, n.source].filter(Boolean).join(" · ");
-          const titleEl = href
-            ? `<a class="news-title" href="${esc(href)}" target="_blank" rel="noopener">${esc(n.title)}</a>`
-            : `<span class="news-title">${esc(n.title)}</span>`;
-          return `<div class="news-row">${meta ? `<span class="news-meta">${esc(meta)}</span>` : ""}${titleEl}</div>`;
-        }).join("")}
-      </div>`
-    : "";
-
-  const reportBtn = rep.trade_date
+  const reportBtn = state.reportReady
     ? `<a class="action-btn" data-report-hash="synthesis" href="${esc(reportHref("synthesis"))}" style="padding:3px 9px;font-size:11.5px;">${esc(t("full_report_btn"))}</a>`
     : `<span class="chip">${esc(t("live_agg_chip", { d: tradeDate }))}</span>`;
 
@@ -3379,7 +3417,6 @@ function renderConsensusPane() {
     ${headlineHtml}
     ${annHtml}
     ${tableHtml}
-    ${sectorHtml}
     ${newsHtml}
   `;
 }
@@ -3391,112 +3428,81 @@ function renderCnHero() {
   const rep = state.report || (state.summary && state.summary.latest_report) || {};
   const reg = latestPat.market_regime || rep.market_regime || ((state.summary.pattern_board || {}).latest || {}).market_regime || null;
 
-  if (!reg) {
-    const markets = state.summary.markets || [];
-    const sc = state.summary.scorecard || [];
-    const rowsHtml = markets.map((m) => {
-      const mRows = sc.filter((r) => finiteNum(((r.windows || {})["5"] || {}).average_excess_return_pct) !== null && r.market === m.id);
-      mRows.sort((a, b) => (finiteNum(b.windows["5"].average_excess_return_pct) ?? 0) - (finiteNum(a.windows["5"].average_excess_return_pct) ?? 0));
-      const top = mRows[0] || null;
-      if (!top) {
-        return `<div class="mkt-snap-row"><span class="badge">${esc(mname(m.id))}</span><div class="mkt-snap-mid"><div class="mkt-snap-meta">${esc(m.benchmark)}</div></div><div class="mkt-snap-val dim">${esc(t("snap_pending"))}</div></div>`;
-      }
-      const w5 = top.windows["5"];
-      const ex = finiteNum(w5.average_excess_return_pct) ?? 0;
-      const barW = Math.min(100, Math.max(8, Math.abs(ex) * 14));
-      return `<div class="mkt-snap-row">
-        <div><strong style="font-size:12.5px;">${esc(mname(m.id))}</strong><div class="small dim">${esc(m.id.toUpperCase())}</div></div>
-        <div class="mkt-snap-mid">
-          <div class="mkt-snap-strat">${sname(top.strategy)}</div>
-          <div class="mkt-snap-meta">${t("snap_beat_eval", { bench: esc(m.benchmark), beat: rate(w5.beat_rate), n: nonNegInt(w5.evaluated, 0) })}</div>
-          <div class="bar-track" style="margin-top:4px;height:4px;"><div class="bar-fill ${ex >= 0 ? "up-bg" : ""}" style="width:${barW.toFixed(1)}%;${ex < 0 ? "background:var(--down);" : ""}"></div></div>
+  let cnPulseHtml = "";
+  if (reg) {
+    const totalTraded = Math.max(1, nonNegInt(reg.traded_count, 0));
+    const adv = nonNegInt(reg.advancing_count, 0);
+    const dec = nonNegInt(reg.declining_count, 0);
+    const flat = nonNegInt(reg.flat_count, 0);
+    const advW = (adv / totalTraded) * 100;
+    const flatW = (flat / totalTraded) * 100;
+    const decW = Math.max(0, 100 - advW - flatW);
+    const amtN = finiteNum(reg.total_amount_yi);
+    const amtVal = amtN !== null
+      ? (state.lang === "en" ? `${(amtN * 0.1).toFixed(0)}B RMB` : `${Math.round(amtN)} ${t("amt_unit")}`)
+      : "–";
+    const sealN = finiteNum(reg.seal_rate_pct);
+    const seal = sealN !== null ? `${sealN.toFixed(1)}%` : "–";
+    const panLink = state.reportReady
+      ? `<a class="brief-pill-link" data-report-hash="panorama" href="${esc(reportHref("panorama"))}">${esc(t("cn_pulse_link"))}</a>`
+      : "";
+    cnPulseHtml = `
+      <div class="cn-pulse-bar">
+        <div class="cn-pulse-head">
+          <span>${ICO_PULSE} ${esc(t("cn_pulse_title"))} <span class="badge accent">${esc(reg.trade_date || latestPat.trade_date || "–")} · ${esc(rname(reg.regime_stage, reg.regime_stage_label))}</span></span>
+          ${panLink}
         </div>
-        <div class="mkt-snap-val">${pct(ex, 2)}</div>
-      </div>`;
-    }).join("");
-
-    wrap.innerHTML = `
-      <div class="pane-head">
-        <div class="pane-title">${ICO_GLOBE} ${esc(t("snap_7mkt_title"))}</div>
-        <span class="chip">${esc(t("rules_bench_chip"))}</span>
-      </div>
-      <div class="mkt-snap-list">${rowsHtml}</div>
-      <div class="small dim" style="margin-top:auto;padding-top:8px;border-top:1px dashed var(--border);">
-        ${esc(t("snap_note"))}
+        <div class="breadth-bar" style="height:6px;" title="${esc(t("breadth_up"))} ${adv} / ${esc(t("breadth_flat"))} ${flat} / ${esc(t("breadth_down"))} ${dec}">
+          <span style="width:${advW.toFixed(1)}%;background:var(--up)"></span>
+          <span style="width:${flatW.toFixed(1)}%;background:var(--muted);opacity:0.45"></span>
+          <span style="width:${decW.toFixed(1)}%;background:var(--down)"></span>
+        </div>
+        <div class="cn-pulse-metrics">
+          <span>${esc(t("breadth_up"))} ${adv} (${Number(reg.advance_ratio_pct || 0).toFixed(1)}%) / ${esc(t("breadth_down"))} ${dec}</span>
+          <span>${esc(t("stat_luld"))} <b class="up">${reg.non_st_limit_up_count ?? 0}</b>/<b class="down">${reg.non_st_limit_down_count ?? 0}</b></span>
+          <span>${esc(seal)} · ${esc(amtVal)}</span>
+        </div>
       </div>
     `;
-    return;
   }
 
-  const totalTraded = Math.max(1, nonNegInt(reg.traded_count, 0));
-  const adv = nonNegInt(reg.advancing_count, 0);
-  const dec = nonNegInt(reg.declining_count, 0);
-  const flat = nonNegInt(reg.flat_count, 0);
-  const advW = (adv / totalTraded) * 100;
-  const flatW = (flat / totalTraded) * 100;
-  const decW = Math.max(0, 100 - advW - flatW);
-  const amtN = finiteNum(reg.total_amount_yi);
-  const amtVal = amtN !== null
-    ? (state.lang === "en" ? `${(amtN * 0.1).toFixed(0)}B RMB` : `${Math.round(amtN)} ${t("amt_unit")}`)
-    : "–";
-  const sealN = finiteNum(reg.seal_rate_pct);
-  const seal = sealN !== null ? `${sealN.toFixed(1)}%` : "–";
+  const markets = state.summary.markets || [];
+  const sc = state.summary.scorecard || [];
+  const marketCards = markets.map((m) => {
+    const mRows = sc.filter((r) => (r.track || "rules") === "rules" && finiteNum(((r.windows || {})["5"] || {}).average_excess_return_pct) !== null && r.market === m.id);
+    mRows.sort((a, b) => (finiteNum(b.windows["5"].average_excess_return_pct) ?? 0) - (finiteNum(a.windows["5"].average_excess_return_pct) ?? 0));
+    return { m, top: mRows[0] || null, ex: mRows[0] ? (finiteNum(mRows[0].windows["5"].average_excess_return_pct) ?? -999) : -999 };
+  });
+  marketCards.sort((a, b) => b.ex - a.ex);
 
-  const ladder = reg.consecutive_board_ladder || {};
-  const ladderEntries = Object.entries(ladder).sort((a, b) => (finiteNum(b[0]) ?? 0) - (finiteNum(a[0]) ?? 0));
-  const maxCnt = Math.max(1, ...ladderEntries.map(([, v]) => nonNegInt(v, 0)));
-  const ladderHtml = ladderEntries.length
-    ? `<div class="ladder-list">${ladderEntries.map(([b, cnt]) => {
-        const cntN = nonNegInt(cnt, 0);
-        const w = Math.max(8, (cntN / maxCnt) * 100);
-        return `<div class="ladder-row"><span>${esc(t("ladder_board", { b }))}</span><div class="bar-track"><div class="bar-fill up-bg" style="width:${w.toFixed(1)}%"></div></div><span style="text-align:right;font-weight:600">${esc(t("ladder_cnt", { n: cntN }))}</span></div>`;
-      }).join("")}</div>`
-    : `<div class="small dim">${esc(t("ladder_empty"))}</div>`;
-
-  const hist = (pb.history || []).slice(-6);
-  const histHtml = hist.length
-    ? `<div class="hist-ribbon">${hist.map((h) => `<span class="hist-pill" title="${esc(t("hist_title", { v: num(h.advance_ratio_pct, 1) }))}">${esc((h.trade_date || "").slice(5))} · ${esc(rname(h.regime_stage, h.regime_stage_label))} ${h.non_st_limit_up_count ?? 0}/${h.non_st_limit_down_count ?? 0}</span>`).join("")}</div>`
-    : "";
+  const rowsHtml = marketCards.map(({ m, top }) => {
+    if (!top) {
+      return `<div class="mkt-snap-row"><span class="badge">${esc(mname(m.id))}</span><div class="mkt-snap-mid"><div class="mkt-snap-meta">${esc(m.benchmark)}</div></div><div class="mkt-snap-val dim">${esc(t("snap_pending"))}</div></div>`;
+    }
+    const w5 = top.windows["5"];
+    const ex = finiteNum(w5.average_excess_return_pct) ?? 0;
+    const barW = Math.min(100, Math.max(8, Math.abs(ex) * 18));
+    return `<div class="mkt-snap-row">
+      <div><strong style="font-size:12.5px;">${esc(mname(m.id))}</strong><div class="small dim">${esc(m.id.toUpperCase())}</div></div>
+      <div class="mkt-snap-mid">
+        <div class="mkt-snap-strat">${sname(top.strategy)}</div>
+        <div class="mkt-snap-meta">${t("snap_beat_eval", { bench: esc(m.benchmark), beat: rate(w5.beat_rate), n: nonNegInt(w5.evaluated, 0) })}</div>
+        <div class="bar-track" style="margin-top:4px;height:4px;"><div class="bar-fill ${ex >= 0 ? "up-bg" : ""}" style="width:${barW.toFixed(1)}%;${ex < 0 ? "background:var(--down);" : ""}"></div></div>
+      </div>
+      <div class="mkt-snap-val">${pct(ex, 2)}</div>
+    </div>`;
+  }).join("");
 
   wrap.innerHTML = `
     <div class="pane-head">
-      <div class="pane-title">${ICO_PULSE} ${esc(t("cn_hero_title"))}</div>
-      <span class="chip accent">${esc(reg.trade_date || latestPat.trade_date || "–")} · ${esc(rname(reg.regime_stage, reg.regime_stage_label))}</span>
+      <div class="pane-title">${ICO_GLOBE} ${esc(t("snap_7mkt_title"))}</div>
+      <span class="chip">${esc(t("rules_bench_chip"))}</span>
     </div>
-    <div class="breadth-bar" title="${esc(t("breadth_up"))} ${adv} / ${esc(t("breadth_flat"))} ${flat} / ${esc(t("breadth_down"))} ${dec}">
-      <span style="width:${advW.toFixed(1)}%;background:var(--up)"></span>
-      <span style="width:${flatW.toFixed(1)}%;background:var(--muted);opacity:0.45"></span>
-      <span style="width:${decW.toFixed(1)}%;background:var(--down)"></span>
+    ${cnPulseHtml}
+    <div class="mkt-snap-list">${rowsHtml}</div>
+    <div class="small dim" style="margin-top:auto;padding-top:8px;border-top:1px dashed var(--border);">
+      ${esc(t("snap_note"))}
     </div>
-    <div class="breadth-meta"><span>${esc(t("breadth_up"))} ${adv} (${Number(reg.advance_ratio_pct || 0).toFixed(1)}%)</span><span>${esc(t("breadth_flat"))} ${flat}</span><span>${esc(t("breadth_down"))} ${dec}</span></div>
-    ${renderReturnDistSvg(reg.return_distribution)}
-    <div class="cn-stat-2x2">
-      <div class="mini-stat">
-        <div class="lbl">${esc(t("stat_luld"))}</div>
-        <div class="val"><span class="up">${reg.non_st_limit_up_count ?? 0}</span> / <span class="down">${reg.non_st_limit_down_count ?? 0}</span></div>
-        <div class="sub">${esc(t("stat_luld_sub", { up: reg.one_price_limit_up_count ?? 0, dn: reg.one_price_limit_down_count ?? 0 }))}</div>
-      </div>
-      <div class="mini-stat">
-        <div class="lbl">${esc(t("stat_seal"))}</div>
-        <div class="val">${seal} · <span class="small">${esc(amtVal)}</span></div>
-        <div class="sub">${esc(t("stat_seal_sub", { broken: reg.non_st_broken_board_count ?? 0, streak: reg.max_consecutive_limit_up ?? 0 }))}</div>
-      </div>
-      <div class="mini-stat">
-        <div class="lbl">${esc(t("stat_prevlu"))}</div>
-        <div class="val">${pct(reg.prev_limit_up_avg_return_pct)}</div>
-        <div class="sub">${t("stat_prevlu_sub", { n: reg.prev_limit_up_count ?? 0, win: sharePct(reg.prev_limit_up_win_rate_pct) })}</div>
-      </div>
-      <div class="mini-stat">
-        <div class="lbl">${esc(t("stat_prom"))}</div>
-        <div class="val">${pct(reg.prev_limit_up_open_premium_pct)}</div>
-        <div class="sub">${t("stat_prom_sub", { n: reg.prev_limit_up_promoted_count ?? 0, rate: sharePct(reg.prev_limit_up_promotion_rate_pct) })}</div>
-      </div>
-    </div>
-    <div>
-      <div class="small dim" style="margin-bottom:6px;">${esc(t("ladder_title"))}</div>
-      ${ladderHtml}
-    </div>
-    ${histHtml}
   `;
 }
 
