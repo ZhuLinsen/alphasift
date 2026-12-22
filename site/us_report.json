@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "object": "MarketDigest",
-  "trade_date": "2026-12-21",
+  "trade_date": "2026-12-22",
   "market": "us",
   "markets": [
     "us"
   ],
   "detail_url": "",
-  "generated_at": "2026-12-21T22:34:55.624320+00:00",
+  "generated_at": "2026-12-22T22:34:50.219374+00:00",
   "strategy_display_names": {
     "balanced_alpha": "均衡多因子",
     "blue_chip_income": "蓝筹收益质量",
@@ -27,36 +27,36 @@
       "market": "us",
       "market_name": "美股",
       "benchmark": "S&P 500 (SPY)",
-      "trade_date": "2026-12-21",
+      "trade_date": "2026-12-22",
       "strategy_count": 2,
       "strategies": [
         {
-          "run_id": "714feb7f6015",
+          "run_id": "0f0a1390ae59",
           "strategy": "global_value",
           "display_name": "全球低估值",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-12-21T22:34:25.684308+00:00",
+          "created_at": "2026-12-22T22:34:36.474230+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "CTVA",
-              "name": "Corteva, Inc.",
-              "industry": "Basic Materials",
-              "price": 7.76,
-              "pe_ratio": 6.1,
-              "pb_ratio": 0.51,
-              "market_cap_yi": 51.8,
-              "final_score": 78.42,
-              "screen_score": 76.02,
-              "change_pct": 0.39,
+              "code": "BBD",
+              "name": "Banco Bradesco S.A.",
+              "industry": "Financial Services",
+              "price": 2.48,
+              "pe_ratio": 5.5,
+              "pb_ratio": 0.68,
+              "market_cap_yi": 276.9,
+              "final_score": 80.62,
+              "screen_score": 77.02,
+              "change_pct": -1.2,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "估值+流动性因子靠前",
+              "ranking_reason": "市值规模+估值因子靠前",
               "announcement_risk_flags": []
             },
             {
@@ -68,9 +68,9 @@
               "pe_ratio": 3.6,
               "pb_ratio": 0.78,
               "market_cap_yi": 126.5,
-              "final_score": 78.26,
-              "screen_score": 75.86,
-              "change_pct": 1.49,
+              "final_score": 80.17,
+              "screen_score": 77.77,
+              "change_pct": 0.0,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+估值因子靠前",
@@ -78,98 +78,98 @@
             },
             {
               "rank": 3,
-              "code": "PURR",
-              "name": "Hyperliquid Strategies Inc.",
-              "industry": "Financial Services",
-              "price": 8.01,
-              "pe_ratio": 3.3,
-              "pb_ratio": 0.64,
-              "market_cap_yi": 22.2,
-              "final_score": 78.12,
-              "screen_score": 74.52,
-              "change_pct": -1.84,
+              "code": "CTVA",
+              "name": "Corteva, Inc.",
+              "industry": "Basic Materials",
+              "price": 7.61,
+              "pe_ratio": 6.0,
+              "pb_ratio": 0.5,
+              "market_cap_yi": 50.8,
+              "final_score": 79.17,
+              "screen_score": 75.57,
+              "change_pct": -1.93,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "估值+超跌反转因子靠前",
+              "ranking_reason": "超跌反转+估值因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "TAP",
-              "name": "Molson Coors Beverage Company",
-              "industry": "Consumer Defensive",
-              "price": 36.48,
-              "pe_ratio": 8.0,
-              "pb_ratio": 0.66,
-              "market_cap_yi": 67.6,
-              "final_score": 78.11,
+              "code": "LNC",
+              "name": "Lincoln National Corporation",
+              "industry": "Financial Services",
+              "price": 38.89,
+              "pe_ratio": 2.4,
+              "pb_ratio": 0.83,
+              "market_cap_yi": 74.1,
+              "final_score": 76.91,
               "screen_score": 74.51,
-              "change_pct": -1.27,
+              "change_pct": 0.34,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+估值因子靠前",
+              "ranking_reason": "估值+低波稳健因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 5,
-              "code": "CMCSA",
-              "name": "Comcast Corporation",
-              "industry": "Communication Services",
-              "price": 26.23,
-              "pe_ratio": 8.0,
-              "pb_ratio": 1.01,
-              "market_cap_yi": 931.4,
-              "final_score": 75.12,
-              "screen_score": 73.92,
-              "change_pct": -1.47,
+              "code": "PBR-A",
+              "name": "Petróleo Brasileiro S.A. - Petrobras",
+              "industry": "Energy",
+              "price": 14.79,
+              "pe_ratio": 3.5,
+              "pb_ratio": 0.95,
+              "market_cap_yi": 1012.6,
+              "final_score": 76.68,
+              "screen_score": 74.28,
+              "change_pct": 0.75,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "市值规模+估值因子靠前",
               "announcement_risk_flags": []
             }
           ]
         },
         {
-          "run_id": "73384f4bf645",
+          "run_id": "c0081effa617",
           "strategy": "us_momentum_quality",
           "display_name": "US Momentum Quality",
           "market": "us",
           "track": "rules",
           "llm_ranked": false,
           "llm_market_view": "",
-          "created_at": "2026-12-21T22:34:25.733658+00:00",
+          "created_at": "2026-12-22T22:34:36.501880+00:00",
           "pick_count": 5,
           "degradation": [],
           "picks": [
             {
               "rank": 1,
-              "code": "FOXA",
-              "name": "Fox Corporation",
-              "industry": "Communication Services",
-              "price": 71.76,
-              "pe_ratio": 15.3,
-              "pb_ratio": 2.43,
-              "market_cap_yi": 407.5,
-              "final_score": 76.28,
-              "screen_score": 74.48,
-              "change_pct": 4.88,
+              "code": "EXE",
+              "name": "Expand Energy Corporation",
+              "industry": "Energy",
+              "price": 85.89,
+              "pe_ratio": 7.4,
+              "pb_ratio": 1.02,
+              "market_cap_yi": 198.4,
+              "final_score": 77.91,
+              "screen_score": 76.11,
+              "change_pct": 4.96,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "活跃度+流动性因子靠前",
+              "ranking_reason": "估值+活跃度因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 2,
-              "code": "TWLO",
-              "name": "Twilio Inc.",
-              "industry": "Technology",
-              "price": 178.33,
-              "pe_ratio": 21.5,
-              "pb_ratio": 3.01,
-              "market_cap_yi": 275.9,
-              "final_score": 76.17,
-              "screen_score": 74.37,
-              "change_pct": 5.58,
+              "code": "EQT",
+              "name": "EQT Corporation",
+              "industry": "Energy",
+              "price": 48.4,
+              "pe_ratio": 11.5,
+              "pb_ratio": 1.19,
+              "market_cap_yi": 302.8,
+              "final_score": 77.59,
+              "screen_score": 77.59,
+              "change_pct": 4.42,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+活跃度因子靠前",
@@ -177,33 +177,33 @@
             },
             {
               "rank": 3,
-              "code": "GM",
-              "name": "General Motors Company",
-              "industry": "Consumer Cyclical",
-              "price": 91.43,
-              "pe_ratio": 20.0,
-              "pb_ratio": 1.24,
-              "market_cap_yi": 771.3,
-              "final_score": 75.19,
-              "screen_score": 75.19,
-              "change_pct": 7.44,
+              "code": "AMRZ",
+              "name": "Amrize Ltd",
+              "industry": "Basic Materials",
+              "price": 45.22,
+              "pe_ratio": 20.3,
+              "pb_ratio": 1.9,
+              "market_cap_yi": 240.7,
+              "final_score": 76.14,
+              "screen_score": 76.14,
+              "change_pct": 4.34,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "活跃度+流动性因子靠前",
               "announcement_risk_flags": []
             },
             {
               "rank": 4,
-              "code": "CI",
-              "name": "The Cigna Group",
-              "industry": "Healthcare",
-              "price": 260.63,
-              "pe_ratio": 11.4,
-              "pb_ratio": 1.58,
-              "market_cap_yi": 686.8,
-              "final_score": 74.83,
-              "screen_score": 74.83,
-              "change_pct": 2.32,
+              "code": "NU",
+              "name": "Nu Holdings Ltd.",
+              "industry": "Financial Services",
+              "price": 13.12,
+              "pe_ratio": 16.4,
+              "pb_ratio": 4.43,
+              "market_cap_yi": 634.8,
+              "final_score": 75.79,
+              "screen_score": 75.79,
+              "change_pct": 1.94,
               "risk_level": "low",
               "risk_flags": [],
               "ranking_reason": "流动性+市值规模因子靠前",
@@ -211,19 +211,19 @@
             },
             {
               "rank": 5,
-              "code": "CMI",
-              "name": "Cummins Inc.",
+              "code": "PCAR",
+              "name": "PACCAR Inc",
               "industry": "Industrials",
-              "price": 440.11,
-              "pe_ratio": 18.4,
-              "pb_ratio": 4.53,
-              "market_cap_yi": 603.0,
-              "final_score": 72.64,
-              "screen_score": 72.64,
-              "change_pct": 1.59,
+              "price": 105.13,
+              "pe_ratio": 20.1,
+              "pb_ratio": 2.64,
+              "market_cap_yi": 553.5,
+              "final_score": 75.49,
+              "screen_score": 75.49,
+              "change_pct": 1.57,
               "risk_level": "low",
               "risk_flags": [],
-              "ranking_reason": "流动性+市值规模因子靠前",
+              "ranking_reason": "流动性+活跃度因子靠前",
               "announcement_risk_flags": []
             }
           ]
@@ -231,9 +231,9 @@
       ],
       "top_picks": [
         {
-          "code": "CTVA",
-          "name": "Corteva, Inc.",
-          "industry": "Basic Materials",
+          "code": "BBD",
+          "name": "Banco Bradesco S.A.",
+          "industry": "Financial Services",
           "strategy_count": 1,
           "strategies": [
             "global_value"
@@ -241,12 +241,12 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 78.42,
-          "price": 7.76,
-          "pe_ratio": 6.1,
-          "pb_ratio": 0.51,
-          "change_pct": 0.39,
-          "ranking_reason": "估值+流动性因子靠前"
+          "avg_final_score": 80.62,
+          "price": 2.48,
+          "pe_ratio": 5.5,
+          "pb_ratio": 0.68,
+          "change_pct": -1.2,
+          "ranking_reason": "市值规模+估值因子靠前"
         },
         {
           "code": "FIS",
@@ -259,16 +259,70 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 78.26,
+          "avg_final_score": 80.17,
           "price": 24.55,
           "pe_ratio": 3.6,
           "pb_ratio": 0.78,
-          "change_pct": 1.49,
+          "change_pct": 0.0,
           "ranking_reason": "流动性+估值因子靠前"
         },
         {
-          "code": "PURR",
-          "name": "Hyperliquid Strategies Inc.",
+          "code": "CTVA",
+          "name": "Corteva, Inc.",
+          "industry": "Basic Materials",
+          "strategy_count": 1,
+          "strategies": [
+            "global_value"
+          ],
+          "strategy_display_names": [
+            "全球低估值"
+          ],
+          "avg_final_score": 79.17,
+          "price": 7.61,
+          "pe_ratio": 6.0,
+          "pb_ratio": 0.5,
+          "change_pct": -1.93,
+          "ranking_reason": "超跌反转+估值因子靠前"
+        },
+        {
+          "code": "EXE",
+          "name": "Expand Energy Corporation",
+          "industry": "Energy",
+          "strategy_count": 1,
+          "strategies": [
+            "us_momentum_quality"
+          ],
+          "strategy_display_names": [
+            "US Momentum Quality"
+          ],
+          "avg_final_score": 77.91,
+          "price": 85.89,
+          "pe_ratio": 7.4,
+          "pb_ratio": 1.02,
+          "change_pct": 4.96,
+          "ranking_reason": "估值+活跃度因子靠前"
+        },
+        {
+          "code": "EQT",
+          "name": "EQT Corporation",
+          "industry": "Energy",
+          "strategy_count": 1,
+          "strategies": [
+            "us_momentum_quality"
+          ],
+          "strategy_display_names": [
+            "US Momentum Quality"
+          ],
+          "avg_final_score": 77.59,
+          "price": 48.4,
+          "pe_ratio": 11.5,
+          "pb_ratio": 1.19,
+          "change_pct": 4.42,
+          "ranking_reason": "流动性+活跃度因子靠前"
+        },
+        {
+          "code": "LNC",
+          "name": "Lincoln National Corporation",
           "industry": "Financial Services",
           "strategy_count": 1,
           "strategies": [
@@ -277,66 +331,12 @@
           "strategy_display_names": [
             "全球低估值"
           ],
-          "avg_final_score": 78.12,
-          "price": 8.01,
-          "pe_ratio": 3.3,
-          "pb_ratio": 0.64,
-          "change_pct": -1.84,
-          "ranking_reason": "估值+超跌反转因子靠前"
-        },
-        {
-          "code": "TAP",
-          "name": "Molson Coors Beverage Company",
-          "industry": "Consumer Defensive",
-          "strategy_count": 1,
-          "strategies": [
-            "global_value"
-          ],
-          "strategy_display_names": [
-            "全球低估值"
-          ],
-          "avg_final_score": 78.11,
-          "price": 36.48,
-          "pe_ratio": 8.0,
-          "pb_ratio": 0.66,
-          "change_pct": -1.27,
-          "ranking_reason": "流动性+估值因子靠前"
-        },
-        {
-          "code": "FOXA",
-          "name": "Fox Corporation",
-          "industry": "Communication Services",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 76.28,
-          "price": 71.76,
-          "pe_ratio": 15.3,
-          "pb_ratio": 2.43,
-          "change_pct": 4.88,
-          "ranking_reason": "活跃度+流动性因子靠前"
-        },
-        {
-          "code": "TWLO",
-          "name": "Twilio Inc.",
-          "industry": "Technology",
-          "strategy_count": 1,
-          "strategies": [
-            "us_momentum_quality"
-          ],
-          "strategy_display_names": [
-            "US Momentum Quality"
-          ],
-          "avg_final_score": 76.17,
-          "price": 178.33,
-          "pe_ratio": 21.5,
-          "pb_ratio": 3.01,
-          "change_pct": 5.58,
-          "ranking_reason": "流动性+活跃度因子靠前"
+          "avg_final_score": 76.91,
+          "price": 38.89,
+          "pe_ratio": 2.4,
+          "pb_ratio": 0.83,
+          "change_pct": 0.34,
+          "ranking_reason": "估值+低波稳健因子靠前"
         }
       ]
     }
@@ -347,6 +347,6 @@
     "errors": []
   },
   "degradation": [],
-  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-21)｜美股**\n- **美股**（2 组策略 · 2026-12-21）：CTVA Corteva,(78.4分)、FIS Fidelity(78.3分)、PURR Hyperliq(78.1分)\n注：量化形态观测与回测基准，非投资建议。",
-  "im_card_chars": 150
+  "im_card_markdown": "**AlphaSift 全球市场盘后精选 (2026-12-22)｜美股**\n- **美股**（2 组策略 · 2026-12-22）：BBD Banco Br(80.6分)、FIS Fidelity(80.2分)、CTVA Corteva,(79.2分)\n注：量化形态观测与回测基准，非投资建议。",
+  "im_card_chars": 149
 }
