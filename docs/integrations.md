@@ -80,7 +80,24 @@ print("Shortlist for deep agent debate:", clean_tickers)
 
 ## 3. 1-Minute LLM Provider Templates (`.env`)
 
-AlphaSift calls any OpenAI-compatible `/chat/completions` endpoint using standard `urllib` (zero heavyweight SDK dependencies). All L2 AI features are **strictly optional** — deterministic screening, pattern replay, and `alphasift ui` work with zero keys.
+AlphaSift calls OpenAI-compatible `/chat/completions` endpoints using `requests`. All L2 AI features are **strictly optional** — deterministic screening, pattern replay, and `alphasift ui` work with zero keys.
+
+### Amazon Bedrock
+
+Leave `LLM_MODEL` unset to use the first channel model for ranking and daily briefs.
+
+```env
+LLM_CHANNELS=primary
+LLM_PRIMARY_PROTOCOL=bedrock-runtime
+LLM_PRIMARY_MODELS=us.openai.gpt-5.4
+AWS_REGION=us-east-1
+AWS_BEARER_TOKEN_BEDROCK=your-bedrock-api-key
+```
+
+For Mantle, change the protocol to `bedrock-mantle` and the model to `openai.gpt-5.4`.
+For IAM, install `pip install 'alphasift[bedrock]'` and set `LLM_PRIMARY_AUTH=sigv4`.
+This uses the process's AWS credentials, including the selected `AWS_PROFILE`.
+See [configuration](configuration.md#amazon-bedrock) for key precedence and model selection.
 
 ### DeepSeek
 

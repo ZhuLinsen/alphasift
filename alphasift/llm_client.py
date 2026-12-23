@@ -4,12 +4,15 @@ import logging
 import os
 import re
 from dataclasses import dataclass, field
+from functools import partial
 from http import HTTPStatus
+from typing import Any
 
 from urllib.parse import quote, urlsplit
 
 import requests
 
+from alphasift import bedrock
 from alphasift.jsonutil import finite_float, safe_int
 
 logger = logging.getLogger(__name__)
@@ -96,10 +99,13 @@ class LLMAttempt:
     base_url: str = field(repr=False)
     model: str
     api_key: str = field(repr=False)
+    route: bedrock.BedrockRoute | None = None
 
 
 def normalize_model(model: str, protocol: str = "openai") -> str:
     model = str(model or "").strip()
+    if protocol in bedrock.PROTOCOLS:
+        return f"{protocol}/{model}"
     if protocol == "openrouter" and not model.startswith("openrouter/"):
         return f"openrouter/{model}"
     if "/" in model:
@@ -146,6 +152,10 @@ def configuration_error(channels: list[dict[str, object]]) -> str:
         if not isinstance(channel, dict):
             continue
         proto = str(channel.get("protocol") or "openai").strip().lower() or "openai"
+        if proto in bedrock.PROTOCOLS:
+            if error := bedrock.configuration_error(channel):
+                return error
+            continue
         if proto not in _CHANNEL_PROTOCOLS:
             return (
                 "Unsupported LLM channel protocol. Set LLM_<NAME>_PROTOCOL=openai and "
@@ -165,6 +175,8 @@ def build_attempts(
 ) -> list[LLMAttempt]:
     """Try the primary model, remaining channel models, then direct fallbacks."""
     primary_provider, primary_name = split_model(model)
+    if bedrock.is_channel_model(model, channels):
+        primary_provider, _, primary_name = model.partition("/")
     clean_api_key = str(api_key or "").strip()
     clean_base_url = str(base_url or "").strip()
     primary_keys = gateway_api_keys(primary_provider)
@@ -174,6 +186,10 @@ def build_attempts(
         primary_keys = [clean_api_key]
 
     def direct_attempts(candidate: str) -> list[LLMAttempt]:
+        if bedrock.is_channel_model(candidate, channels):
+            # The channel owns both routing and authentication. Never replay it
+            # against an ambient OpenAI endpoint after a failed AWS request.
+            return []
         provider, name = split_model(candidate)
         same_provider = provider == primary_provider
         url = gateway_base_url(provider, clean_base_url if same_provider else "")
@@ -195,6 +211,15 @@ def build_attempts(
         models = channel.get("models")
         channel_keys = channel.get("api_keys")
         channel_url = str(channel.get("base_url") or "")
+        if protocol in bedrock.PROTOCOLS:
+            if error := bedrock.configuration_error(channel):
+                raise LLMClientError(error)
+            route = bedrock.BedrockRoute(protocol, str(channel["region"]), str(channel["auth"]))
+            keys_for_route = channel_keys if isinstance(channel_keys, list) and channel_keys else [""]
+            for name in models if isinstance(models, list) else []:
+                target = primary_channels if normalize_model(name, protocol) == model else remaining_channels
+                target.extend(LLMAttempt(route.base_url(name), name, key, route) for key in keys_for_route)
+            continue
         for value in models if isinstance(models, list) else []:
             cleaned_value = str(value or "").strip() if value is not None else ""
             if not cleaned_value:
@@ -217,7 +242,8 @@ def build_attempts(
                 # Custom third-party channel URL without explicit channel keys must NOT
                 # receive unrelated provider gateway keys by ambient inheritance.
                 keys = [""]
-            target = primary_channels if name == primary_name else remaining_channels
+            is_primary = name == primary_name and primary_provider not in bedrock.PROTOCOLS
+            target = primary_channels if is_primary else remaining_channels
             target.extend(LLMAttempt(url, name, key) for key in keys if name)
 
     attempts = [*primary_channels, *direct_attempts(model), *remaining_channels]
@@ -256,6 +282,8 @@ def supports_reasoning_effort(attempt: LLMAttempt) -> bool:
     """Return True when endpoint/model expects or supports OpenAI ``reasoning_effort``."""
     url_l = str(attempt.base_url or "").lower()
     model_l = str(attempt.model or "").lower()
+    if attempt.route:
+        return bedrock.is_gpt(model_l)
     if "generativelanguage.googleapis.com" in url_l and ("gemini-2.5" in model_l or "gemini-3" in model_l):
         return True
     return model_l.startswith(("o1", "o3", "o4", "gpt-5"))
@@ -278,21 +306,33 @@ def complete(
     eff_temperature = 0.2 if parsed_temp is None else min(max(parsed_temp, 0.0), 2.0)
     parsed_timeout = finite_float(timeout)
     eff_timeout = parsed_timeout if (parsed_timeout is not None and parsed_timeout > 0.0) else 60.0
-    payload: dict[str, object] = {
+    payload: dict[str, Any] = {
         "model": attempt.model,
         "messages": messages,
-        "temperature": eff_temperature,
     }
+    hosted_gpt = attempt.route is not None and bedrock.is_gpt(attempt.model)
+    gpt_oss = attempt.route is not None and bedrock.is_gpt_oss(attempt.model)
+    if not hosted_gpt:
+        payload["temperature"] = eff_temperature
     eff_tokens: int | None = None
     parsed_tokens = safe_int(max_tokens, default=0)
     if parsed_tokens > 0:
         eff_tokens = parsed_tokens
-        payload["max_tokens"] = eff_tokens
+        payload["max_completion_tokens" if hosted_gpt else "max_tokens"] = eff_tokens
     if isinstance(reasoning_effort, str) and (eff_effort := reasoning_effort.strip()) and supports_reasoning_effort(attempt):
         payload["reasoning_effort"] = eff_effort
+    # GPT-OSS can return HTTP 200 with broken JSON in json_object mode.
+    # Use the same prompt and validation as our normal JSON-mode fallback.
+    if gpt_oss and response_format == {"type": "json_object"}:
+        response_format = None
     if response_format is not None:
         payload["response_format"] = response_format
-    headers = {"Authorization": f"Bearer {attempt.api_key}"} if attempt.api_key else {}
+    options: dict[str, Any] = {}
+    headers = {}
+    if attempt.route:
+        options["auth"] = partial(attempt.route.authorize, model=attempt.model, key=attempt.api_key)
+    elif attempt.api_key:
+        headers["Authorization"] = f"Bearer {attempt.api_key}"
     try:
         response = requests.post(
             f"{endpoint_base}/chat/completions",
@@ -300,18 +340,21 @@ def complete(
             json=payload,
             timeout=eff_timeout,
             allow_redirects=False,
+            **options,
         )
     except requests.RequestException as exc:
         # Requests can wrap a body read timeout in ConnectionError or ChunkedEncodingError.
         if isinstance(exc, requests.Timeout) or "timed out" in str(exc).lower():
             raise LLMClientError("LLM request timed out", timed_out=True) from None
         raise LLMClientError("LLM HTTP request failed") from None
+    except bedrock.BedrockAuthError as exc:
+        raise LLMClientError(str(exc)) from None
 
     status = safe_int(getattr(response, "status_code", 0), default=0)
     if not silent:
         logger.debug("LLM HTTP status %d", status)
     if not 200 <= status < 300:
-        raise _response_error(response, check_json_mode=response_format is not None, api_key=attempt.api_key)
+        raise _response_error(response, check_json_mode=response_format is not None, attempt=attempt)
 
     try:
         choice = response.json()["choices"][0]
@@ -319,6 +362,8 @@ def complete(
         if not isinstance(message, dict) or ("content" not in message and "reasoning_content" not in message):
             raise KeyError("content")
         content = message.get("content")
+        if gpt_oss and isinstance(content, str):
+            content = bedrock.answer_text(content)
     except (ValueError, KeyError, IndexError, TypeError):
         raise LLMClientError("Invalid LLM chat completion response", status_code=status) from None
     if content is None or isinstance(content, str):
@@ -371,7 +416,7 @@ def _provider_reason(response: requests.Response, api_key: str) -> str:
     return _SECRET_LIKE.sub("***", reason)[:180]
 
 
-def _response_error(response: requests.Response, *, check_json_mode: bool, api_key: str = "") -> LLMClientError:
+def _response_error(response: requests.Response, *, check_json_mode: bool, attempt: LLMAttempt) -> LLMClientError:
     status = response.status_code
     timed_out = status in (408, 504)
     # Error bodies can echo credentials and prompts: classify on the raw text, but only
@@ -391,6 +436,10 @@ def _response_error(response: requests.Response, *, check_json_mode: bool, api_k
         message = f"LLM HTTP {status}"
     if rejected:
         message += " (response_format rejected)"
-    elif reason := _provider_reason(response, api_key):
+    elif attempt.route and attempt.route.auth == "sigv4":
+        # Signature errors can quote the signed request and session token.
+        if status in (401, 403):
+            message += " (check AWS credentials and Bedrock permissions)"
+    elif reason := _provider_reason(response, attempt.api_key):
         message += f": {reason}"
     return LLMClientError(message, status_code=status, timed_out=timed_out, json_mode_rejected=rejected)

@@ -34,7 +34,7 @@ TUSHARE_TOKEN=...
 | `LLM_MODEL` | 推荐 | 主模型，格式 `provider/model` | `gemini/gemini-3.8-flash` |
 | `LLM_FALLBACK_MODELS` | 否 | 备选模型，逗号分隔 | 默认主模型时为 `gemini/gemini-4-hydrogen` |
 | `LLM_CHANNELS` | 否 | 多渠道配置，配合 `LLM_{NAME}_*` 使用 | - |
-| `GEMINI_API_KEY` / `GEMINI_API_KEYS` / `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` | LLM 排序时至少一种 | 供应商 API Key | - |
+| `GEMINI_API_KEY` / `GEMINI_API_KEYS` / `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` | 按供应商选择 | 供应商 API Key，Bedrock 见[下文](#amazon-bedrock) | - |
 | `OPENAI_BASE_URL` / `OLLAMA_API_BASE` | 否 | OpenAI 兼容接口或 Ollama 地址 | - |
 | `LLM_API_KEY` | 否 | 显式 API Key，会优先覆盖供应商 key | - |
 | `LLM_BASE_URL` | 否 | 显式自定义 API 地址 | - |
@@ -127,6 +127,27 @@ LLM_BACKUP_BASE_URL=https://api.openai.com/v1
 LLM_BACKUP_API_KEY=your_openai_key
 LLM_BACKUP_MODELS=gpt-4o-mini
 ```
+
+### Amazon Bedrock
+
+选股排序和 AI 日报共用 [Chat Completions](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html) 非流式文本接口。以下配置使用 Runtime 和美国跨区域推理配置文件。先确认账号有权在目标区域调用该模型。
+
+```env
+LLM_CHANNELS=primary
+LLM_PRIMARY_PROTOCOL=bedrock-runtime
+LLM_PRIMARY_MODELS=us.openai.gpt-5.4
+AWS_REGION=us-east-1
+AWS_BEARER_TOKEN_BEDROCK=your-bedrock-api-key
+```
+
+- **API Key**：默认 `LLM_PRIMARY_AUTH=bearer`，无需安装 AWS SDK。按 `LLM_PRIMARY_API_KEYS`、`LLM_PRIMARY_API_KEY`、`AWS_BEARER_TOKEN_BEDROCK` 的顺序选用密钥。缺少或拒绝密钥时不会自动借用主机 IAM 身份。
+- **SigV4**：运行 `pip install 'alphasift[bedrock]'`（源码安装用 `pip install -e '.[bedrock]'`），移除渠道密钥，设置 `LLM_PRIMARY_AUTH=sigv4`。此时忽略环境中的 Bedrock API Key，使用 Botocore 凭证链。可用 `AWS_PROFILE` 选择配置文件，SSO 用户需先在终端完成 `aws sso login --profile <profile>`。能触发 AI 任务的用户会共用运行进程的身份和额度，请限制访问。
+- **区域与地址**：优先使用 `AWS_REGION`，其次是 `AWS_DEFAULT_REGION`。客户端根据区域生成 AWS 公网地址，不接受渠道 `BASE_URL`，也不使用全局 `LLM_BASE_URL`、`LLM_API_KEY` 或 OpenAI 凭证。自建代理请继续使用 `openai` 渠道。
+- **模型与回退**：示例中留空 `LLM_MODEL`，按 `LLM_PRIMARY_MODELS` 的顺序尝试原始模型 ID（逗号分隔）。使用 Mantle 时同时改为 `LLM_PRIMARY_PROTOCOL=bedrock-mantle` 和 `LLM_PRIMARY_MODELS=openai.gpt-5.4`。请按[模型卡](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html)选择对应接口的 ID。GPT-5/6 使用 `max_completion_tokens`，不发送温度。GPT-OSS 通过提示词请求 JSON 并沿用本地校验，避免 `json_object` 模式返回损坏的 JSON。
+
+`alphasift doctor radar` 只检查本地配置，不验证 AWS 权限。`alphasift screen balanced_alpha --max-output 3` 有候选时会向 AWS 发送候选信息及上下文，调用会产生费用。可加 `--no-llm` 只跑规则。
+
+### 加载外部配置
 
 CLI 也支持显式加载外部 `.env`，可重复传入：
 
