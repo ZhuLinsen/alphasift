@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- LLM 排序和 AI 日报支持 [Amazon Bedrock 渠道](configuration.md#amazon-bedrock)。API Key 模式沿用现有 HTTP 客户端，使用 AWS SigV4 时才需安装 `alphasift[bedrock]`。
+
 ## v0.5.0 (2026-12-09)
 
 - **Security (Workbench HTTP API DNS Rebinding & Path Disclosure Fix — PR #83, reported by `Redheart9724`)**：

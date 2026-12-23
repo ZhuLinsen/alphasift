@@ -53,6 +53,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+bedrock = ["botocore>=1.34"]
 dev = ["pytest", "ruff"]
 
 [project.urls]

@@ -194,7 +194,7 @@ AlphaSift 支持多渠道与标准模型环境变量：
 - `DEEPSEEK_API_KEY`
 - `OLLAMA_API_BASE`
 
-显式变量 `LLM_API_KEY`、`LLM_BASE_URL` 优先级最高。
+直连网关优先使用显式变量 `LLM_API_KEY`、`LLM_BASE_URL`。[Amazon Bedrock 渠道](configuration.md#amazon-bedrock)单独使用区域和 AWS 认证配置。
 
 ## 风险覆盖层
 

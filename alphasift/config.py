@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from alphasift import bedrock
 from alphasift.llm_client import (
     DEFAULT_LLM_MAX_TOKENS,
     gateway_api_keys,
@@ -208,7 +209,7 @@ class Config:
     llm_model: str = DEFAULT_LLM_MODEL
     llm_base_url: str = ""
     llm_fallback_models: list[str] = field(default_factory=list)
-    llm_channels: list[dict[str, object]] = field(default_factory=list)
+    llm_channels: list[dict[str, object]] = field(default_factory=list, repr=False)
     llm_context: str = ""
     llm_candidate_context_enabled: bool = False
     llm_candidate_context_max_candidates: int = 8
@@ -358,8 +359,9 @@ class Config:
         has_channels_with_models = any(
             bool(ch.get("models"))
             and (
-                str(ch.get("protocol") or "").strip().lower() == "ollama"
-                or any(str(k).strip() for k in (ch.get("api_keys") or []))
+                ch.get("protocol") in bedrock.PROTOCOLS
+                or str(ch.get("protocol") or "").strip().lower() == "ollama"
+                or (isinstance(keys := ch.get("api_keys"), list) and any(str(k).strip() for k in keys))
                 or bool(api_key)
                 or bool(gateway_api_keys(str(ch.get("protocol") or "").strip().lower()))
             )
@@ -376,6 +378,7 @@ class Config:
         _load_env_file()
         channels = _parse_llm_channels_env()
         llm_model = _resolve_llm_model(channels)
+        bedrock_primary = bedrock.is_channel_model(llm_model, channels)
         data_dir = default_data_dir()
         fallback_snapshot_path = _resolve_fallback_snapshot_path(data_dir)
         daily_history_cache_dir = (
@@ -389,9 +392,9 @@ class Config:
             or data_dir / "industry_provider_cache"
         )
         return cls(
-            llm_api_key=_resolve_llm_api_key(llm_model),
+            llm_api_key="" if bedrock_primary else _resolve_llm_api_key(llm_model),
             llm_model=llm_model,
-            llm_base_url=_resolve_llm_base_url(llm_model),
+            llm_base_url="" if bedrock_primary else _resolve_llm_base_url(llm_model),
             llm_fallback_models=_resolve_llm_fallback_models(llm_model),
             llm_channels=channels,
             llm_context=os.getenv("LLM_CONTEXT", ""),
@@ -667,7 +670,7 @@ def _clean_env(name: str) -> str:
 
 
 def _parse_llm_channels_env() -> list[dict[str, object]]:
-    channels = []
+    channels: list[dict[str, object]] = []
     for raw_name in _parse_csv_env("LLM_CHANNELS", []):
         name = raw_name.strip()
         if not name:
@@ -678,14 +681,22 @@ def _parse_llm_channels_env() -> list[dict[str, object]]:
             _parse_csv_env(f"LLM_{key}_API_KEYS", [])
             or _parse_csv_env(f"LLM_{key}_API_KEY", [])
         )
-        channels.append({
+        protocol = _clean_env(f"LLM_{key}_PROTOCOL").lower() or "openai"
+        channel: dict[str, object] = {
             "name": name.lower(),
-            "protocol": _clean_env(f"LLM_{key}_PROTOCOL").lower() or "openai",
+            "protocol": protocol,
             "base_url": _clean_env(f"LLM_{key}_BASE_URL"),
             "api_keys": api_keys,
             "models": _parse_csv_env(f"LLM_{key}_MODELS", []),
             "enabled": enabled,
-        })
+        }
+        if enabled and protocol in bedrock.PROTOCOLS:
+            auth = _clean_env(f"LLM_{key}_AUTH").lower() or "bearer"
+            channel["auth"] = auth
+            channel["region"] = _clean_env("AWS_REGION") or _clean_env("AWS_DEFAULT_REGION")
+            if auth == "bearer" and not api_keys and (token := _clean_env("AWS_BEARER_TOKEN_BEDROCK")):
+                channel["api_keys"] = [token]
+        channels.append(channel)
     return [channel for channel in channels if channel["enabled"]]
 
 

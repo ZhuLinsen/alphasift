@@ -166,6 +166,8 @@ jobs:
           TUSHARE_FLOW_TOKEN: ${{ steps.session.outputs.session == 'asia' && vars.LLM_CANDIDATE_CONTEXT_TUSHARE_FALLBACK == 'true' && secrets.TUSHARE_FLOW_TOKEN || '' }}
           SESSION: ${{ steps.session.outputs.session }}
           MARKETS: ${{ steps.session.outputs.markets }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
@@ -288,6 +290,8 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           ALPHASIFT_ENABLE_PAGES: ${{ vars.ALPHASIFT_ENABLE_PAGES }}
           ALPHASIFT_DASHBOARD_URL: ${{ vars.ALPHASIFT_DASHBOARD_URL }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
