@@ -1,0 +1,30 @@
+{
+  "schema_version": 3,
+  "run_id": "13475d08af1b",
+  "strategy": "shrink_pullback",
+  "market": "cn",
+  "strategy_version": "1.1",
+  "strategy_category": "trend",
+  "created_at": "2026-12-23T10:33:05.435848+00:00",
+  "picks": 5,
+  "snapshot_count": 5576,
+  "after_filter_count": 41,
+  "snapshot_source": "em_datacenter",
+  "source_error_count": 0,
+  "source_errors": [],
+  "degradation_count": 0,
+  "degradation": [],
+  "llm_ranked": false,
+  "llm_coverage": null,
+  "daily_enriched": true,
+  "daily_enrich_count": 2144,
+  "daily_source_counts": {
+    "pack": 2144
+  },
+  "daily_quality_flag_counts": {},
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "path": "track/data/runs/13475d08af1b.json",
+  "report_path": "track/data/runs/13475d08af1b.md"
+}

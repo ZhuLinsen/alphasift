@@ -1,0 +1,505 @@
+{
+  "strategy": "volume_breakout",
+  "market": "cn",
+  "strategy_version": "1.2",
+  "strategy_category": "trend",
+  "snapshot_count": 5576,
+  "after_filter_count": 3,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "603344",
+      "name": "星德胜",
+      "final_score": 64.21,
+      "screen_score": 54.01674340933333,
+      "llm_score": 75.0,
+      "ranking_reason": "PE为正基本面更扎实，信号分72且突破动量最强",
+      "risk_summary": "近60日跌幅仍较大，突破上方存在套牢盘压制",
+      "price": 20.07,
+      "change_pct": 6.19,
+      "amount": 161700620.0,
+      "total_mv": 3904236769.0,
+      "turnover_rate": 15.12,
+      "volume_ratio": 3.45,
+      "pe_ratio": 27.52099921,
+      "pb_ratio": 1.76441209,
+      "industry": "电机",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -15.8491,
+      "signal_score": 72.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "bullish",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 3.2939,
+      "range_20d_pct": 27.2784,
+      "volume_ratio_20d": 4.1146,
+      "body_pct": 6.9259,
+      "pullback_to_ma20_pct": 10.5054,
+      "consolidation_days_20d": 10,
+      "volatility_20d_pct": 46.0939,
+      "max_drawdown_20d_pct": -6.5601,
+      "atr_20_pct": 4.0384,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 90.375,
+        "liquidity": 33.3333,
+        "momentum": 71.1854,
+        "reversal": 5.0,
+        "activity": 52.7511,
+        "stability": 51.3377,
+        "size": 66.6667,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.8,
+      "llm_sector": "电机",
+      "llm_theme": "汽配与电机",
+      "llm_tags": [
+        "趋势",
+        "价值",
+        "sector:电机",
+        "theme:汽配与电机",
+        "style_fit:突破形态健康且无亏损红旗，契合突破策略"
+      ],
+      "llm_catalysts": [
+        "汽车产业链拉动",
+        "机构调研催化"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "横盘整理后MACD呈多头，估值健康且反弹实体饱满",
+      "llm_style_fit": "突破形态健康且无亏损红旗，契合突破策略",
+      "llm_watch_items": [
+        "MA20支撑有效性",
+        "量能持续性"
+      ],
+      "llm_invalidators": [
+        "跌破MA20均线",
+        "成交额快速萎缩"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "600843",
+      "name": "上工申贝",
+      "final_score": 44.802,
+      "screen_score": 60.00333940266666,
+      "llm_score": 35.0,
+      "ranking_reason": "整理充分度高且量比突出，但PE为负限制估值溢价",
+      "risk_summary": "业绩持续亏损，高位直线拉升易现冲高回落; 触发红线上限(35): 亏损",
+      "price": 6.77,
+      "change_pct": 4.96,
+      "amount": 251586608.0,
+      "total_mv": 4828137070.0,
+      "turnover_rate": 7.74,
+      "volume_ratio": 7.28,
+      "pe_ratio": -21.85579154,
+      "pb_ratio": 1.84617705,
+      "industry": "专用设备",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -2.1676,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 2.4206,
+      "range_20d_pct": 24.7803,
+      "volume_ratio_20d": 4.5492,
+      "body_pct": 5.6162,
+      "pullback_to_ma20_pct": 6.2544,
+      "consolidation_days_20d": 17,
+      "volatility_20d_pct": 41.4878,
+      "max_drawdown_20d_pct": -5.1005,
+      "atr_20_pct": 3.6632,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 48.5625,
+        "liquidity": 66.6667,
+        "momentum": 63.3542,
+        "reversal": 5.0,
+        "activity": 61.9405,
+        "stability": 37.2,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.75,
+      "llm_sector": "专用设备",
+      "llm_theme": "机器人概念",
+      "llm_tags": [
+        "事件",
+        "流动性",
+        "sector:专用设备",
+        "theme:机器人概念",
+        "style_fit:放量突破形态达标，但需警惕纯情绪炒作"
+      ],
+      "llm_catalysts": [
+        "机器人板块联动",
+        "现金管理进展"
+      ],
+      "llm_risks": [
+        "业绩亏损",
+        "red_flag_capped"
+      ],
+      "llm_thesis": "横盘整理17天充分，量比超7倍且受机器人情绪共振",
+      "llm_style_fit": "放量突破形态达标，但需警惕纯情绪炒作",
+      "llm_watch_items": [
+        "板块联动效应",
+        "涨停封板强度"
+      ],
+      "llm_invalidators": [
+        "机器人概念退潮",
+        "回踩跌破横盘上轨"
+      ],
+      "risk_score": 45.0,
+      "risk_level": "medium",
+      "risk_penalty": 5.4,
+      "risk_flags": [
+        "red_flag_capped",
+        "negative_or_invalid_pe",
+        "业绩亏损"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项；风险: 业绩亏损、red_flag_capped"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 0.2
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "业绩亏损",
+            "red_flag_capped"
+          ],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "600152",
+      "name": "维科技术",
+      "final_score": 44.7726,
+      "screen_score": 61.287674008,
+      "llm_score": 35.0,
+      "ranking_reason": "流动性充裕但PE大幅为负，突破实体幅度略逊",
+      "risk_summary": "PE达-36倍基本面薄弱，60日趋势严重偏弱; 触发红线上限(35): 亏损",
+      "price": 6.24,
+      "change_pct": 4.17,
+      "amount": 416586805.0,
+      "total_mv": 3301455300.0,
+      "turnover_rate": 12.34,
+      "volume_ratio": 6.85,
+      "pe_ratio": -36.04656147,
+      "pb_ratio": 2.05005694,
+      "industry": "电源设备",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": -20.8122,
+      "signal_score": 60.0,
+      "ma_bullish": false,
+      "price_above_ma20": true,
+      "macd_status": "neutral",
+      "rsi_status": "neutral",
+      "breakout_20d_pct": 0.8077,
+      "range_20d_pct": 24.5747,
+      "volume_ratio_20d": 5.7235,
+      "body_pct": 4.0,
+      "pullback_to_ma20_pct": 5.2632,
+      "consolidation_days_20d": 17,
+      "volatility_20d_pct": 42.5275,
+      "max_drawdown_20d_pct": -7.2607,
+      "atr_20_pct": 3.7901,
+      "daily_quality_score": 100.0,
+      "daily_quality_flags": "",
+      "daily_source": "pack",
+      "factor_scores": {
+        "value": 33.5625,
+        "liquidity": 100.0,
+        "momentum": 57.4182,
+        "reversal": 5.0,
+        "activity": 47.3316,
+        "stability": 36.61,
+        "size": 33.3333,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.7,
+      "llm_sector": "电源设备",
+      "llm_theme": "锂电与电源",
+      "llm_tags": [
+        "流动性",
+        "趋势",
+        "sector:电源设备",
+        "theme:锂电与电源",
+        "style_fit:横盘天数达标，但弱势下行结构压制持续性"
+      ],
+      "llm_catalysts": [
+        "新能源反弹",
+        "股东会决议"
+      ],
+      "llm_risks": [
+        "业绩大幅亏损",
+        "red_flag_capped"
+      ],
+      "llm_thesis": "17日横盘后放量突破均线，成交活跃度居前",
+      "llm_style_fit": "横盘天数达标，但弱势下行结构压制持续性",
+      "llm_watch_items": [
+        "五日线企稳情况",
+        "主力资金净流入"
+      ],
+      "llm_invalidators": [
+        "放量冲高回落",
+        "跌破6.0元整理平台"
+      ],
+      "risk_score": 45.0,
+      "risk_level": "medium",
+      "risk_penalty": 5.4,
+      "risk_flags": [
+        "red_flag_capped",
+        "negative_or_invalid_pe",
+        "业绩大幅亏损"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项；风险: 业绩大幅亏损、red_flag_capped"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": -0.6
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [
+            "业绩大幅亏损",
+            "red_flag_capped"
+          ],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "ca62f65c9a6e-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "大盘下跌中位-2.43%，候选池逆势放量突破，适合甄选质地扎实的反弹先锋",
+  "llm_selection_logic": "重点考量横盘整理充分度、放量突破实体强度及估值基本面抗风险能力",
+  "llm_portfolio_risk": "部分标的仍处于扣非亏损状态，缩量回调可能诱发假突破风险",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=3",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 3 candidates)"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": true,
+  "daily_enrich_count": 57,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [],
+  "saved_path": "track/data/runs/ca62f65c9a6e-ai.json",
+  "created_at": "2026-12-23T10:39:16.818250+00:00",
+  "portfolio_topic_exposure": {
+    "专用设备": {
+      "count": 1,
+      "share_pct": 33.33,
+      "codes": [
+        "600843"
+      ],
+      "overconcentrated": false
+    },
+    "新能源": {
+      "count": 1,
+      "share_pct": 33.33,
+      "codes": [
+        "600152"
+      ],
+      "overconcentrated": false
+    },
+    "电机": {
+      "count": 1,
+      "share_pct": 33.33,
+      "codes": [
+        "603344"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [],
+  "daily_source_counts": {
+    "pack": 57
+  },
+  "daily_quality_flag_counts": {},
+  "risk_control": {
+    "rank_weight": 0.4,
+    "candidate_count": 3,
+    "context_count": 3,
+    "flagged_codes": [],
+    "rules_codes": [
+      "600152",
+      "600843",
+      "603344"
+    ],
+    "picks": [
+      {
+        "code": "600152",
+        "name": "维科技术",
+        "price": 6.24,
+        "screen_score": 61.287674008,
+        "final_score": 58.2877,
+        "rank": 1
+      },
+      {
+        "code": "600843",
+        "name": "上工申贝",
+        "price": 6.77,
+        "screen_score": 60.00333940266666,
+        "final_score": 57.0033,
+        "rank": 2
+      },
+      {
+        "code": "603344",
+        "name": "星德胜",
+        "price": 20.07,
+        "screen_score": 54.01674340933333,
+        "final_score": 54.0167,
+        "rank": 3
+      }
+    ]
+  }
+}
