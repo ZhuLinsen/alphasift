@@ -3,7 +3,7 @@
 > Open-source multi-market quantitative stock screening engine, zero-dependency STDIO MCP server (15 tools), portable Agent Skill (`SKILL.md`), and public next-open T+5/T+10/T+20 paper track-record ledger across CN A-shares, US, HK, JP, KR, TW, and IN equities. Research and screening only — not investment advice or automated order execution.
 
 ## Live Status & Empirical Highlights
-- Live ledger snapshot: 761 logged runs across 33 trading days (latest: 2026-12-24); markets: cn, hk, jp, kr, tw, in, us.
+- Live ledger snapshot: 763 logged runs across 33 trading days (latest: 2026-12-24); markets: cn, hk, jp, kr, tw, in, us.
 - Zero-key deterministic screening: 12 auditable YAML strategies with 8-sector hard caps (`max_same_bucket: 1`) and 1-click local interactive workbench (`alphasift ui`).
 - Code-enforced AI red lines: optional LLM re-ranking injects live filings/news/fund-flow context and caps unresolved severe adverse filings at `llm_score <= 35` in Python.
 - Walk-forward candlestick falsification (`2026-02-27..2026-11-20`, 5,582 CN stocks, 180 sessions, `next_open`, 25bp cost, HAC/BH-FDR): `0/9` textbook candlestick setups pass unconditionally; even after out-of-sample H1->H2 regime + low-overhead (`<15%`) joint gating, `8/9` remain negative or zero-signal.
