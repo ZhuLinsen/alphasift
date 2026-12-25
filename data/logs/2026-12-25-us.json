@@ -1,0 +1,23 @@
+{
+  "session": "us",
+  "date": "2026-12-25",
+  "finished_at": "2026-12-25T22:34:32+00:00",
+  "entries": [
+    {
+      "market": "us",
+      "strategy": "global_value",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-24, benchmark 2026-12-24 < 2026-12-25)",
+      "seconds": 0.0
+    },
+    {
+      "market": "us",
+      "strategy": "us_momentum_quality",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-24, benchmark 2026-12-24 < 2026-12-25)",
+      "seconds": 0.0
+    }
+  ]
+}
