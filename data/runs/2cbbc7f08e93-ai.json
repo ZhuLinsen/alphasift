@@ -1,0 +1,778 @@
+{
+  "strategy": "blue_chip_income",
+  "market": "cn",
+  "strategy_version": "1.1",
+  "strategy_category": "income",
+  "snapshot_count": 5578,
+  "after_filter_count": 57,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "601939",
+      "name": "建设银行",
+      "final_score": 84.5623,
+      "screen_score": 79.2705482894737,
+      "llm_score": 88.0,
+      "ranking_reason": "优先股平稳派息，红利低波核心标的，市值与流动性因子顶格",
+      "risk_summary": "宏观息差持续收窄压力",
+      "price": 11.71,
+      "change_pct": 0.95,
+      "amount": 1886672612.0,
+      "total_mv": 3063340466885.0,
+      "turnover_rate": 1.68,
+      "volume_ratio": 1.11,
+      "pe_ratio": 8.61040348,
+      "pb_ratio": 0.83339422,
+      "industry": "银行",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 68.9846,
+        "liquidity": 96.4912,
+        "momentum": 59.5875,
+        "reversal": 48.65,
+        "activity": 87.1476,
+        "stability": 75.15,
+        "size": 100.0,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.88,
+      "llm_sector": "银行",
+      "llm_theme": "国有大行红利",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "流动性",
+        "sector:银行",
+        "theme:国有大行红利",
+        "style_fit:完全契合大市值红利防守偏好"
+      ],
+      "llm_catalysts": [
+        "股息派发",
+        "红利资金增配"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "低估值高股息龙头，防守配置价值极高",
+      "llm_style_fit": "完全契合大市值红利防守偏好",
+      "llm_watch_items": [
+        "净息差走势",
+        "资产质量"
+      ],
+      "llm_invalidators": [
+        "分红比例大幅调降"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "000001",
+      "name": "平安银行",
+      "final_score": 80.8711,
+      "screen_score": 80.9518025,
+      "llm_score": 80.0,
+      "ranking_reason": "PE仅5.4倍，PB不到0.5倍，稳定性因子表现突出且无利空公告",
+      "risk_summary": "银行板块资金短期净流出压力",
+      "price": 12.06,
+      "change_pct": 0.0,
+      "amount": 968212327.33,
+      "total_mv": 234035373468.0,
+      "turnover_rate": 0.41,
+      "volume_ratio": 0.63,
+      "pe_ratio": 5.38259829,
+      "pb_ratio": 0.49094794,
+      "industry": "银行",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 88.1689,
+        "liquidity": 82.4561,
+        "momentum": 56.5,
+        "reversal": 61.0,
+        "activity": 80.4884,
+        "stability": 78.0,
+        "size": 82.4561,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.8,
+      "llm_sector": "银行",
+      "llm_theme": "优质股份制行",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "sector:银行",
+        "theme:优质股份制行",
+        "style_fit:适合稳健低估值防守持有"
+      ],
+      "llm_catalysts": [
+        "零售信贷资产修复",
+        "资本补充落实"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "综合评分领先，估值充分出清，安全边际高",
+      "llm_style_fit": "适合稳健低估值防守持有",
+      "llm_watch_items": [
+        "零售不良率变动",
+        "主力资金动向"
+      ],
+      "llm_invalidators": [
+        "核心一级资本充足率滑坡"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [
+        "portfolio_sector_concentration:金融"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 4.0,
+      "portfolio_flags": [
+        "portfolio_sector_concentration:金融",
+        "portfolio_sector_cap:金融"
+      ],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.3
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "000651",
+      "name": "格力电器",
+      "final_score": 77.755,
+      "screen_score": 69.92505644736842,
+      "llm_score": 85.0,
+      "ranking_reason": "持续推进股份回购，PE不足9倍，稀缺非金融类优质红利现金牛",
+      "risk_summary": "地产后周期地产销售低迷传导",
+      "price": 39.58,
+      "change_pct": 1.18,
+      "amount": 1453273934.29,
+      "total_mv": 221703639229.0,
+      "turnover_rate": 0.67,
+      "volume_ratio": 1.23,
+      "pe_ratio": 8.93404954,
+      "pb_ratio": 1.47325696,
+      "industry": "白色家电",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 49.4101,
+        "liquidity": 92.9825,
+        "momentum": 60.335,
+        "reversal": 44.22,
+        "activity": 82.9671,
+        "stability": 74.46,
+        "size": 80.7018,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "白色家电",
+      "llm_theme": "家电高股息",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "事件",
+        "sector:白色家电",
+        "theme:家电高股息",
+        "style_fit:高度符合稳定现金流与高分红标准"
+      ],
+      "llm_catalysts": [
+        "回购进展更新",
+        "以旧换新政策提振"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "现金流充沛叠加持续回购，防御与分红属性极强",
+      "llm_style_fit": "高度符合稳定现金流与高分红标准",
+      "llm_watch_items": [
+        "回购注销进度",
+        "空调排产数据"
+      ],
+      "llm_invalidators": [
+        "现金分红比率大幅下滑"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 4,
+      "code": "601318",
+      "name": "中国平安",
+      "final_score": 74.1951,
+      "screen_score": 76.65848500000001,
+      "llm_score": 86.0,
+      "ranking_reason": "流动性因子满分，增持大行H股强化红利收益，估值安全垫厚",
+      "risk_summary": "权益市场波动影响投资收益",
+      "price": 54.93,
+      "change_pct": 1.16,
+      "amount": 2452937456.0,
+      "total_mv": 994652774785.0,
+      "turnover_rate": 0.42,
+      "volume_ratio": 1.04,
+      "pe_ratio": 10.09113369,
+      "pb_ratio": 0.95239866,
+      "industry": "非银行金融",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 62.0636,
+        "liquidity": 100.0,
+        "momentum": 60.27,
+        "reversal": 44.64,
+        "activity": 82.3848,
+        "stability": 74.52,
+        "size": 94.7368,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.86,
+      "llm_sector": "非银行金融",
+      "llm_theme": "综合金融蓝筹",
+      "llm_tags": [
+        "价值",
+        "流动性",
+        "事件",
+        "sector:非银行金融",
+        "theme:综合金融蓝筹",
+        "style_fit:契合大市值高流动性蓝筹偏好"
+      ],
+      "llm_catalysts": [
+        "险资权益配置优化",
+        "开门红保费超预期"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "流动性充裕且估值处于底部，协同配置红利资产",
+      "llm_style_fit": "契合大市值高流动性蓝筹偏好",
+      "llm_watch_items": [
+        "NBV增速",
+        "投资端收益率"
+      ],
+      "llm_invalidators": [
+        "投资资产出现重大违约"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [
+        "portfolio_sector_concentration:金融"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 8.0,
+      "portfolio_flags": [
+        "portfolio_sector_concentration:金融",
+        "portfolio_sector_cap:金融"
+      ],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 5,
+      "code": "600016",
+      "name": "民生银行",
+      "final_score": 72.5485,
+      "screen_score": 77.74748368421052,
+      "llm_score": 84.0,
+      "ranking_reason": "PB仅0.27倍具极强价值保护，获实控人3.9亿元大手笔增持",
+      "risk_summary": "零售及对公资产质量改善节奏较缓",
+      "price": 3.52,
+      "change_pct": 0.28,
+      "amount": 887971168.0,
+      "total_mv": 154114113127.0,
+      "turnover_rate": 0.71,
+      "volume_ratio": 1.3,
+      "pe_ratio": 5.85006503,
+      "pb_ratio": 0.26822606,
+      "industry": "银行",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 88.4934,
+        "liquidity": 75.4386,
+        "momentum": 57.41,
+        "reversal": 57.36,
+        "activity": 82.7935,
+        "stability": 77.16,
+        "size": 66.6667,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.84,
+      "llm_sector": "银行",
+      "llm_theme": "低估破净增持",
+      "llm_tags": [
+        "价值",
+        "事件",
+        "防守",
+        "sector:银行",
+        "theme:低估破净增持",
+        "style_fit:符合深度价值排雷与回购增持催化标准"
+      ],
+      "llm_catalysts": [
+        "股东继续增持",
+        "资产质量拐点确认"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "极低估值破净资产，股东大额增持彰显信心",
+      "llm_style_fit": "符合深度价值排雷与回购增持催化标准",
+      "llm_watch_items": [
+        "不良贷款处置",
+        "大股东持股变动"
+      ],
+      "llm_invalidators": [
+        "新增大额对公违约暴雷"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [
+        "portfolio_sector_concentration:金融"
+      ],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 12.0,
+      "portfolio_flags": [
+        "portfolio_sector_concentration:金融",
+        "portfolio_sector_cap:金融"
+      ],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.3
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "2cbbc7f08e93-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "大盘普遍调整背景下，大金融与高股息红利资产防御属性突出，极具配置价值。",
+  "llm_selection_logic": "优先考量低估值高分红大市值蓝筹、持续回购增持事件催化及流动性稳定性。",
+  "llm_portfolio_risk": "标的高比例集中于银行与非银金融板块，需关注宏观利率波动及信贷质量风险。",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=15",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 15 candidates)",
+    "LLM context truncated: trimmed=candidate_collected_context collected codes=15/15 pool=15 flags=0/0 announcements=15/15"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": false,
+  "daily_enrich_count": 0,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [
+    "Portfolio concentration bucket=金融: penalized=13, codes=000001:银行(-4.0),601318:银行(-8.0),600016:银行(-12.0),601328:银行(-12.0),600919:银行(-12.0),+8 more",
+    "Portfolio hard cap bucket=金融: max=1, deferred=000001,601318,600016,601328,600919,601601,601211,600030,601169,600999,601688,601336,601077"
+  ],
+  "saved_path": "track/data/runs/2cbbc7f08e93-ai.json",
+  "created_at": "2026-12-25T10:34:35.330180+00:00",
+  "portfolio_topic_exposure": {
+    "金融": {
+      "count": 4,
+      "share_pct": 80.0,
+      "codes": [
+        "601939",
+        "000001",
+        "601318",
+        "600016"
+      ],
+      "overconcentrated": true
+    },
+    "消费": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "000651"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [
+    "金融"
+  ],
+  "replacement_candidates": [],
+  "daily_source_counts": {},
+  "daily_quality_flag_counts": {},
+  "risk_control": {
+    "rank_weight": 0.4,
+    "candidate_count": 15,
+    "context_count": 15,
+    "flagged_codes": [],
+    "rules_codes": [
+      "000001",
+      "000651",
+      "601939",
+      "601328",
+      "600016"
+    ],
+    "picks": [
+      {
+        "code": "000001",
+        "name": "平安银行",
+        "price": 12.06,
+        "screen_score": 80.9518025,
+        "final_score": 80.9518,
+        "rank": 1
+      },
+      {
+        "code": "000651",
+        "name": "格力电器",
+        "price": 39.58,
+        "screen_score": 69.92505644736842,
+        "final_score": 69.9251,
+        "rank": 2
+      },
+      {
+        "code": "601939",
+        "name": "建设银行",
+        "price": 11.71,
+        "screen_score": 79.2705482894737,
+        "final_score": 75.2705,
+        "rank": 3
+      },
+      {
+        "code": "601328",
+        "name": "交通银行",
+        "price": 8.85,
+        "screen_score": 77.95765960526315,
+        "final_score": 69.9577,
+        "rank": 4
+      },
+      {
+        "code": "600016",
+        "name": "民生银行",
+        "price": 3.52,
+        "screen_score": 77.74748368421052,
+        "final_score": 65.7475,
+        "rank": 5
+      }
+    ]
+  }
+}

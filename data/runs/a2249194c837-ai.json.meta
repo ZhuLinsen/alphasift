@@ -1,0 +1,34 @@
+{
+  "schema_version": 3,
+  "run_id": "a2249194c837-ai",
+  "strategy": "momentum_quality",
+  "market": "cn",
+  "strategy_version": "1.3",
+  "strategy_category": "framework",
+  "created_at": "2026-12-25T10:37:24.172604+00:00",
+  "picks": 5,
+  "snapshot_count": 5578,
+  "after_filter_count": 22,
+  "snapshot_source": "em_datacenter",
+  "source_error_count": 0,
+  "source_errors": [],
+  "degradation_count": 3,
+  "degradation": [
+    "Candidate context collected rows=15",
+    "Candidate context row errors: fund_flow: provider cooldown active (skipped 15 candidates)",
+    "LLM context truncated: trimmed=candidate_collected_context collected codes=15/15 pool=15 flags=1/1 announcements=15/15"
+  ],
+  "llm_ranked": true,
+  "llm_coverage": 1.0,
+  "daily_enriched": true,
+  "daily_enrich_count": 207,
+  "daily_source_counts": {
+    "pack": 207
+  },
+  "daily_quality_flag_counts": {},
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "path": "track/data/runs/a2249194c837-ai.json",
+  "report_path": "track/data/runs/a2249194c837-ai.md"
+}
