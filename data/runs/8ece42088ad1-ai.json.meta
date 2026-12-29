@@ -1,0 +1,34 @@
+{
+  "schema_version": 3,
+  "run_id": "8ece42088ad1-ai",
+  "strategy": "momentum_quality",
+  "market": "cn",
+  "strategy_version": "1.3",
+  "strategy_category": "framework",
+  "created_at": "2026-12-29T10:36:27.686855+00:00",
+  "picks": 5,
+  "snapshot_count": 5578,
+  "after_filter_count": 33,
+  "snapshot_source": "em_datacenter",
+  "source_error_count": 0,
+  "source_errors": [],
+  "degradation_count": 3,
+  "degradation": [
+    "Candidate context collected rows=15",
+    "Candidate context row errors: 600320 announcement: Expecting value: line 1 column 1 (char 0) | 603337 announcement: Expecting value: line 1 column 1 (char 0) | 603298 announcement: Expecting value: line 1 column 1 (char 0) | 002472 announcement: Expecting value: line 1 column 1 (char 0) | 600933 announcement: Expecting value: line 1 column 1 (char 0) | +11 more",
+    "LLM context truncated: trimmed=candidate_collected_context collected codes=15/15 pool=15 flags=0/0 announcements=0/0"
+  ],
+  "llm_ranked": true,
+  "llm_coverage": 1.0,
+  "daily_enriched": true,
+  "daily_enrich_count": 404,
+  "daily_source_counts": {
+    "pack": 404
+  },
+  "daily_quality_flag_counts": {},
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "path": "track/data/runs/8ece42088ad1-ai.json",
+  "report_path": "track/data/runs/8ece42088ad1-ai.md"
+}

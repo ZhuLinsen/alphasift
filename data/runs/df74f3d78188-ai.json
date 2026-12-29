@@ -1,0 +1,816 @@
+{
+  "strategy": "balanced_alpha",
+  "market": "cn",
+  "strategy_version": "1.3",
+  "strategy_category": "framework",
+  "snapshot_count": 5578,
+  "after_filter_count": 357,
+  "picks": [
+    {
+      "rank": 1,
+      "code": "300223",
+      "name": "君正股份",
+      "final_score": 80.2274,
+      "screen_score": 73.04574229691877,
+      "llm_score": 81.0,
+      "ranking_reason": "PE仅14.7倍，流动性与市值容量双优且资金净流入明显。",
+      "risk_summary": "半导体周期下行及前期资金持续出逃惯性。",
+      "price": 78.51,
+      "change_pct": 0.91,
+      "amount": 1119173249.98,
+      "total_mv": 40348908643.0,
+      "turnover_rate": 3.38,
+      "volume_ratio": 0.83,
+      "pe_ratio": 14.74413649,
+      "pb_ratio": 2.30770532,
+      "industry": "半导体",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 75.8967,
+        "liquidity": 95.5182,
+        "momentum": 59.4575,
+        "reversal": 49.17,
+        "activity": 80.0841,
+        "stability": 75.27,
+        "size": 94.3978,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.82,
+      "llm_sector": "半导体",
+      "llm_theme": "半导体低估值与主力回流",
+      "llm_tags": [
+        "流动性",
+        "趋势",
+        "sector:半导体",
+        "theme:半导体低估值与主力回流",
+        "style_fit:符合高流动性与估值修复配置"
+      ],
+      "llm_catalysts": [
+        "自主可控催化",
+        "业绩超预期"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "估值在科技股中具高性价比，单日主力资金逆势流入超3400万。",
+      "llm_style_fit": "符合高流动性与估值修复配置",
+      "llm_watch_items": [
+        "主力资金持续性",
+        "行业订单"
+      ],
+      "llm_invalidators": [
+        "主力资金重回大额净流出"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 2,
+      "code": "600096",
+      "name": "云天化",
+      "final_score": 77.1032,
+      "screen_score": 66.50529411764705,
+      "llm_score": 83.0,
+      "ranking_reason": "PE仅12.4倍且筹码连续沉淀，资金偏好扎实基本面。",
+      "risk_summary": "化肥农药产品价格周期性下行风险。",
+      "price": 27.92,
+      "change_pct": 1.27,
+      "amount": 623847067.0,
+      "total_mv": 50897901210.0,
+      "turnover_rate": 1.23,
+      "volume_ratio": 1.75,
+      "pe_ratio": 12.41005068,
+      "pb_ratio": 1.97422145,
+      "industry": "化肥农药",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 82.6376,
+        "liquidity": 83.1933,
+        "momentum": 60.6275,
+        "reversal": 42.33,
+        "activity": 76.5186,
+        "stability": 74.19,
+        "size": 97.7591,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.85,
+      "llm_sector": "化肥农药",
+      "llm_theme": "筹码集中与低估值蓝筹",
+      "llm_tags": [
+        "价值",
+        "防守",
+        "sector:化肥农药",
+        "theme:筹码集中与低估值蓝筹",
+        "style_fit:完美契合低估值稳健防御风格"
+      ],
+      "llm_catalysts": [
+        "春耕备耕旺季",
+        "产品提价"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "筹码连续3期集中叠加极低估值，具备较高安全边际。",
+      "llm_style_fit": "完美契合低估值稳健防御风格",
+      "llm_watch_items": [
+        "磷肥价格走势",
+        "库存变化"
+      ],
+      "llm_invalidators": [
+        "主要产品大幅降价"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 3,
+      "code": "000088",
+      "name": "盐田港",
+      "final_score": 75.6808,
+      "screen_score": 68.80131652661065,
+      "llm_score": 76.0,
+      "ranking_reason": "PB仅1.5倍，交运板块获主力集中抢筹且机构调研密集。",
+      "risk_summary": "港口吞吐量增速放缓及区域竞争。",
+      "price": 5.45,
+      "change_pct": 0.74,
+      "amount": 417438382.31,
+      "total_mv": 28337184236.0,
+      "turnover_rate": 2.43,
+      "volume_ratio": 0.95,
+      "pe_ratio": 18.5387653,
+      "pb_ratio": 1.52691635,
+      "industry": "港口航运",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 84.9156,
+        "liquidity": 71.7087,
+        "momentum": 58.905,
+        "reversal": 51.38,
+        "activity": 77.2086,
+        "stability": 75.78,
+        "size": 84.8739,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.78,
+      "llm_sector": "港口航运",
+      "llm_theme": "机构调研与港口高股息防守",
+      "llm_tags": [
+        "防守",
+        "价值",
+        "sector:港口航运",
+        "theme:机构调研与港口高股息防守",
+        "style_fit:契合稳健防守与低波动底仓需求"
+      ],
+      "llm_catalysts": [
+        "港口整合加速",
+        "吞吐量回升"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "获机构最新调研关注，交运板块资金流入托底估值。",
+      "llm_style_fit": "契合稳健防守与低波动底仓需求",
+      "llm_watch_items": [
+        "集装箱吞吐量",
+        "分红政策"
+      ],
+      "llm_invalidators": [
+        "港口吞吐量严重萎缩"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 4.0
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 4,
+      "code": "600664",
+      "name": "哈药股份",
+      "final_score": 72.5571,
+      "screen_score": 73.59515406162465,
+      "llm_score": 63.0,
+      "ranking_reason": "量比偏低仅0.53，板块资金外流导致短期缺乏进攻动能。",
+      "risk_summary": "量能严重萎缩，集采降价压力仍在。",
+      "price": 4.53,
+      "change_pct": 0.22,
+      "amount": 411086609.0,
+      "total_mv": 11408849738.0,
+      "turnover_rate": 3.63,
+      "volume_ratio": 0.53,
+      "pe_ratio": 18.01692545,
+      "pb_ratio": 1.81220204,
+      "industry": "化学制药",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 81.0046,
+        "liquidity": 71.4286,
+        "momentum": 57.215,
+        "reversal": 58.14,
+        "activity": 79.6229,
+        "stability": 77.34,
+        "size": 45.9384,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.68,
+      "llm_sector": "化学制药",
+      "llm_theme": "医药防守但受板块流出拖累",
+      "llm_tags": [
+        "防守",
+        "价值",
+        "sector:化学制药",
+        "theme:医药防守但受板块流出拖累",
+        "style_fit:偏中性防守，缺乏催化爆发力"
+      ],
+      "llm_catalysts": [
+        "OTC品牌提价",
+        "国企改革推进"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "估值合理（PE 18倍），但医药板块资金整体净流出超3000万。",
+      "llm_style_fit": "偏中性防守，缺乏催化爆发力",
+      "llm_watch_items": [
+        "集采目录公布",
+        "两融资金变化"
+      ],
+      "llm_invalidators": [
+        "核心产品集采未中标"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: value_quality"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 3.2
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": [
+            "value_quality"
+          ]
+        }
+      },
+      "post_analysis_tags": [
+        "value_quality"
+      ],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    },
+    {
+      "rank": 5,
+      "code": "600259",
+      "name": "中稀有色",
+      "final_score": 70.7949,
+      "screen_score": 65.65823529411766,
+      "llm_score": 74.0,
+      "ranking_reason": "杠杆资金逆势大笔买入，流动性好且具备回购事件驱动。",
+      "risk_summary": "PB偏高且稀土价格短期震荡波动。",
+      "price": 56.91,
+      "change_pct": 0.8,
+      "amount": 779189884.0,
+      "total_mv": 19146567638.0,
+      "turnover_rate": 4.11,
+      "volume_ratio": 0.69,
+      "pe_ratio": 25.47337367,
+      "pb_ratio": 4.4285225,
+      "industry": "稀有金属",
+      "concepts": "",
+      "industry_rank": null,
+      "industry_change_pct": null,
+      "industry_heat_score": null,
+      "concept_heat_score": null,
+      "board_heat_score": null,
+      "board_heat_latest_score": null,
+      "board_heat_trend_score": null,
+      "board_heat_persistence_score": null,
+      "board_heat_cooling_score": null,
+      "board_heat_observations": null,
+      "board_heat_state": "",
+      "board_heat_summary": "",
+      "change_60d": null,
+      "signal_score": null,
+      "ma_bullish": null,
+      "price_above_ma20": null,
+      "macd_status": "",
+      "rsi_status": "",
+      "breakout_20d_pct": null,
+      "range_20d_pct": null,
+      "volume_ratio_20d": null,
+      "body_pct": null,
+      "pullback_to_ma20_pct": null,
+      "consolidation_days_20d": null,
+      "volatility_20d_pct": null,
+      "max_drawdown_20d_pct": null,
+      "atr_20_pct": null,
+      "daily_quality_score": null,
+      "daily_quality_flags": "",
+      "daily_source": "",
+      "factor_scores": {
+        "value": 39.875,
+        "liquidity": 89.6359,
+        "momentum": 59.1,
+        "reversal": 50.6,
+        "activity": 81.2849,
+        "stability": 75.6,
+        "size": 71.7087,
+        "theme_heat": 50.0,
+        "topic_alignment": 50.0
+      },
+      "llm_confidence": 0.75,
+      "llm_sector": "稀有金属",
+      "llm_theme": "稀土整合与两融回购共振",
+      "llm_tags": [
+        "事件",
+        "流动性",
+        "sector:稀有金属",
+        "theme:稀土整合与两融回购共振",
+        "style_fit:符合事件驱动与高弹性进攻风格"
+      ],
+      "llm_catalysts": [
+        "稀土配额指标",
+        "稀土价格上涨"
+      ],
+      "llm_risks": [],
+      "llm_thesis": "获融资客大手笔净买入并伴随回购增持预期，行业地位稳固。",
+      "llm_style_fit": "符合事件驱动与高弹性进攻风格",
+      "llm_watch_items": [
+        "稀土挂牌价",
+        "融资买入额"
+      ],
+      "llm_invalidators": [
+        "稀土价格持续下挫"
+      ],
+      "risk_score": 0.0,
+      "risk_level": "low",
+      "risk_penalty": 0.0,
+      "risk_flags": [],
+      "excluded_by_risk": false,
+      "portfolio_penalty": 0.0,
+      "portfolio_flags": [],
+      "post_analysis_status": {
+        "scorecard": "completed"
+      },
+      "post_analysis_summaries": {
+        "scorecard": "本地后置评分: 未发现额外加分项"
+      },
+      "post_analysis_score_deltas": {
+        "scorecard": 1.8
+      },
+      "post_analysis_results": {
+        "scorecard": {
+          "risk_flags": [],
+          "tags": []
+        }
+      },
+      "post_analysis_tags": [],
+      "dsa_context": {},
+      "dsa_news": [],
+      "dsa_analysis_summary": "",
+      "deep_analysis_status": "not_requested",
+      "deep_analysis_query_id": "",
+      "deep_analysis_summary": "",
+      "deep_analysis_error": "",
+      "deep_analysis_result": null,
+      "deep_analysis_signal_score": null,
+      "deep_analysis_sentiment_score": null,
+      "deep_analysis_operation_advice": "",
+      "deep_analysis_trend_prediction": "",
+      "deep_analysis_risk_flags": [],
+      "topic_alignment_status": "unassessed",
+      "topic_alignment_role": "none",
+      "topic_alignment_reason": "缺少题材或热点路线标签，无法评估对齐",
+      "matched_topics": [],
+      "unmatched_topics": []
+    }
+  ],
+  "run_id": "df74f3d78188-ai",
+  "track": "ai",
+  "llm_ranked": true,
+  "llm_market_view": "市场情绪温和偏强但板块分化，低估值顺周期与筹码集中标的具备较好防守反击属性。",
+  "llm_selection_logic": "重点核查监管与异动风险，优先选择低估值、主力逆势流入及筹码持续集中的标的。",
+  "llm_portfolio_risk": "周期性行业占比偏高，若大宗商品价格或宏观需求不及预期可能面临估值承压。",
+  "llm_coverage": 1.0,
+  "llm_parse_errors": [],
+  "degradation": [
+    "Candidate context collected rows=15",
+    "Candidate context row errors: 600664 announcement: Expecting value: line 1 column 1 (char 0) | 300223 announcement: Expecting value: line 1 column 1 (char 0) | 002738 announcement: Expecting value: line 1 column 1 (char 0) | 002738 fund_flow: 东方财富 push2 行情服务器断开了连接，通常是短时间内请求过多，当前 IP 被临时限流。首次限流一般约 5 分钟后恢复，反复触发后可能需要 40 分钟以上；等待期间不要重复调用东方财富的行情接口，否则会延长限流。 | 300144 announcement: Expecting value: line 1 column 1 (char 0) | +12 more",
+    "LLM context truncated: trimmed=candidate_collected_context collected codes=15/15 pool=15 flags=1/1 announcements=0/0"
+  ],
+  "snapshot_source": "em_datacenter",
+  "source_errors": [],
+  "deep_analysis_requested": false,
+  "post_analyzers": [
+    "scorecard"
+  ],
+  "daily_enriched": false,
+  "daily_enrich_count": 0,
+  "risk_enabled": true,
+  "portfolio_diversity_enabled": true,
+  "portfolio_concentration_notes": [
+    "Portfolio concentration bucket=基建航运: penalized=1, codes=600428:港口航运(-4.5)",
+    "Portfolio concentration bucket=周期资源: penalized=1, codes=002738:稀有金属(-4.5)",
+    "Portfolio concentration bucket=半导体: penalized=2, codes=688766:半导体(-4.5),300613:半导体(-9.0)",
+    "Portfolio concentration bucket=医药: penalized=3, codes=300244:医药(-4.5),002821:化学制药(-9.0),603127:医药(-13.5)",
+    "Portfolio hard cap bucket=基建航运: max=1, deferred=600428",
+    "Portfolio hard cap bucket=周期资源: max=1, deferred=002738",
+    "Portfolio hard cap bucket=半导体: max=1, deferred=688766,300613",
+    "Portfolio hard cap bucket=医药: max=1, deferred=300244,002821,603127"
+  ],
+  "saved_path": "track/data/runs/df74f3d78188-ai.json",
+  "created_at": "2026-12-29T10:33:39.324834+00:00",
+  "portfolio_topic_exposure": {
+    "化肥农药": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "600096"
+      ],
+      "overconcentrated": false
+    },
+    "医药": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "600664"
+      ],
+      "overconcentrated": false
+    },
+    "半导体": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "300223"
+      ],
+      "overconcentrated": false
+    },
+    "周期资源": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "600259"
+      ],
+      "overconcentrated": false
+    },
+    "基建航运": {
+      "count": 1,
+      "share_pct": 20.0,
+      "codes": [
+        "000088"
+      ],
+      "overconcentrated": false
+    }
+  },
+  "overconcentrated_topics": [],
+  "replacement_candidates": [
+    {
+      "code": "300144",
+      "name": "宋城演艺",
+      "bucket": "消费",
+      "sector": "休闲服务",
+      "final_score": 68.3398
+    },
+    {
+      "code": "002768",
+      "name": "国恩股份",
+      "bucket": "化学制品",
+      "sector": "化学制品",
+      "final_score": 66.7766
+    },
+    {
+      "code": "000676",
+      "name": "智度股份",
+      "bucket": "营销服务",
+      "sector": "营销服务",
+      "final_score": 62.6214
+    }
+  ],
+  "daily_source_counts": {},
+  "daily_quality_flag_counts": {},
+  "risk_control": {
+    "rank_weight": 0.4,
+    "candidate_count": 15,
+    "context_count": 15,
+    "flagged_codes": [
+      "603127"
+    ],
+    "rules_codes": [
+      "600664",
+      "300223",
+      "002738",
+      "300144",
+      "000676"
+    ],
+    "picks": [
+      {
+        "code": "600664",
+        "name": "哈药股份",
+        "price": 4.53,
+        "screen_score": 73.59515406162465,
+        "final_score": 73.5952,
+        "rank": 1
+      },
+      {
+        "code": "300223",
+        "name": "君正股份",
+        "price": 78.51,
+        "screen_score": 73.04574229691877,
+        "final_score": 73.0457,
+        "rank": 2
+      },
+      {
+        "code": "002738",
+        "name": "中矿资源",
+        "price": 31.97,
+        "screen_score": 71.10731092436976,
+        "final_score": 71.1073,
+        "rank": 3
+      },
+      {
+        "code": "300144",
+        "name": "宋城演艺",
+        "price": 4.91,
+        "screen_score": 69.23302521008404,
+        "final_score": 69.233,
+        "rank": 4
+      },
+      {
+        "code": "000676",
+        "name": "智度股份",
+        "price": 6.45,
+        "screen_score": 69.03571428571429,
+        "final_score": 69.0357,
+        "rank": 5
+      }
+    ]
+  }
+}
