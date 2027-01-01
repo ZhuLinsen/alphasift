@@ -1,0 +1,133 @@
+{
+  "session": "asia",
+  "date": "2027-01-01",
+  "finished_at": "2027-01-01T10:33:58+00:00",
+  "entries": [
+    {
+      "market": "cn",
+      "strategy": "balanced_alpha",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "blue_chip_income",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "capital_heat",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "dual_low",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "low_volatility_quality",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "momentum_quality",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "oversold_reversal",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "quality_value",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "shrink_pullback",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "cn",
+      "strategy": "volume_breakout",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, CSI 300 latest 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "hk",
+      "strategy": "global_value",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, benchmark 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "jp",
+      "strategy": "global_value",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-30, benchmark 2026-12-30 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "kr",
+      "strategy": "global_value",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-30, benchmark 2026-12-30 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "tw",
+      "strategy": "global_value",
+      "track": "rules",
+      "status": "skipped_holiday",
+      "error": "market closed (quotes 2026-12-31, benchmark 2026-12-31 < 2027-01-01)",
+      "seconds": 0.0
+    },
+    {
+      "market": "in",
+      "strategy": "global_value",
+      "track": "rules",
+      "status": "ok",
+      "run_id": "fceb04a1cdc8",
+      "picks": 5,
+      "snapshot_source": "yahoo_screener",
+      "degradation": 0,
+      "seconds": 0.0
+    }
+  ],
+  "effective_dates": {
+    "in": "2027-01-01"
+  }
+}
